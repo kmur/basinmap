@@ -9,7 +9,7 @@ import { dataAt, lite, names, nativity } from "./pagedata.ts";
 import { nameOfBasin } from "./basinnames.ts";
 import { readJson } from "./riverdata.ts";
 import { decodeShape } from "./minimap.ts";
-import { collection, IN_COLOR, liveMap, mainMapUrl, OUT_COLOR, speciesAt, type Flow, type LiveMap } from "./lakemap.ts";
+import { collection, craterBox, IN_COLOR, liveMap, mainMapUrl, OUT_COLOR, RIM_COLOR, speciesAt, type Flow, type LiveMap, type Topo } from "./lakemap.ts";
 import { findLake, lakeUrl, pathOf, scaleKm, viewOf, type Lake, type LakeFact, type LakePages, type View } from "./lakedata.ts";
 
 export interface LakeSpecies { k: string; n: string; fam: string; iucn: string; map: string; z: number[]; f: number; l: number; est?: any; st?: string; said?: string; home?: string; ev?: string; only?: number; p?: number[] }
@@ -17,7 +17,7 @@ export interface Shoal { shape: string; min: number; max: number; around: number
 export interface LakeDoc {
   id: string; read: string; rules: Record<string, number>; box: number[]; outline: string; shore?: { lines: string[]; sp: number[][]; n: number[] }; basins: [number, string][]; catchment: [number, string][];
   zones: Record<string, number>; unnamed: Record<string, number>; givenBack: number; years: Record<string, number>; basis: Record<string, number>; countries: Record<string, number>; datasets: [string, string, number][]; sets: number;
-  species: LakeSpecies[]; elsewhere: LakeSpecies[]; unseen: [string, string, number?][]; points: number[]; shoals?: { soundings: number; list: Shoal[] }; flow?: Flow;
+  species: LakeSpecies[]; elsewhere: LakeSpecies[]; unseen: [string, string, number?][]; points: number[]; shoals?: { soundings: number; list: Shoal[] }; flow?: Flow; topo?: Topo;
 }
 
 const esc = (s: any) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" } as any)[c]);
@@ -96,7 +96,7 @@ export const shoalsSay = (d: { soundings: number; list: Shoal[] }) => `${many(d.
 
 export interface MapState { mode: "shore" | "dots"; one: number; shoals: boolean }
 
-export function mapSvg(l: Lake, doc: LakeDoc, st: MapState, v: View = viewOf(doc.box)): string {
+export function mapSvg(l: Lake, doc: LakeDoc, st: MapState, v: View = viewOf(doc.topo ? craterBox(doc.topo) : doc.box)): string {
   const line = (i: number) => pathOf(decodeShape(doc.shore!.lines[i]), v, false);
   const shaded = st.mode === "shore" && Boolean(doc.shore), by = shaded ? shoreCounts(doc, st.one) : [], sp = doc.species[st.one];
   const bound = sp ? sp.only || 0 : 2; // a species that also lives in rivers is never shaded
@@ -112,9 +112,28 @@ export function mapSvg(l: Lake, doc: LakeDoc, st: MapState, v: View = viewOf(doc
   const side = sideOf(v);
   return `<svg id="lk-svg" viewBox="${-side} 0 ${v.w + 2 * side} ${v.h + 46}" role="img" aria-label="${esc(`Map of ${l.name}. ${mapSays(doc, st)}`)}">
     <defs><pattern id="lk-hatch" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V9" stroke="#8a5a00" stroke-width="3.4"/></pattern></defs>
-    <path class="lk-water" fill-rule="evenodd" d="${pathOf(decodeShape(doc.outline), v)}"/>${shoals}${shore}<g>${dots}</g>${rings}${towns}
+    ${doc.topo ? topoSvg(doc.topo, v) : ""}<path class="lk-water" fill-rule="evenodd" d="${pathOf(decodeShape(doc.outline), v)}"/>${shoals}${shore}<g>${dots}</g>${rings}${towns}
     <g class="lk-scale"><path d="M${(v.w - long - 10).toFixed(1)} ${v.h + 18}v8h${long.toFixed(1)}v-8"/><text x="${(v.w - 10 - long / 2).toFixed(1)}" y="${v.h + 12}" text-anchor="middle">${km} km</text></g></svg>`;
 }
+
+const topoSvg = (t: Topo, v: View) => `<path class="lk-crater" d="${pathOf(decodeShape(t.rim), v)}"/>${t.lines.map(([h, text]) => `<path class="lk-contour${h % (5 * t.step) ? "" : " lk-big"}" d="${pathOf(decodeShape(text), v, false)}"/>`).join("")}`;
+
+/** The crater cut from west to east: how the lake sits in it, and that the land outside falls away. */
+export function cutSvg(l: Lake, t: Topo): string {
+  const { z, km, lake, rim } = t.cut, W = 1000, top = 46, base = Math.floor(Math.min(...z) / t.step) * t.step, peak = Math.max(...z), perM = (W - 106) / ((z.length - 1) * km * 1000), H = top + Math.round(Math.max(110, Math.min(260, (peak - base) * perM * 8))), x = (i: number) => 96 + (i * (W - 106)) / (z.length - 1), y = (h: number) => top + ((peak - h) * (H - top)) / (peak - base);
+  const ground = z.map((h, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(h).toFixed(1)}`).join(""), steeper = Math.round(((H - top) / (peak - base)) / perM);
+  const ticks = [base, t.level, Math.round(peak)].filter((h, i, all) => !i || Math.abs(y(h) - y(all[i - 1])) > 24);
+  const mark = (i: number, left: boolean) => `<path class="lk-rimline" d="M${x(i).toFixed(1)} ${(y(z[i]) - 4).toFixed(1)}V30"/><text x="${(x(i) + (left ? -6 : 6)).toFixed(1)}" y="24" text-anchor="${left ? "end" : "start"}">${left ? "drains away ←" : "→ drains away"}</text>`;
+  const wide = (z.length - 1) * km, step = wide > 6 ? 2 : 1;
+  return `<figure class="lk-cut"><svg viewBox="0 0 ${W} ${H + 44}" role="img" aria-label="${esc(`${l.name} cut from west to east: the water lies at ${t.level} m, the crater's edge ${Math.round(z[rim[0]] - t.level)} m above it in the west and ${Math.round(z[rim[1]] - t.level)} m in the east.`)}">
+    <path class="lk-ground" d="${ground}L${W - 10} ${H}L96 ${H}Z"/><path class="lk-lakecut" d="M${x(lake[0]).toFixed(1)} ${y(t.level).toFixed(1)}H${x(lake[1]).toFixed(1)}"/>
+    <text class="lk-cutname" x="${((x(lake[0]) + x(lake[1])) / 2).toFixed(1)}" y="${(y(lake[1] - lake[0] > z.length / 6 ? t.level : Math.max(...z.slice(rim[0], rim[1] + 1))) - 14).toFixed(1)}" text-anchor="middle">${esc(l.name)}</text>${mark(rim[0], true)}${mark(rim[1], false)}
+    ${ticks.map((h) => `<text x="88" y="${(y(h) + 7).toFixed(1)}" text-anchor="end">${h} m</text>`).join("")}${Array.from({ length: Math.floor(wide / step) + 1 }, (_, i) => `<text x="${x((i * step) / km).toFixed(1)}" y="${H + 30}" text-anchor="middle">${i * step}${i ? "" : " km"}</text>`).join("")}</svg>
+    <figcaption>The crater from west to east, through the middle of the lake. Heights are stretched ${steeper} times. The bottom of the lake is not drawn: we have no open soundings of it.</figcaption></figure>`;
+}
+
+/** A crater lake in words: what reaches it, and what does not. */
+export const craterSays = (l: Lake, t: Topo): string => `Only rain that falls inside the red line can reach the lake: ${t.km2} km² of slopes beside ${t.water} km² of water. Everything outside it drains to other rivers. The line stands ${t.low - t.level} to ${t.high - t.level} m above the water.${l.inflows?.length ? ` Its stream, ${l.inflows.join(", ")}, rises inside the line too.` : l.inflowsNote ? ` ${l.inflowsNote}` : ""}${l.outflow ? ` Way out: ${l.outflow.replace(/^A /, "a ")}.` : ""}`;
 
 /** What the map shows, in a sentence; also read out to those who do not see it. */
 export function mapSays(doc: LakeDoc, st: MapState): string {
@@ -130,6 +149,7 @@ export function mapSays(doc: LakeDoc, st: MapState): string {
 
 /** What the two colors of basins leave out. */
 export function flowSays(l: Lake, doc: LakeDoc): string {
+  if (doc.topo) return craterSays(l, doc.topo);
   const out = l.outflow ? `River out: ${l.outflow}.` : "";
   if (!doc.flow?.in) return `${out} The land that drains into this lake is much smaller than one of these basins, so it is not drawn, and some streams of the basin at the outlet may run into the lake.`.trim();
   return `${l.inflows?.length ? `Rivers in, among others: ${l.inflows.join(", ")}. ` : ""}${out}${l.id === "bl-0006" ? " The water of the upper Great Lakes comes in by the Detroit River; their own land is not colored." : ""} The basin at the outlet is colored whole, though some of its streams may run into the lake.`;
@@ -265,11 +285,11 @@ async function start(): Promise<void> {
         ${doc.shoals ? `<p class="rv-care">${esc(shoalsSay(doc.shoals))} ${src(pages, lake.shoalSource)}</p>` : `<p class="rv-care">Shoals and banks inside the lake are not on this map: we have no open depth measurements for it yet.</p>`}</div>
       <div class="lk-pic"><p class="lk-main"><a class="btn btn-primary" id="lk-main">Open on the main map</a> <span class="rv-care">with every layer and the land around the lake</span></p>
         <div class="lk-frame"><div id="lk-pic"></div><div id="lk-live" hidden></div><div class="lk-zoom"><button type="button" data-zoom="1" aria-label="Zoom in">+</button><button type="button" data-zoom="-1" aria-label="Zoom out">−</button></div></div>
-        <div id="lk-tools" hidden><div class="life-chips" role="group" aria-label="Background"><button type="button" class="life-chip on" data-land="terrain" aria-pressed="true">Terrain</button><button type="button" class="life-chip" data-land="satellite" aria-pressed="false">Satellite</button><button type="button" class="life-chip" data-whole="0">The lake</button><button type="button" class="life-chip" data-whole="1">${doc.flow?.in ? "All the land that drains to it" : "The way its water leaves"}</button></div>
-          <p class="lk-layers">${[["basins", "Basins of rivers in and out"], ["rivers", "Rivers"], ["lakes", "Other lakes"], ["names", "Names"]].map(([id, t]) => `<label class="lk-check"><input type="checkbox" data-layer="${id}" checked /> ${t}</label>`).join("")}</p>
-          <p class="lk-legend lk-flow">${doc.flow?.in ? `<span><i style="--c:${IN_COLOR}"></i>its rivers run into the lake</span>` : ""}<span><i style="--c:${OUT_COLOR}"></i>the lake’s water leaves through here</span></p>
-          <p class="rv-care">${esc(flowSays(lake, doc))} Click a basin, a river, a dot or another lake for more.</p></div>
-        <p class="rv-care">Lake outline: HydroLAKES (CC BY 4.0). Basins: HydroBASINS.<span id="lk-towns"> Towns: GeoNames.</span> North is up.</p></div></section>
+        <div id="lk-tools" hidden><div class="life-chips" role="group" aria-label="Background"><button type="button" class="life-chip on" data-land="terrain" aria-pressed="true">Terrain</button><button type="button" class="life-chip" data-land="satellite" aria-pressed="false">Satellite</button><button type="button" class="life-chip" data-whole="0">${doc.topo ? "The crater" : "The lake"}</button><button type="button" class="life-chip" data-whole="1">${doc.topo ? "The land around" : doc.flow?.in ? "All the land that drains to it" : "The way its water leaves"}</button>${doc.topo ? `<button type="button" class="life-chip" data-tilt="1" aria-pressed="false">Tilt</button>` : ""}</div>
+          <p class="lk-layers">${[doc.topo ? ["topo", "Heights and the crater’s edge"] : ["basins", "Basins of rivers in and out"], ["rivers", "Rivers"], ["lakes", "Other lakes"], ["names", "Names"]].map(([id, t]) => `<label class="lk-check"><input type="checkbox" data-layer="${id}" checked /> ${t}</label>`).join("")}</p>
+          <p class="lk-legend lk-flow">${doc.topo ? `<span><i style="--c:${RIM_COLOR}"></i>edge of the land that drains into the lake</span><span><i class="lk-keycontour"></i>same height, a line every ${doc.topo.step} m</span>` : `${doc.flow?.in ? `<span><i style="--c:${IN_COLOR}"></i>its rivers run into the lake</span>` : ""}<span><i style="--c:${OUT_COLOR}"></i>the lake’s water leaves through here</span>`}</p>
+          <p class="rv-care">${doc.topo ? "" : `${esc(flowSays(lake, doc))} `}Click ${doc.topo ? "" : "a basin, "}a river, a dot or another lake for more.</p></div>${doc.topo ? `<p>${esc(craterSays(lake, doc.topo))}</p>${cutSvg(lake, doc.topo)}` : ""}
+        <p class="rv-care">Lake outline: HydroLAKES (CC BY 4.0). ${doc.topo ? "Heights: made from Copernicus WorldDEM-30 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA; all rights reserved. They follow the treetops, not the ground, so they are good to some 10 m." : "Basins: HydroBASINS."}<span id="lk-towns"> Towns: GeoNames.</span> North is up.</p></div></section>
     <section class="rv-sec" id="species" aria-labelledby="sp-h"><h2 id="sp-h">Species of the lake</h2><p class="rv-sub" id="lk-sub"></p>
       <div class="life-chips" id="lk-groups"></div><div class="life-chips" id="lk-stand"></div><div class="life-chips" id="lk-evs"></div>
       <div class="col-find"><label class="sr-only" for="lk-q">Find a species of this lake</label><input id="lk-q" type="search" placeholder="Find a species here" autocomplete="off" spellcheck="false" /><button type="button" class="btn btn-small" id="lk-csv">Download the list (CSV)</button></div>
@@ -284,7 +304,7 @@ async function start(): Promise<void> {
       <h3>Where the records come from</h3><p>GBIF, read on ${new Date(`${doc.read}T12:00:00Z`).toLocaleDateString("en-US", { dateStyle: "long" })}: ${many(doc.sets, "dataset")}. The largest: ${doc.datasets.slice(0, 8).map(([k, t, n]) => `<a href="https://www.gbif.org/dataset/${esc(k)}">${esc(t)}</a> (${num(n)})`).join(", ")}.</p></section>`;
   $("lk-sub").innerHTML = `${many(c.here, "species", "species")} counted. ${c.possible || c.uncertain ? `${[c.possible ? `${c.possible} possible` : "", c.uncertain ? `${c.uncertain} that need checking` : ""].filter(Boolean).join(" and ")} are listed but not counted.`.replace(/^(1 [a-z ]+) are /, "$1 is ").replace("1 that need ", "1 that needs ") : ""} Few records do not mean few fish, and no record does not mean none.`;
 
-  const v = viewOf(doc.box);
+  const v = viewOf(doc.topo ? craterBox(doc.topo) : doc.box);
   let zoom = 1, cx = 0.5, cy = 0.5;
   const place = () => {
     const svg = $("lk-svg"), side = sideOf(v), W = v.w + 2 * side, H = v.h + 46, w = W / zoom, h = H / zoom;
@@ -299,7 +319,7 @@ async function start(): Promise<void> {
   const drawMap = () => {
     if (live) live.draw(liveData(doc, state)); else $("lk-pic").innerHTML = mapSvg(lake, doc, state, v);
     const one = doc.species[state.one];
-    $("lk-main").href = one ? mainMapUrl(lake, one.map || leading, one.n) : mainMapUrl(lake, leading);
+    $("lk-main").href = one ? mainMapUrl(lake, one.map || leading, one.n, doc.topo) : mainMapUrl(lake, leading, "", doc.topo);
     $("lk-says").textContent = mapSays(doc, state);
     $("lk-legend").innerHTML = legendHtml(doc, state);
     $("lk-stretch").innerHTML = "";
@@ -349,6 +369,7 @@ async function start(): Promise<void> {
     if (d.mode) { state.mode = d.mode; if (state.one >= 0) show(""); else drawMap(); }
     else if (d.zoom) { zoom = Math.max(1, Math.min(16, zoom * (d.zoom === "1" ? 2 : 0.5))); place(); }
     else if (d.land) { live?.land(d.land); out.querySelectorAll("[data-land]").forEach((x: any) => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", String(x === b)); }); }
+    else if (d.tilt) { const on = !b.classList.contains("on"); b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); live?.tilt(on); }
     else if (d.whole) live?.whole(d.whole === "1");
     else if (d.stretch) {
       out.querySelectorAll(".lk-picked").forEach((x: any) => x.classList.remove("lk-picked"));
@@ -392,7 +413,7 @@ async function start(): Promise<void> {
     const box = $("lk-live"), frame = box.parentElement;
     box.hidden = false; box.style.height = `${$("lk-pic").getBoundingClientRect().height}px`; frame.classList.add("is-loading");
     try {
-      live = await liveMap(box, { lake, pages, outline: doc.outline, flow: doc.flow, basins: doc.catchment.length ? doc.catchment : doc.basins, at: await dataAt(), esc, tell,
+      live = await liveMap(box, { lake, pages, outline: doc.outline, flow: doc.flow, topo: doc.topo, basins: doc.catchment.length ? doc.catchment : doc.basins, at: await dataAt(), esc, tell,
         nameOf: (id, pfaf) => (riverNames ? nameOfBasin(riverNames, { hybas_id: id, pfaf_id: pfaf })?.name || "" : "") });
       frame.classList.add("is-live"); $("lk-pic").innerHTML = ""; $("lk-tools").hidden = false; $("lk-towns").hidden = true;
       drawMap();

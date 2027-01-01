@@ -603,3 +603,9 @@
   .lk-facts thead { display: none; } .lk-facts tr { display: block; padding: 0.5rem 0; border-bottom: 1px solid var(--border-color); } .lk-facts th, .lk-facts td { display: block; border: 0; padding: 0; }
   .lk-big { grid-template-columns: 1fr 1fr; }
 }
+.lk-crater { fill: rgba(245, 158, 11, 0.16); stroke: #b91c1c; stroke-width: 3; } .lk-contour { fill: none; stroke: #7c4a1e; stroke-width: 0.7; opacity: 0.5; } .lk-contour.lk-big { stroke-width: 1.5; opacity: 0.85; }
+.lk-height { font-size: 0.68rem; font-weight: 600; color: #5b3413; background: rgba(255, 255, 255, 0.8); border-radius: 3px; padding: 0 0.2rem; pointer-events: none; } .lk-height[hidden] { display: none; }
+.lk-flow i.lk-keycontour { border: 0; border-top: 2px solid #7c4a1e; background: none; height: 0; align-self: center; }
+.lk-cut { margin: 0.8rem 0; } .lk-cut svg { width: 100%; height: auto; display: block; } .lk-cut text { font-size: 20px; fill: var(--text-muted); } .lk-cut .lk-cutname { fill: #1e4f7a; font-weight: 600; } .lk-cut figcaption { font-size: 0.85rem; color: var(--text-muted); }
+.lk-ground { fill: #d9c3a5; stroke: #7c4a1e; stroke-width: 2; } .lk-lakecut { stroke: #256abf; stroke-width: 7; } .lk-rimline { stroke: #b91c1c; stroke-width: 2.5; stroke-dasharray: 5 4; }
+@media (max-width: 620px) { .lk-cut text { font-size: 30px; } }

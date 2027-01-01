@@ -463,7 +463,7 @@
    "label": "bermin|\\bbeme\\b",
    "list": "bermin",
    "catchment": "crater",
-   "catchmentNote": "Only the crater's own slopes, about 2 km², drain to the lake. The mapped river basin around it covers 1,530 km² and is not its catchment.",
+   "catchmentNote": "Only the crater's own slopes drain to the lake: about 0.6 km² by a map of heights, or 2.1 km² with the lake by the coarser one of HydroLAKES. The mapped river basin around it covers 1,530 km² and is not its catchment.",
    "area": 0.27
   },
   {

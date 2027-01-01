@@ -1317,6 +1317,9 @@ Steps 3 (map views and links to tools) and 4 (a list of gaps) of the plan are **
 - `flow` in a lake's file: `in` (the level 8 basins whose rivers run in; null for a crater lake, whose land is far smaller than one basin), `out` (the basin at the outlet
   and those down to the sea) and `way` (the level 6 basins on that way, for links). Teal in, amber out, the same on the lake's page and the main map (`flowLayers`).
   The basin at the outlet is whole "out" although some of its streams run into the lake (the page says so). Erie's `in` leaves the upper Great Lakes out.
+- Crater lakes (owner, 2027-01-01: "poor examples of inflow and outflow", show their isolation "like a topo map"): `lake_topo.py WORK [ids]` after `shapes`, before `build`, writes `topo`:
+  contour lines, the edge of the land that drains to the lake (`drains_to`), and a cut from west to east, from Copernicus DEM GLO-30 (needs its credit; it measures treetops). Pages and the main map then show
+  these (`topoLayers`, `cutSvg`) in place of teal and amber. The lake's bottom is never drawn without open soundings. Only for lakes with `catchment: "crater"`.
 - Main map: `show=rivers,lakes` turns those layers on, `lake=bl-0002` picks a lake out with its basins (`pickLake` in app.ts; its key has "Stop highlighting", and a button
   leads back to the page). `mainMapOf` chooses the map that holds most of the lake's species, mussels and crayfish aside; one chosen species opens on its own map.
 - Next, asked for but not built: lakes whose shore moves with the season (Chad, Tonle Sap, whose river runs in and out).

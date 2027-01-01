@@ -3359,7 +3359,7 @@ function initLakesUi(): void {
 }
 
 // --- 2027-01-01 (owner): a lake picked out, with the basins its rivers run in from and its water leaves by (lake=bl-0002) ---
-let pickedLake: { id: string; name: string; url: string; in: boolean } | null = null;
+let pickedLake: { id: string; name: string; url: string; in: boolean; crater: string } | null = null;
 let lakeColors = { in: "", out: "" };
 
 async function pickLake(id: string): Promise<void> {
@@ -3373,25 +3373,28 @@ async function pickLake(id: string): Promise<void> {
   map.addSource("lake-flow", { type: "geojson", data: m.flowFeatures(doc.flow) });
   map.addSource("lake-picked", { type: "geojson", data: m.lakeArea(doc.outline) });
   const before = ["lakes-fill", "rivers-line"].find((l) => map.getLayer(l)) || styleLayers(map).find((l: any) => l.type === "circle" || l.type === "symbol")?.id;
-  for (const l of m.flowLayers()) map.addLayer(l, before);
+  if (doc.topo) { // a crater lake: how cut off it is, not rivers in and out
+    map.addSource("lake-topo", { type: "geojson", data: m.topoFeatures(doc.topo), attribution: "Heights: Copernicus WorldDEM-30 © DLR e.V. and Airbus Defence and Space GmbH, provided under COPERNICUS by the European Union and ESA" });
+    for (const l of m.topoLayers()) map.addLayer(l, before);
+  } else for (const l of m.flowLayers()) map.addLayer(l, before);
   map.addLayer({ id: "lake-picked", type: "line", source: "lake-picked", paint: { "line-color": "#0b2538", "line-width": 2 } }, before);
   lakeColors = { in: m.IN_COLOR, out: m.OUT_COLOR };
-  pickedLake = { id, name: lake.name, url: d.lakeUrl(lake), in: Boolean(doc.flow?.in) };
+  pickedLake = { id, name: lake.name, url: d.lakeUrl(lake), in: Boolean(doc.flow?.in), crater: doc.topo ? m.RIM_COLOR : "" };
   renderMapKey(); renderFilterChips(); scheduleUrlSync();
 }
 
 function dropLake(): void {
   const map = state.mapInstance;
   pickedLake = null;
-  for (const l of ["lake-flow", "lake-flow-edge", "lake-picked"]) if (map?.getLayer(l)) map.removeLayer(l);
-  for (const x of ["lake-flow", "lake-picked"]) if (map?.getSource(x)) map.removeSource(x);
+  for (const l of ["lake-flow", "lake-flow-edge", "lake-picked", "topo-in", "topo-lines", "topo-rim"]) if (map?.getLayer(l)) map.removeLayer(l);
+  for (const x of ["lake-flow", "lake-picked", "lake-topo"]) if (map?.getSource(x)) map.removeSource(x);
   renderMapKey(); renderFilterChips(); scheduleUrlSync();
 }
 
 function lakeKeyHtml(): string {
   if (!pickedLake) return "";
   const line = (c: string, t: string) => `<span class="mk-lake"><i style="--c:${c}"></i>${t}</span>`;
-  return `<div class="mk-picked"><strong>${escapeHtml(pickedLake.name)}</strong>${pickedLake.in ? line(lakeColors.in, "Its rivers run into the lake") : ""}${line(lakeColors.out, "The lake’s water leaves here")}
+  return `<div class="mk-picked"><strong>${escapeHtml(pickedLake.name)}</strong>${pickedLake.in ? line(lakeColors.in, "Its rivers run into the lake") : ""}${pickedLake.crater ? line(pickedLake.crater, "Only rain inside this line reaches the lake") : line(lakeColors.out, "The lake’s water leaves here")}
     <button type="button" class="link-btn" data-mk="droplake">Stop highlighting</button></div>`;
 }
 
