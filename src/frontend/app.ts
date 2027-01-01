@@ -170,6 +170,7 @@ import { LAKES_ATTRIBUTION, lakePopupHtml, lakesTilesPath } from "./lakes.js";
 import { SPRINGS_ATTRIBUTION, basinSprings, basinSpringsLine, nearSpringNote, nearestSpring, springPopupHtml, springsGeojson, validSprings, type SpringsDoc } from "./springs.js";
 import { pageHits } from "./sitepages.js";
 import type { GsItem } from "./globalsearch.js";
+import { groupItems } from "./groupwords.js"; // 2027-01-01: "piraña" is a group of fishes
 import { findFiltered, mayBeFiltered, placePageUrl, placesReader, regionInSentence, regionNamed, type Found, type Sources } from "./groupplace.js"; // 2026-12-25: "cichlids in Mexico"
 import type { UiAction } from "./storydata.js";
 import { TOUR_SEEN_KEY, TOUR_STEPS, activeSteps, placePopover, shouldOfferTour } from "./tour.js";
@@ -239,7 +240,7 @@ import { genusNames, genusUrl, watchGenera, type GenusNames } from "./genuslinks
 import { LIFE_SKIP, NATIVE_SHORT, labelName, NOT_FISH_GROUPS, groupsHere, notFishWords, threatSplit, threatText, unsure, liteOf, counts, counts as livesHere, lifeSummary, mergeLife, splitNameNote, STANDINGS, type LifeSpecies, type RiverLife } from "./riverlife.js"; // 2026-12-24
 import { FishWater, addTraits, waterHtml, waterOf } from "./traits.js";
 import { genusKinds, kindAndFamily } from "./fishkinds.js";
-import { standingBadgeHtml, filterLife, groupChipsHtml, noneLeft, speciesRowHtml, standingChipsHtml, traitChoicesHtml, type LifeFilter } from "./lifeview.js";
+import { iucnHtml, standingBadgeHtml, filterLife, groupChipsHtml, noneLeft, speciesRowHtml, standingChipsHtml, traitChoicesHtml, type LifeFilter } from "./lifeview.js";
 import { basinFile, downloadsOf, farBasins, levelOfBasin, mapsWith } from "./riverdata.js";
 import { ASKED_KEY, questionBox } from "./front.js"; // 2026-12-24
 import { EXAMPLE_RIVERS, askHits, bindAsk, namedRivers, pageOfHit, wholeBasins } from "./riverask.js";
@@ -1974,7 +1975,8 @@ function initGlobalSearch(): void {
     if (town.length && filtered.q === q) filtered.found = null;
     const line = filtered.q === q ? filtered.found : null;
     const asked = !town.length && Boolean(mayBeFiltered(qt, inWords)?.said); // a line, not a name: no nearest river, no search in the place names
-    if (!rivers.length && !rows.length && !places.length && groups && !asked && !codeNote(qt)) { // 2026-12-25: "Danbue", "Misissippi"
+    if (!rivers.length && !rows.length && !places.length && groups && !asked && !codeNote(qt) && !pageHits(qt, 1).length) { // 2027-01-01: "Gatun" is a lake with a page, not the river Katun
+      // 2026-12-25: "Danbue", "Misissippi"
       const near = nearNames(basinNames, qt, 1)[0];
       if (near) rivers.push(...[...wholeBasins(basinNames, near, inWords, 1), ...basinItems(basinNames, near, "06", 4, inWords)]
         .map((h, i) => (i ? h : { ...h, detail: `Nothing is called “${qt}”; the nearest name is ${near}. ${h.detail}` })));
@@ -1982,7 +1984,7 @@ function initGlobalSearch(): void {
     const maps = (line?.items || []).map((it) => ({ ...it, after: !line!.said && rows.some((h) => sureHit(h, qt)) }));
     const orders = groups ? rankHitsOf(qt, familyOrders, [{ id: cur, title: String(state.dataset?.title || ""), entries: state.taxonEntries }, ...groups]) : [];
     const known = off.q === qt && off.name; // a chance likeness is no answer for a fish known by name
-    const all = [...maps, ...orders, ...withGenusPages(speciesItems(rows, cur, linkOf, 6, every).filter((i) => !known || !i.guess), qt, groups ? genera : null, false), ...pageHits(qt, 4), ...mapHits(state.datasets, qt, every ? "" : cur, 4), ...places, ...rivers, ...sheds,
+    const all = [...maps, ...(asked ? [] : groupItems(qt, state.datasets)), ...orders, ...withGenusPages(speciesItems(rows, cur, linkOf, 6, every).filter((i) => !known || !i.guess), qt, groups ? genera : null, false), ...pageHits(qt, 4), ...mapHits(state.datasets, qt, every ? "" : cur, 4), ...places, ...rivers, ...sheds,
       ...storyHits(STORY_GROUPS, (id: string) => storyById(id)?.title || "", qt, 3), ...(asked ? [] : loc)];
     items = arrange(markBest(all, qt)).flatMap((g) => g.items);
     // while other maps are still being read, no row is chosen for you: Enter waits for the best one
@@ -4082,6 +4084,11 @@ async function basinsOfPoints(points: [number, number][], level = ""): Promise<(
 }
 
 async function basinForList(id: string): Promise<ListBasin | null> {
+  if (!state.mapInstance) { // 2027-01-01: without WebGL no card opens; the basin's lists are read all the same
+    const level = levelOfBasin(id), net = await loadNetwork(level, "").catch(() => null), read = await viewBasinLife(id, level, net?.byId?.get(id));
+    const name = basinNames ? nameOfBasin(basinNames, { hybas_id: id, pfaf_id: basinNames.world.get(id)?.pfaf || "" } as any)?.name : "";
+    return { id, name: name || `Basin ${id}`, level, species: read.life.species, dois: read.downloads, unread: read.unread };
+  }
   if (lifeView.id !== id || !lifeView.life) await openRiverFromLink(id);
   for (let i = 0; i < 160 && !(lifeView.id === id && lifeView.life); i++) await new Promise((res) => setTimeout(res, 250));
   return lifeView.id === id && lifeView.life ? { id, name: lifeView.title, level: lifeView.level, species: lifeView.whole, dois: lifeView.downloads, unread: lifeView.unread } : null;
@@ -5190,7 +5197,7 @@ function renderReportBody(): void {
     .map((sp: any) => `<tr>
         <td>${nameCell(sp)}<div class="muted-note">${escapeHtml(kindAndFamily(sp.scientificName || "", sp.family || ""))}</div>${doubtBadge(doubt.get(keyOf(sp)))} ${reportBadge(standing(keyOf(sp)))} ${watchBadgeHtml(sp.taxonKey, watch, escapeHtml)} ${sp.own === false ? otherSensitive(sp) : `${statusBadgeHtml(sp.est, escapeHtml)} ${griisBadgeFor(sp.taxonKey, shard.countries, wild(sp.taxonKey))} ${sensitiveBadgeHtml(sensitiveInfo(state.sensitive, sp.taxonKey), escapeHtml)} ${onlyHereBadge(sp, r.level)} ${farBadgeHtml(sp, escapeHtml)}`}</td>
         ${mapCell(sp)}
-        <td><span class="iucn-badge iucn-${escapeHtml(sp.iucnRedListCategory || "NE")}">${escapeHtml(sp.iucnRedListCategory || "NE")}</span></td>
+        <td>${iucnCell(sp.iucnRedListCategory, standing(keyOf(sp)))}</td>
         <td class="num">${escapeHtml(Number(sp.count || 0).toLocaleString("en-US"))}</td>
         <td class="num">${sp.firstYear ? `${escapeHtml(sp.firstYear)}–${escapeHtml(sp.lastYear)}` : "–"}</td>
         <td>${referenceLinksHtml(sp.taxonKey, sp.scientificName, 2, standing(keyOf(sp)))}</td>
@@ -11802,6 +11809,9 @@ function filterOccurrenceFeatures(features: GeoJsonFeature[]): GeoJsonFeature[] 
   });
 }
 
+/** 2027-01-01: what the full map's colors say and these do not; the watch list had lost its families without a word. */
+const simpleDiffers = (id: string): string => `The colors say how many records a basin has, not which family or species, as the dots of the full map can.${id === "invasive-watch" ? " Basins where a species of this list is native count too." : ""}`;
+
 let simpleDrawn = ""; // what the simplified map shows
 /** 2026-12-28: the simplified map of a full release: its basins with records of what is chosen, on the light terrain (simplemap.ts). */
 async function renderSimpleMap(container: any): Promise<void> {
@@ -11832,7 +11842,7 @@ async function renderSimpleMap(container: any): Promise<void> {
     const what = state.selection ? state.selection.label : state.dataset?.title || "this map";
     const placeNames = regionInSentence(regionNamed(places, placesDoc())) || countriesTitle(places.map((c) => placeInSentence(placeName(c))), 3);
     const hud = getEl("hud-engine");
-    if (hud) hud.innerHTML = `<strong>Simplified map: ${escapeHtml(what)}.</strong> ${basins.length ? `${basins.length.toLocaleString("en-US")} river basin${basins.length === 1 ? "" : "s"}${alone ? ` mostly in ${escapeHtml(placeNames)}` : ""} with records${wet.shores.length ? ", and the shores of the lakes that some of these species never leave" : ""}; choose one to open its page. ${simple.simpleKeyHtml()}` : alone ? `No river basin mostly in ${escapeHtml(placeNames)} has records of it. ` : ""}The full map needs WebGL graphics, which this browser has switched off or lacks.`;
+    if (hud) hud.innerHTML = `<strong>Simplified map: ${escapeHtml(what)}.</strong> ${basins.length ? `${basins.length.toLocaleString("en-US")} river basin${basins.length === 1 ? "" : "s"}${alone ? ` mostly in ${escapeHtml(placeNames)}` : ""} with records${wet.shores.length ? ", and the shores of the lakes that some of these species never leave" : ""}; choose one to open its page. ${simple.simpleKeyHtml()} <span class="sm-key">${simpleDiffers(String(state.dataset?.id || ""))}</span>` : alone ? `No river basin mostly in ${escapeHtml(placeNames)} has records of it. ` : ""}The full map needs WebGL graphics, which this browser has switched off or lacks.`;
   } catch (_err) {
     if (sig === simpleDrawn) simpleDrawn = ""; // tried again at the next change
   }
@@ -13941,6 +13951,8 @@ const standingIn = (life: RiverLife | null | undefined): ((key: any) => LifeSpec
   return (key) => by.get(String(key));
 };
 /** Its label in a report's list; doubtful records and sea fishes have their own badge there (doubtBadge). */
+/** 2027-01-01: the Red List code; beside an introduced species it says that it is about the native range. */
+const iucnCell = (code: any, s: LifeSpecies | undefined): string => iucnHtml(String(code || "NE"), escapeHtml, true, s?.standing === "introduced");
 const reportBadge = (s: LifeSpecies | undefined): string => (s && counts(s) ? standingBadgeHtml(s, escapeHtml) : "");
 
 /** 2026-12-14: a species' authority from the species index (for checklist CSVs). */
@@ -15582,7 +15594,7 @@ function renderMapsOverview(body: any, title: any): void {
     body.innerHTML = `
       <div class="metric-grid">
         <div class="metric-tile"><div class="metric-label">Maps</div><div class="metric-value">${escapeHtml(t.maps)}</div></div>
-        <div class="metric-tile"><div class="metric-label">Records</div><div class="metric-value">${escapeHtml(t.records.toLocaleString("en-US"))}</div></div>
+        <div class="metric-tile"><div class="metric-label">Records (per map, added up)</div><div class="metric-value">${escapeHtml(t.records.toLocaleString("en-US"))}</div></div>
         <div class="metric-tile"><div class="metric-label">Species (per map)</div><div class="metric-value">${escapeHtml(t.species.toLocaleString("en-US"))}</div></div>
       </div>
       <div class="btn-row"><button id="ovw-csv" class="btn btn-small btn-ghost" type="button">Download list (CSV)</button></div>
@@ -15593,7 +15605,8 @@ function renderMapsOverview(body: any, title: any): void {
         <h3>About these numbers</h3>
         <p class="muted-note">Each map is built from its own GBIF occurrence download, which has its own DOI: cite the DOI of every map
           you use (“Copy citation” gives the full text with the river basin and taxonomy sources). Species are counted per map, so a species
-          in two maps counts twice in the total. Records are those placed in or near a river basin under each map's rules.</p>
+          in two maps counts twice in the total, and so do its records. The opening page counts each species once over all maps, with the largest of its numbers of
+          records, and leaves out records without a species name, sea fishes, hybrids and outdated names: ${escapeHtml(ATLAS.species.toLocaleString("en-US"))} species and ${escapeHtml(ATLAS.records.toLocaleString("en-US"))} records. Records are those placed in or near a river basin under each map's rules.</p>
       </section>`;
     getEl("ovw-csv")?.addEventListener("click", () => {
       downloadBlob(new Blob([overviewCsv(rows, window.location.origin)], { type: "text/csv;charset=utf-8" }), exportFileName("basinmap maps", "csv", new Date()));
@@ -16884,6 +16897,7 @@ async function bootstrap(): Promise<void> {
     findBasins: async (q) => { await loadSearchNames(); return basinItems(basinNames, q, state.levels.find((l) => l.primary)?.key ?? "06", 24, (cc: string) => countryName(cc, navigator.language || "en"))
       .map((b) => ({ id: String(b.act.id), name: b.label, detail: b.detail })); },
     basinsAt: basinsOfPoints, showSites: embedMode ? null : addToLocalities,
+    noMapChosen: () => !embedMode && opensOnAllFishes(PAGE_SEARCH, "", false), mapShown: () => (onOpeningView() ? "" : String(state.dataset?.title || "")),
     loadMaps: loadSpeciesMaps, loadNames: loadSpeciesNames, loadOther: loadFishNames, liveIds: () => state.datasets.map((d) => d.id),
     openMapNames, linkFor: (params) => `${window.location.pathname}?${new URLSearchParams(params).toString().replace(/%2C/g, ",")}` });
 

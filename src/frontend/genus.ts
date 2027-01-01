@@ -5,7 +5,7 @@ import { fillLakes } from "./lakeways.ts";
 import { countLine, measuresOf, reasonShort, summaryHtml, allUnmapped, type Measures, type Unmapped } from "./coverage.ts"; // 2026-12-31
 import { authorHtml } from "./people.ts";
 import { fillAbout, plain, readAbout } from "./descriptions.ts";
-import { catalogOfFishesUrl } from "./explore.ts";
+import { catalogOfFishesUrl, colUrl, gbifTaxonUrl } from "./taxonlinks.ts";
 import { fold } from "./globalsearch.ts";
 import { genusUrl, parseNames, type GenusNames } from "./genuslinks.ts";
 import { iucnHtml } from "./lifeview.ts";
@@ -18,7 +18,7 @@ import { familyOf, mountTree } from "./treemap.ts";
 /** The last one: all its records on GBIF, where those are more than the mapped ones (gbif-totals.json). */
 export type GenusSpecies = [string, string, string, number, string, string, number, number?];
 /** f families; s species on our maps; m maps and species recorded there; x species on none (key, name, 1 = extinct); o once here (key, today's name, names here); d drawings (illustrator, name, how many); e whom the genus honors (person, page, its author, others) */
-export interface Genus { f?: string[]; s?: GenusSpecies[]; m?: [string, number][]; x?: [string, string, number][]; /** countries with records: code, species, records, map where it is not the first of m */ c?: [string, number, number, string?][]; o?: [string, string, string[]][]; d?: [string, string, number][]; k?: number; /** its author, where the author has a page here */ a?: string; e?: [string, string, string, string][] }
+export interface Genus { /** its Catalogue of Life identifier (genus_ids.py) */ id?: string; f?: string[]; s?: GenusSpecies[]; m?: [string, number][]; x?: [string, string, number][]; /** countries with records: code, species, records, map where it is not the first of m */ c?: [string, number, number, string?][]; o?: [string, string, string[]][]; d?: [string, string, number][]; k?: number; /** its author, where the author has a page here */ a?: string; e?: [string, string, string, string][] }
 
 const esc = (s: any) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const many = (n: number, one: string, more = `${one}s`) => `${n.toLocaleString("en-US")} ${n === 1 ? one : more}`;
@@ -74,6 +74,7 @@ export function pageHtml(name: string, g: Genus, maps: Record<string, string>, w
   const short = (id: string) => (maps[id] || id).replace(/ \([^)]*\)|:.*$/g, "");
   const reached = (g.m || []).filter(([id], _i, a) => id !== "invasive-watch" || a.length === 1);
   const more = [...(g.d || []).map(([id, who, n]) => `<a href="/illustrators?who=${esc(id)}&amp;q=${encodeURIComponent(name)}">${many(n, "drawing")} by ${esc(who)}</a>`),
+    g.id ? `${esc(name)} in the <a href="${esc(colUrl(g.id))}" target="_blank" rel="noopener noreferrer">Catalogue of Life ↗</a> and on <a href="${esc(gbifTaxonUrl(g.id))}" target="_blank" rel="noopener noreferrer">GBIF ↗</a>` : "",
     animalOf(...(g.f || [])).one === "fish" ? `<a href="${esc(catalogOfFishesUrl(name))}" target="_blank" rel="noopener noreferrer">Look up ${esc(name)} in Eschmeyer’s Catalog of Fishes ↗</a> (its names can differ from ours, which follow the Catalogue of Life)` : "",
     g.k ? `<a href="/killi-names?q=${encodeURIComponent(name)}">Its story among the old killifish names</a>` : ""].filter(Boolean);
   return `${countriesHtml(name, g)}${all.some((s) => s[3]) ? `<section class="rv-sec" id="tree"><h2>Choose species for the map</h2><p class="rv-sub">Up to four at once, each in its own color. With two or three of them, “Compare selected” sets them side by side. Other genera of the family can be opened too.</p><div id="gn-tree"></div></section>` : ""}
@@ -84,7 +85,7 @@ export function pageHtml(name: string, g: Genus, maps: Record<string, string>, w
     ${gone.length ? `<section class="rv-sec" id="extinct"><h2>Extinct species without mapped records</h2><p class="rv-sub">Extinct by the Catalogue of Life, many of them known only as fossils.</p>${onMaps(gone, why)}</section>` : ""}
     ${open.length ? `<section class="rv-sec"><h2>Names not settled</h2><p class="rv-sub">The Catalogue of Life keeps these names as provisional: they may belong to a species with another name.</p>${onMaps(open)}</section>` : ""}
     ${g.x?.length ? `<section class="rv-sec"><h2>Species on none of our maps</h2><p class="rv-sub">${g.m?.some(([id]) => id === "freshwater-mammals") ? "Our map of mammals is a chosen list of those bound to fresh water. These live by the sea, are little recorded, or died out." : "Mostly fishes of the sea, or without a record that can be put on a map."} The names lead to the Catalogue of Life.</p>
-      <ul class="bag-places gn-cols">${g.x.map(([key, n, gone]) => `<li><a href="https://www.catalogueoflife.org/data/taxon/${esc(key)}" target="_blank" rel="noopener noreferrer"><em>${esc(n)}</em></a>${gone ? ` <span class="rv-care">extinct</span>` : ""}</li>`).join("")}</ul></section>` : ""}
+      <ul class="bag-places gn-cols">${g.x.map(([key, n, gone]) => `<li><a href="${esc(colUrl(key))}" target="_blank" rel="noopener noreferrer"><em>${esc(n)}</em></a>${gone ? ` <span class="rv-care">extinct</span>` : ""}</li>`).join("")}</ul></section>` : ""}
     ${g.o?.length ? `<section class="rv-sec" id="once"><h2>Once called <em>${esc(name)}</em></h2><p class="rv-sub">Species that some book or label has under this genus, with the name they have today.</p>
       <ul class="bag-places gn-cols">${g.o.map(([key, now, was]) => { const [genus, ...rest] = now.split(" "); return `<li>${key ? `<a href="${report(key)}"><em>${esc(now)}</em></a>` : `<em><a href="${genusUrl(genus)}">${esc(genus)}</a> ${esc(rest.join(" "))}</em>`} <span class="rv-care">as ${was.map((w) => `<em>${esc(w)}</em>`).join(", ")}</span></li>`; }).join("")}</ul></section>` : ""}`;
 }

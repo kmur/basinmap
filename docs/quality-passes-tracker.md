@@ -1,7 +1,8 @@
 # Quality passes of January 1, 2027: tracker
 
 Three passes the owner asked for on January 1, 2027 (staging only): functional defects, scientific accuracy, research workflows
-and accessibility. Starting revision: `f3698de` (staging). The earlier specification that the request refers to was not at hand.
+and accessibility. Starting revision: `f3698de` (staging). The specification that the request refers to
+arrived during pass 2 (21:14 UTC); the finished work was then checked against it.
 States: confirmed, already resolved, not reproduced, intended, limitation, deferred.
 
 Baseline at the start: 1,022 node tests, 465 and 127 Python tests and the type check passed. Loading in a local copy, median of three:
@@ -24,3 +25,36 @@ crayfish map 2.95 s, whole Rhine 0.39 s, Lake Volta 0.31 s. After pass 1: 2.64 s
 | Close-button signs | Not reproduced; made safe | The sign ✕ is missing in some fonts. Every close button now uses ×. |
 | Species names in a narrow side panel | Confirmed, fixed | Names take a second line instead of ending in "…". |
 | Quiz feedback | No quiz exists; the stories end in a question | "Check your answer" on the six stories whose question has one answer that the story's sources give. The other questions are open ones. |
+
+## Pass 2: scientific accuracy
+
+| Issue | State | What was done |
+| --- | --- | --- |
+| Identifiers (GBIF, Catalogue of Life, IUCN, FishBase, Catalog of Fishes) | Links right; spread over the code | One module writes every outside address: `taxonlinks.ts`. Species keys are keys of the Catalogue of Life's extended release, which GBIF has used in `/taxon/<key>` since 2026. Where we hold no identifier the link is a search by name and says so. 3,140 of 3,328 genera now have their own identifier (`genus_ids.py`); the rest get a search. |
+| Fishes, mussels, crocodilians… in the summary of a river | Confirmed, fixed | Written from the groups with records (pass 1). Whole Rhine: 182 species, 145 of them fishes, no crocodilians. |
+| Whole rivers: environment | Confirmed, fixed | The land and climate figures shown for a whole river were those of its lowest basin. Now only what can be read at the mouth is given (discharge, regulation by reservoirs), with the reason why the others are not averaged. |
+| Lake counts | Confirmed, fixed | See "What the numbers on lake pages count" below. |
+| Lake Kutubu | Confirmed, fixed | *Gambusia affinis* (on the list) and *G. holbrooki* (in the records) stay two names; the page says that they may be one fish. Possible and certain introductions are counted apart. |
+| Lake Volta | Both numbers right; labels wrong | 69 names in the periods = 43 species counted for the lake + 26 that only may be from it. The page now adds the two up. All other dammed lakes add up as well. |
+| Lake Poso | Confirmed, fixed | Nine endemic *Caridina* from Klotz et al. 2021 (ZooKeys 1009). The Red List badge of an introduced species reads "VU worldwide" and says that it is for the species as a whole. |
+| Red List codes on lake pages | Found here, fixed | 1,251 rows lacked a code that the maps have. Threatened species, Lake Victoria: 27 before, 55 after; Malawi: 30 and 34. |
+| Species on a list but without a record, or without a map (Lake Pátzcuaro's achoque) | Already told apart | "We have no map of it, so it is not in the numbers above." Crayfishes of Pátzcuaro: added from the literature, with the doubt about their endemism. |
+| Records per map and in all | Intended, now explained | The overview of maps adds up every map; a record on two maps counts twice. The page gives both totals, read from the release. |
+
+### What the numbers on lake pages count
+
+The same rules are behind the tiles, tables, periods and CSV (`lakepage.ts`, `rowsOf` and `tilesSay`; `lakedata.ts`).
+
+| Term | Rule |
+| --- | --- |
+| Species counted for the lake | On a published list of the lake and recorded there ("On a published list"), or with records inside the lake's outline ("Recorded, not on the list"). |
+| Possible | Recorded only within 500 m of the shore, or by a label that names the lake, and on no list. Shown, not counted. |
+| Needs checking | One or two records that a full list leaves out, or a fish known only from another lake. Shown, not counted. |
+| Shore | Stretches with records of a species of the lake. A map of records, not a separate count of species. |
+| Rivers in, catchment | Species of the basins that drain to the lake. Listed by themselves; they don't add to the lake's number. |
+| Before the dam, filling, after, no year | Every name recorded in the lake or within reach of its shore, by the years of its records, possible and doubtful ones as well. One species can stand in several periods. The page adds up how this leads to the number at the top. |
+| Brought in by people | A list or register says so for this lake or country. "Possibly": the sources differ, or a name is uncertain. |
+| Listed, no record | On a published list for the lake, with no usable record. Never in the headline number. |
+| Endemic | A published source says so for this lake. Never concluded from records being in one lake only. |
+| Distinct species | Accepted names of the Catalogue of Life; synonyms count once. Two accepted names that may be one fish stay two, with a note. |
+| Threatened | Red List VU, EN or CR of the whole species. An introduced species is not counted among the lake's threatened ones. |

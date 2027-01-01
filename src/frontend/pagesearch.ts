@@ -9,6 +9,7 @@ import { GROUP_TITLES, LIFE_SKIP, afterDrawing, arrange, fold, mapHits, markBest
 import { genusNames, type GenusNames } from "./genuslinks.ts";
 import type { GsItem } from "./globalsearch.ts";
 import { codeNote } from "./fishcodes.ts"; // 2026-12-26: "L46"
+import { groupItems } from "./groupwords.ts"; // 2027-01-01: "piraña" is a group
 import { findFiltered, mayBeFiltered, placesReader, type Found } from "./groupplace.ts"; // 2026-12-25: "cichlids in Mexico"
 import { parsePlaceCounts, placeUrl } from "./allplaces.ts";
 import { addSmallRivers, addWorldNames, basinItems, parseBasinNames, type BasinNames } from "./basinnames.ts";
@@ -93,7 +94,7 @@ export function pageResults(q: string, datasets: any[], groups: any[] | null, on
   const named = [...town, ...(river.length || !land ? river : reachesNamed(land.names, qt, inWords, hits.filter((h) => h.kind === "common").map((h) => h.label)).map(page))];
   const ranks = groups ? rankHitsOf(qt, land?.orders || {}, groups) : [];
   const parts = (land ? basinItems(land.names, qt, "06", 4, inWords).map((h) => ({ ...h, act: { type: "url", url: pageOfHit({ id: String(h.act.id), label: h.label, detail: h.detail, small: h.small }) } })) : []).filter((h) => !named.some((n) => n.label === h.label));
-  return inOrder(markBest([...stories, ...pageHits(qt, 4), ...ranks, ...species, ...places, ...named, ...parts, ...maps], qt));
+  return inOrder(markBest([...stories, ...pageHits(qt, 4), ...groupItems(qt, datasets), ...ranks, ...species, ...places, ...named, ...parts, ...maps], qt));
 }
 
 /** Add the search box to the page's <header> and wire it. */

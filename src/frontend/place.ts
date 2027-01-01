@@ -215,7 +215,7 @@ function draw(life: PlaceLife, codes: string[], where: string, failed: string[])
     $("pl-list-title").textContent = chosen ? groupName(chosen) : "All fishes";
     $("pl-said").innerHTML = `${many(rows.length, "species", "species")}, most recorded first.${chosen ? ` <button type="button" class="link-btn" id="pl-all-groups">Show all groups</button>` : ""}`;
     $("pl-list").innerHTML = rows.slice(0, all ? rows.length : FIRST).map((s) => `<li class="life-row"><div class="life-names">${s.common ? `<strong>${esc(s.common)}</strong> ` : ""}<a href="${esc(mapUrl(mapOf.get(s.map)!, s.name))}" title="See its records here on the map"><em>${esc(s.name)}</em></a>${kindHtml(s, esc)}
-        ${s.listed ? `<span class="life-badge is-maybe" title="On the national list of introduced species (GRIIS). It can still be native in part of the country.">Listed as introduced</span>` : ""} ${iucnHtml(s.iucn, esc)}</div>
+        ${s.listed ? `<span class="life-badge is-maybe" title="On the national list of introduced species (GRIIS). It can still be native in part of the country.">Listed as introduced</span>` : ""} ${iucnHtml(s.iucn, esc, false, s.listed)}</div>
         <div class="life-nums">${num(s.count)} ${chosen ? "" : `<span class="sr-only">records, </span>`}<small>${chosen ? "records" : esc(groupName(s.group))}</small></div></li>`).join("")
       + (rows.length > FIRST && !all ? `<li><button type="button" class="btn btn-small tm-all" id="pl-more">Show all ${num(rows.length)}</button></li>` : "");
     $("pl-more")?.addEventListener("click", () => { all = true; list(); });

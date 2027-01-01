@@ -11,6 +11,7 @@
 
 import { ESTABLISHMENT_CHOICES, rangeReviewText } from "./rangecheck.ts";
 import { siteBase } from "./embed.ts";
+import { previewHtml } from "./contribpreview.ts";
 import { SIGNED_KEY } from "./signedkey.ts";
 
 export interface ContribHooks {
@@ -265,7 +266,7 @@ function signInPrompt(): string {
   const cfg = cs.config;
   if (cfg && cfg.auth && cfg.auth.orcid_login_enabled) {
     const back = encodeURIComponent(location.pathname + location.search);
-    return `<div class="notice">Contributions are attributed to your ORCID iD (Darwin Core <code>recordedByID</code>).
+    return `<div class="notice">Sign in to send an observation. Your records carry your name and ORCID iD.
       <a class="btn btn-orcid" href="/api/auth/login?return_to=${back}">Sign in with ORCID</a></div>`;
   }
   if (cfg && cfg.auth && cfg.auth.dev_tokens_enabled) {
@@ -286,7 +287,7 @@ function renderSubmitPanel(): void {
     return;
   }
   if (!cs.user) {
-    panel.innerHTML = signInPrompt();
+    panel.innerHTML = signInPrompt() + previewHtml(cs.config || {}); // 2027-01-01: what it takes, before anyone signs in
     return;
   }
   const cfg = cs.config;

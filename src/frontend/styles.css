@@ -302,6 +302,7 @@ body {
   font-size: 0.68rem;
   font-weight: 700;
 }
+.iucn-badge.is-away { background: none; color: inherit; outline: 1px solid currentColor; outline-offset: -1px; font-weight: 500; } /* 2027-01-01: the code is for the species worldwide, this one was brought in */
 
 .iucn-VU,
 .iucn-EN,
@@ -493,6 +494,15 @@ body {
 .tab[aria-selected="true"] { color: var(--accent-strong); border-bottom-color: var(--accent); }
 .tab.hidden, .hidden { display: none !important; }
 .drawer-panel { padding: 0.9rem; overflow-y: auto; flex: 1; font-size: 0.88rem; }
+/* 2027-01-01: what an observation takes, before signing in (contribpreview.ts) */
+.contrib-preview dl { margin: 0.5rem 0; display: grid; gap: 0.5rem; }
+.contrib-preview dt { font-weight: 600; }
+.contrib-preview dd { margin: 0.1rem 0 0; }
+.contrib-preview ol { margin: 0.4rem 0 0.8rem; padding-left: 1.2rem; display: grid; gap: 0.4rem; }
+.contrib-preview details { border-top: 1px solid var(--border-color); padding: 0.5rem 0; }
+.contrib-preview summary { cursor: pointer; font-weight: 600; }
+.contrib-preview details p { margin: 0.4rem 0 0; }
+.cp-need { font-weight: 500; font-size: 0.78rem; color: var(--text-muted); }
 .drawer-panel h3 { font-size: 0.9rem; margin: 0.9rem 0 0.4rem; }
 
 .drawer-panel fieldset { border: 1px solid var(--border-color); border-radius: 8px; padding: 0.6rem 0.7rem; margin: 0 0 0.75rem; }
@@ -2325,6 +2335,15 @@ body.embed .skip-map { display: none; }
 a.tool-card { text-decoration: none; }
 .cl-places summary { font-size: 0.75rem; color: var(--text-muted); cursor: pointer; }
 .cl-places p { margin: 0.15rem 0; font-size: 0.76rem; color: var(--text-muted); max-width: 26rem; }
+/* 2027-01-01: the steps from a name to a Darwin Core row (papersteps.ts) */
+.cl-steps { list-style: none; counter-reset: s; margin: 0 0 0.8rem; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: 0.4rem; font-size: 0.8rem; }
+.cl-steps li { counter-increment: s; border-top: 3px dashed var(--border-color); padding-top: 0.3rem; display: grid; align-content: start; color: var(--text-muted); }
+.cl-steps strong::before { content: counter(s) ". "; }
+.cl-steps .is-done { border-top: 3px solid var(--accent-strong); }
+.cl-steps [aria-current] { border-top-color: var(--text-main); color: var(--text-main); }
+.cl-four { margin: 0.8rem 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0.6rem; font-size: 0.82rem; }
+.cl-four dt { font-weight: 600; }
+.cl-four dd { margin: 0; color: var(--text-muted); }
 .cl-basin { margin-top: 1rem; border-top: 1px solid var(--border-color); padding-top: 0.6rem; }
 .cl-basin input[type="search"] { flex: 1 1 14rem; min-width: 0; padding: 0.35rem 0.5rem; border: 1px solid var(--border-color); border-radius: 6px; font: inherit; font-size: 0.85rem; }
 #cl-cite { width: 100%; padding: 0.35rem 0.5rem; border: 1px solid var(--border-color); border-radius: 6px; font: inherit; font-size: 0.85rem; }

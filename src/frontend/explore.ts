@@ -2,6 +2,7 @@
 // Pure helpers only (no DOM, no window access at import) so they can be unit-tested; app.ts does the DOM wiring.
 
 import { outside } from "./outside.ts";
+import { catalogOfFishesUrl, colUrl, fishbaseUrl, gbifBackboneUrl, gbifTaxonUrl, iucnSearchUrl, pairOf } from "./taxonlinks.ts";
 import { fillFamilies } from "./genusfamilies.ts";
 import { codeHits, readCode } from "./fishcodes.ts";
 import { TRADE_NAMES } from "./tradenames.ts";
@@ -461,17 +462,17 @@ export function speciesLinks(row: any, keyType: string, group: string): any[] {
   const enc = encodeURIComponent;
   const links: any[] = [];
   const key = String(row.key ?? "");
-  if (keyType === "col" && /^[A-Z0-9]+$/.test(key)) {
-    links.push({ label: "Catalogue of Life", url: `https://www.catalogueoflife.org/data/taxon/${enc(key)}` });
-    links.push({ label: "GBIF", url: `https://www.gbif.org/taxon/${enc(key)}` });
-  } else if (/^[1-9][0-9]*$/.test(key)) {
-    links.push({ label: "GBIF", url: `https://www.gbif.org/species/${enc(key)}` });
+  if (keyType === "col" && colUrl(key)) {
+    links.push({ label: "Catalogue of Life", url: colUrl(key) });
+    links.push({ label: "GBIF", url: gbifTaxonUrl(key) });
+  } else if (keyType !== "col" && gbifBackboneUrl(key)) {
+    links.push({ label: "GBIF", url: gbifBackboneUrl(key) });
   }
-  const binomial = String(row.fishbase_name || row.name || "").match(/^([A-Z][a-z-]+) ([a-z-]+)$/);
-  const bad = ["sp", "spp", "cf", "aff"];
-  if (binomial && !bad.includes(binomial[2])) {
+  const pair = pairOf(String(row.fishbase_name || row.name || ""));
+  const binomial = pair && ["", ...pair];
+  if (binomial) {
     if (FISH_ROOTS.includes(group)) {
-      links.push({ label: "FishBase", url: `https://www.fishbase.se/summary/${enc(binomial[1])}-${enc(binomial[2])}.html` });
+      links.push({ label: "FishBase", url: fishbaseUrl(`${binomial[1]} ${binomial[2]}`) });
     } else if (group === "Amphibia") {
       links.push({ label: "AmphibiaWeb", url: `https://amphibiaweb.org/cgi/amphib_query?where-genus=${enc(binomial[1])}&where-species=${enc(binomial[2])}` });
     } else if (group === "Reptilia") {
@@ -482,7 +483,7 @@ export function speciesLinks(row: any, keyType: string, group: string): any[] {
     links.push({ label: "iNaturalist", url: `https://www.inaturalist.org/taxa/${enc(String(row.inat_taxon_id))}` });
   }
   if (row.iucn && row.iucn !== "NE" && row.name) {
-    links.push({ label: "IUCN Red List", url: `https://www.iucnredlist.org/search?query=${enc(row.name)}&searchType=species` });
+    links.push({ label: "IUCN Red List", url: iucnSearchUrl(row.name) });
   }
   if (binomial && FISH_ROOTS.includes(group)) links.push({ label: `Catalog of Fishes: ${binomial[1]}`, url: catalogOfFishesUrl(binomial[1]) });
   // 2026-12-14: the Biodiversity Heritage Library's page for the name: books and articles that mention it (last, so
@@ -492,9 +493,7 @@ export function speciesLinks(row: any, keyType: string, group: string): any[] {
   return links;
 }
 
-/** 2026-12-31: Eschmeyer's Catalog of Fishes: its list of the names described in a genus. By genus, never by species: the Catalog can
- *  hold a species under another genus than the Catalogue of Life, and its own number of a name is not in our data. */
-export const catalogOfFishesUrl = (genus: string): string => `https://researcharchive.calacademy.org/research/ichthyology/catalog/fishcatget.asp?tbl=species&genus=${encodeURIComponent(genus)}`;
+export { catalogOfFishesUrl };
 
 /**
  * 2026-12-14: BHL's bibliography page for a scientific name (https://www.biodiversitylibrary.org/name/Genus_species):
