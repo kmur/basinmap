@@ -6,6 +6,7 @@ import { findLake, lakeOfTile, scaleKm, viewOf, wholeLake, type Lake, type LakeL
 import { beyondHtml, binOf, cardCounts, csvOf, damHtml, livesOf, factsHtml, inLake, lakeCounts, mapSays, mapSvg, rowHtml, rowsOf, shoalText, shoalsSay, shoreCounts, type LakeDoc, type LakeRow } from "../src/frontend/lakepage.ts";
 import { matches } from "../src/frontend/lakekinds.ts";
 import { pageHits } from "../src/frontend/sitepages.ts";
+import { arrange, markBest } from "../src/frontend/globalsearch.ts";
 import { pageOfHit, withLakePages } from "../src/frontend/riverask.ts";
 import { publishedLists } from "../src/frontend/nativity.ts";
 
@@ -57,6 +58,16 @@ test("the site's search and the river question lead to a lake's page", () => {
   assert.equal(pageOfHit(withLakePages("Lake Erie", [{ id: "1", label: "Lake Erie at Detroit", detail: "" }])[0]), "/lake?id=bl-0006");
   assert.equal(withLakePages("Erie", [{ id: "1", label: "Erie, a town", detail: "" }])[1].page, "/lake?id=bl-0006");
   assert.deepEqual(withLakePages("Rhine", []), []);
+});
+
+test("a lake typed by its name is a best match: first with the word lake, after a country of that name without it", () => {
+  const order = (q: string, more: any[] = []) => arrange(markBest([...pageHits(q, 4), ...more], q)).flatMap((g) => g.items.map((i) => i.label));
+  const basin = { group: "basins", label: "Lake Victoria near Kitamilo", detail: "", best: 1, act: {} }, land = { group: "places", label: "Chad", detail: "", act: {} };
+  assert.deepEqual(order("lake victoria", [basin]).slice(0, 2), ["Lake Victoria", basin.label]);
+  assert.deepEqual(order("lago titicaca").slice(0, 1), ["Lake Titicaca"]);
+  assert.deepEqual(order("Chad", [land]).slice(0, 2), ["Chad", "Lake Chad"]);
+  assert.equal(order("patzcuaro")[0], "Lake Pátzcuaro");
+  assert.ok(!pageHits("lake", 4).some((h) => h.best !== undefined) && !pageHits("vict", 4).some((h) => h.best !== undefined));
 });
 
 test("the lakes' own checks", () => {
