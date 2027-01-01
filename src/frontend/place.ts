@@ -205,7 +205,9 @@ function draw(life: PlaceLife, codes: string[], where: string, failed: string[])
   void readNamedAfter().then((doc) => { $("pl-named").innerHTML = namedInHtml(doc, codes, where, esc); }); // 2026-12-31
   const tree = $("pl-tree");
   if (tree) void readJson("/family-orders.json").catch(() => ({})).then((orders) => mountTree(tree, { families: treeOf(fish, orders), country: codes, where: `in ${where}` }));
-  let chosen = "", all = false;
+  const ask = new URLSearchParams(window.location.search), here = [...life.fishes, ...life.others];
+  let chosen = here.find((g) => g.id === ask.get("group"))?.id || "", all = false;
+  $("pl-q").value = String(ask.get("q") || "").slice(0, 80);
   const mapOf = new Map([...life.fishes, ...life.others].flatMap((g) => g.maps.map((m) => [m.id, m] as [string, PlaceMap])));
   const list = () => {
     const q = String($("pl-q").value || "");
@@ -220,9 +222,10 @@ function draw(life: PlaceLife, codes: string[], where: string, failed: string[])
     $("pl-all-groups")?.addEventListener("click", () => choose(""));
     out.querySelectorAll("[data-group]").forEach((b: any) => b.setAttribute("aria-pressed", String(b.dataset.group === chosen)));
   };
-  const choose = (id: string) => { chosen = id; all = false; list(); $("pl-list-title").focus({ preventScroll: true }); $("pl-list-sec").scrollIntoView({ block: "start", behavior: "smooth" }); };
+  const inAddress = (k: string, v: string) => { const u = new URL(window.location.href); if (v) u.searchParams.set(k, v); else u.searchParams.delete(k); window.history.replaceState(window.history.state, "", u); }; // 2027-01-01: a link and a reload show the same list
+  const choose = (id: string) => { chosen = id; all = false; inAddress("group", id); list(); $("pl-list-title").focus({ preventScroll: true }); $("pl-list-sec").scrollIntoView({ block: "start", behavior: "smooth" }); };
   out.querySelectorAll("[data-group]").forEach((b: any) => b.addEventListener("click", () => choose(b.dataset.group)));
-  $("pl-q").addEventListener("input", () => { all = false; list(); });
+  $("pl-q").addEventListener("input", () => { all = false; inAddress("q", String($("pl-q").value || "").trim().slice(0, 80)); list(); });
   $("pl-csv").addEventListener("click", () => {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob(["\ufeff", placeCsv(chosenFish(life.species, chosen, String($("pl-q").value || ""))), `# ${where}: records counted by country, read ${new Date().toISOString().slice(0, 10)} at ${window.location.href}${chosen ? `; group: ${groupName(chosen)}` : ""}${$("pl-q").value ? `; filter: ${String($("pl-q").value).replace(/\s+/g, " ")}` : ""}\n# Records: GBIF occurrence downloads; release and DOI of each map: ${window.location.origin}/?report=maps\n`], { type: "text/csv" }));

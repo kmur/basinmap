@@ -27,7 +27,7 @@ import { basinShapes, drawMini } from "./minimap.ts"; // 2026-12-25
 import { dataAt, lite, maps, names, nativity, which } from "./pagedata.ts"; // 2026-12-26
 import { LISTS } from "./nativity.ts";
 import { collectorsIn, samplingHtml, samplingOf } from "./sampling.ts";
-import { checkedOf, countLabels, labelName, NATIVE_LABELS, labelAbout, GROUP_ABOUT, EXTINCT, LIFE_SKIP, atRisk, unsure, NATIVE_LONG, NATIVE_SHORT, NEW, QUIET, STANDINGS, THREATENED, countStandings, counts, groupName, groupsHere, knownIn, lifeSaid, maybeRenamed, mergeLife, perDecade, timeStory, yearsText, type LifeSpecies, type MapList, type RiverLife } from "./riverlife.ts";
+import { checkedOf, countLabels, labelName, NATIVE_LABELS, labelAbout, groupAbout, LIFE_GROUPS, EXTINCT, LIFE_SKIP, atRisk, unsure, NATIVE_LONG, NATIVE_SHORT, NEW, QUIET, STANDINGS, THREATENED, countStandings, counts, groupName, groupsHere, knownIn, lifeSaid, maybeRenamed, mergeLife, perDecade, timeStory, yearsText, type LifeSpecies, type MapList, type RiverLife } from "./riverlife.ts";
 
 const esc = (s: any) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" } as any)[c]);
 const num = (n: number) => Number(n || 0).toLocaleString("en-US");
@@ -300,7 +300,7 @@ function drawTime(): void {
   $("tm-groups").innerHTML = groupChipsHtml(life, filter, esc);
   $("tm-traits").innerHTML = traitChoicesHtml(life, filter, traitsOpen, esc);
   $("tm-traits").querySelector("details")?.addEventListener("toggle", (e: any) => { traitsOpen = e.target.open; });
-  $("tm-about").textContent = [filter.group ? GROUP_ABOUT[filter.group] || "" : "", filter.standing ? labelAbout(filter.standing) : ""].filter(Boolean).join(" ") || "Choose a group or a kind to see only those.";
+  $("tm-about").textContent = [filter.group ? groupAbout(filter.group, life.species.filter((s) => s.group === filter.group)) : "", filter.standing ? labelAbout(filter.standing) : ""].filter(Boolean).join(" ") || "Choose a group or a kind to see only those.";
   $("tm-list").innerHTML = rows.length ? rows.map((s) => rowHtml(s, life)).join("") : `<li class="muted-note">${esc(noneLeft(filter))}</li>`;
   $("tm-all").innerHTML = total > rows.length ? `<button type="button" class="btn btn-small" id="tm-showall">Show all ${num(total)} species</button> <span class="muted-note">These are the ${rows.length} with most records.</span>`
     : all && total > FEW ? `<button type="button" class="btn btn-small" id="tm-showfew">Show only the ${FEW} most recorded</button>` : "";
@@ -707,6 +707,13 @@ function drawRiver(r: River): void {
   drawReader();
 }
 
+/** 2027-01-01: the group and the kind chosen stay in the address, so that a link, a reload and "back" show the same list. */
+function keepInAddress(): void {
+  const u = new URL(window.location.href);
+  for (const k of ["group", "standing"] as const) { if (filter[k]) u.searchParams.set(k, filter[k]); else u.searchParams.delete(k); }
+  window.history.replaceState(window.history.state, "", u);
+}
+
 function bindTime(life: RiverLife): void {
   const box = $("time");
   box.addEventListener("click", (ev: any) => {
@@ -722,6 +729,7 @@ function bindTime(life: RiverLife): void {
     } else return;
     open = "";
     try { sessionStorage.setItem(`bm.rv.${river!.id}`, JSON.stringify({ group: filter.group, standing: filter.standing })); } catch (_err) { /* not kept */ }
+    keepInAddress();
     const again = g ? `[data-life-group="${g.dataset.lifeGroup}"]` : `[data-life-standing="${st.dataset.lifeStanding}"]`;
     drawTime();
     box.querySelector(again)?.focus({ preventScroll: true });
@@ -809,8 +817,8 @@ async function start(): Promise<void> {
   const known = await names(id[0]).catch(() => null);
   if (known && level !== "08" && !known.world.has(id) && !known.byId.has(id) && !known.huc.has(id)) { drawAsk("That link does not name a river we know. Search for it here."); return; }
   try { // coming back from a species' map: the same groups
-    const kept = JSON.parse(sessionStorage.getItem(`bm.rv.${id}`) || "{}");
-    filter.group = typeof kept.group === "string" ? kept.group : ""; filter.standing = [...STANDINGS, ...NATIVE_LABELS].find((x) => x.id === kept.standing)?.id || "";
+    const kept = q.has("group") || q.has("standing") ? { group: q.get("group"), standing: q.get("standing") } : JSON.parse(sessionStorage.getItem(`bm.rv.${id}`) || "{}");
+    filter.group = LIFE_GROUPS.some((g) => g.id === kept.group) ? kept.group : ""; filter.standing = [...STANDINGS, ...NATIVE_LABELS].find((x) => x.id === kept.standing)?.id || "";
   } catch (_err) { /* all groups */ }
   drawRiver(await readRiver(id, parent, q.get("whole") === "1"));
   if (window.location.hash === "#native") { const d: any = $("native"); if (d) { d.open = true; d.scrollIntoView({ block: "center" }); } }
