@@ -745,6 +745,93 @@
    ],
    "rests_on": "The museum’s record, or the publication.",
    "together": "no"
+  },
+  "created": {
+   "label": "created",
+   "inverse": "was created by",
+   "from": [
+    "dam"
+   ],
+   "to": [
+    "lake"
+   ],
+   "note": "The dam made the lake. A lake that was there before and is only regulated is not created.",
+   "roles": [
+    "dam",
+    "reservoir"
+   ],
+   "rests_on": "A dam register or the builder’s report.",
+   "together": "no"
+  },
+  "impounds": {
+   "label": "dams a river in",
+   "inverse": "has the dam",
+   "from": [
+    "dam"
+   ],
+   "to": [
+    "place"
+   ],
+   "note": "The river basin the dam stands in.",
+   "roles": [
+    "dam",
+    "river"
+   ],
+   "rests_on": "A dam register with its position.",
+   "together": "no"
+  },
+  "drains-into": {
+   "label": "drains into",
+   "inverse": "receives the water of",
+   "from": [
+    "lake"
+   ],
+   "to": [
+    "lake",
+    "place"
+   ],
+   "note": "The way its water leaves. Not that fishes can follow it.",
+   "roles": [
+    "lake above",
+    "water below"
+   ],
+   "rests_on": "A published description, or HydroBASINS.",
+   "together": "no"
+  },
+  "flows-into": {
+   "label": "flows into",
+   "inverse": "is fed by",
+   "from": [
+    "place"
+   ],
+   "to": [
+    "lake"
+   ],
+   "note": "A river that ends in the lake.",
+   "roles": [
+    "river",
+    "lake"
+   ],
+   "rests_on": "A published description, or HydroBASINS.",
+   "together": "no"
+  },
+  "canal-to": {
+   "label": "is joined by a canal to",
+   "inverse": "is joined by a canal to",
+   "from": [
+    "lake"
+   ],
+   "to": [
+    "lake"
+   ],
+   "symmetric": true,
+   "note": "A waterway people dug. What passed through it is a question of its own.",
+   "roles": [
+    "lake",
+    "lake"
+   ],
+   "rests_on": "A source that names the canal.",
+   "together": "no"
   }
  }
 }

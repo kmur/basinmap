@@ -21,7 +21,7 @@ def fictional(**more):
     """An invented registry: a collector, an author, an artist, a group and a survey."""
     who = [("bm-9001", "person", "Ada Quillfeather"), ("bm-9002", "person", "Bruno Tarnwater"), ("bm-9003", "person", "Cleo Inkwell"),
            ("bm-9004", "group", "Quillfeather and Tarnwater"), ("bm-9005", "expedition", "Lake Nowhere Expedition"), ("bm-9006", "program", "Nowhere Survey")]
-    reg = {**copy.deepcopy(REAL), "entities": [{"id": i, "type": t, "name": n} for i, t, n in who], "names": [], "relations": [], "rules": [], "attributions": [], "eponyms": [], "publications": [], "specimens": []}
+    reg = {**copy.deepcopy(REAL), "entities": [{"id": i, "type": t, "name": n} for i, t, n in who], "names": [], "relations": [], "rules": [], "attributions": [], "eponyms": [], "publications": [], "specimens": [], "waters": {}}
     reg["entities"][3]["members"] = ["bm-9001", "bm-9002"]
     reg.update(more)
     return reg
