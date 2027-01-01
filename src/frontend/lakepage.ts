@@ -12,7 +12,7 @@ import { decodeShape } from "./minimap.ts";
 import { findLake, lakeUrl, pathOf, scaleKm, viewOf, type Lake, type LakeFact, type LakePages, type View } from "./lakedata.ts";
 
 export interface LakeSpecies { k: string; n: string; fam: string; iucn: string; map: string; z: number[]; f: number; l: number; est?: any; st?: string; said?: string; home?: string; ev?: string; only?: number; p?: number[] }
-export interface Shoal { shape: string; min: number; max: number; around: number; n: number; km2: number }
+export interface Shoal { shape: string; min: number; max: number; around: number; n: number; km2: number; at?: number[] }
 export interface LakeDoc {
   id: string; read: string; rules: Record<string, number>; box: number[]; outline: string; shore?: { lines: string[]; sp: number[][]; n: number[] }; basins: [number, string][]; catchment: [number, string][];
   zones: Record<string, number>; unnamed: Record<string, number>; givenBack: number; years: Record<string, number>; basis: Record<string, number>; countries: Record<string, number>; datasets: [string, string, number][]; sets: number;
@@ -84,11 +84,14 @@ export function shoreCounts(doc: LakeDoc, one = -1, sure = true): number[] {
 }
 
 const depth = (m: number) => Math.round(m);
-export const shoalText = (s: Shoal) => `Shoal, ${depth(s.min) === depth(s.max) ? depth(s.min) : `${depth(s.min)} to ${depth(s.max)}`} m deep where the water around is about ${depth(s.around)} m (${many(s.n, "sounding")})`;
+export const shoalText = (s: Shoal) => `Shoal, ${depth(s.min) === depth(s.max) ? depth(s.min) : `${depth(s.min)} to ${depth(s.max)}`} m deep where the water around is about ${depth(s.around)} m${s.n ? ` (${many(s.n, "sounding")})` : ""}`;
 
 const sideOf = (v: View) => (v.h > v.w * 1.3 ? 130 : 20); // room for the names of towns beside a narrow lake
 /** Few dots are drawn larger. */
 const dotSize = (doc: LakeDoc, one: number) => ((one >= 0 ? doc.species[one].p?.length || 0 : doc.points.length / 2) > 150 ? 5 : 8);
+
+/** How the shoals were found. Without a number of soundings the source is a depth map drawn from them. */
+export const shoalsSay = (d: { soundings: number; list: Shoal[] }) => `${many(d.list.length, "shoal")}: at least 3 km from ${d.soundings ? "any shore" : "shore and apart from its shallows"}, no deeper than 40 m, and at least 8 m shallower than the water 5 to 15 km around. ${d.soundings ? `Found in ${num(d.soundings)} measured depths, so shoals that no boat crossed are missing.` : "Found on a depth map drawn from soundings. Small or low reefs are missing."}`;
 
 export interface MapState { mode: "shore" | "dots"; one: number; shoals: boolean }
 
@@ -101,12 +104,14 @@ export function mapSvg(l: Lake, doc: LakeDoc, st: MapState, v: View = viewOf(doc
   const spots = st.one >= 0 ? sp.p || [] : st.mode === "dots" ? doc.points.filter((_, i) => i % 2 === 0).map((_, i) => i) : [];
   const dots = spots.map((i) => `<circle class="lk-dot" cx="${v.x(doc.points[2 * i]).toFixed(1)}" cy="${v.y(doc.points[2 * i + 1]).toFixed(1)}" r="${dotSize(doc, st.one)}"/>`).join("");
   const shoals = st.shoals && doc.shoals ? doc.shoals.list.map((s, i) => `<path class="lk-shoal" data-shoal="${i}" d="${pathOf(decodeShape(s.shape), v)}"><title>${esc(shoalText(s))}</title></path>`).join("") : "";
+  // a small shoal gets a ring around it, over the dots, or nobody finds it
+  const rings = st.shoals && doc.shoals ? doc.shoals.list.map((s, i) => (Math.sqrt(s.km2) / v.kmPerUnit < 16 && s.at ? `<circle class="lk-ring" data-shoal="${i}" cx="${v.x(s.at[0]).toFixed(1)}" cy="${v.y(s.at[1]).toFixed(1)}" r="18"><title>${esc(shoalText(s))}</title></circle>` : "")).join("") : "";
   const km = scaleKm(v), long = km / v.kmPerUnit;
   const towns = (l.towns || []).map(([n, lon, lat]) => { const x = v.x(lon), y = v.y(lat), left = x > v.w * 0.6; return x < -20 || y < -20 || x > v.w + 20 || y > v.h + 20 ? "" : `<g class="lk-town"><rect x="${(x - 4).toFixed(1)}" y="${(y - 4).toFixed(1)}" width="8" height="8"/><text x="${(x + (left ? -10 : 10)).toFixed(1)}" y="${(y + 7).toFixed(1)}"${left ? ` text-anchor="end"` : ""}>${esc(n)}</text></g>`; }).join("");
   const side = sideOf(v);
   return `<svg id="lk-svg" viewBox="${-side} 0 ${v.w + 2 * side} ${v.h + 46}" role="img" aria-label="${esc(`Map of ${l.name}. ${mapSays(doc, st)}`)}">
     <defs><pattern id="lk-hatch" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V9" stroke="#8a5a00" stroke-width="3.4"/></pattern></defs>
-    <path class="lk-water" fill-rule="evenodd" d="${pathOf(decodeShape(doc.outline), v)}"/>${shoals}${shore}<g>${dots}</g>${towns}
+    <path class="lk-water" fill-rule="evenodd" d="${pathOf(decodeShape(doc.outline), v)}"/>${shoals}${shore}<g>${dots}</g>${rings}${towns}
     <g class="lk-scale"><path d="M${(v.w - long - 10).toFixed(1)} ${v.h + 18}v8h${long.toFixed(1)}v-8"/><text x="${(v.w - 10 - long / 2).toFixed(1)}" y="${v.h + 12}" text-anchor="middle">${km} km</text></g></svg>`;
 }
 
@@ -126,7 +131,7 @@ export function legendHtml(doc: LakeDoc, st: MapState): string {
   const line = (c: string, t: string) => `<span><i class="lk-key ${c}"></i>${t}</span>`, sp = doc.species[st.one];
   const shore = st.mode === "shore" && doc.shore ? (st.one < 0 ? BINS.map(([, t], i) => line(`lk-key${i + 1}`, `${t} species`)).join("") : sp.only === 2 ? line("lk-key3", "recorded on this stretch") : sp.only ? line("lk-keypale", "recorded here, lives mostly in the lake") : "") : "";
   const gap = shore ? line("lk-key0", "no record here, which is not proof that none live there") : "";
-  return `${shore}${gap}${st.one >= 0 || st.mode === "dots" || !doc.shore ? `<span><i class="lk-keydot"></i>${st.one >= 0 ? "a record" : "a place with records"}</span>` : ""}${st.shoals && doc.shoals ? `<span><i class="lk-keyshoal"></i>shoal or bank, from soundings</span>` : ""}`;
+  return `${shore}${gap}${st.one >= 0 || st.mode === "dots" || !doc.shore ? `<span><i class="lk-keydot"></i>${st.one >= 0 ? "a record" : "a place with records"}</span>` : ""}${st.shoals && doc.shoals ? `<span><i class="lk-keyshoal"></i>shoal or bank, small ones ringed</span>` : ""}`;
 }
 
 // --- the page ------------------------------------------------------------------------------------------------------
@@ -229,7 +234,7 @@ async function start(): Promise<void> {
         <label class="lk-pick">Show one species <select id="lk-one"><option value="">${doc.shore ? "All that live only here" : "All species"}</option>${mapped.map((r) => `<option value="${esc(r.s.key)}">${esc(r.s.name)}${r.s.common ? ` (${esc(r.s.common)})` : ""}</option>`).join("")}</select></label>
         ${doc.shoals ? `<label class="lk-check"><input type="checkbox" id="lk-shoals" checked /> Shoals and banks</label>` : ""}
         <p id="lk-says" role="status"></p><div class="lk-legend" id="lk-legend"></div><div id="lk-stretch"></div>
-        ${doc.shoals ? `<p class="rv-care">${doc.shoals.list.length} shoals: places at least 3 km from any shore, no deeper than 40 m, and at least 8 m shallower than the water 5 to 15 km around. Found in ${num(doc.shoals.soundings)} measured depths, so shoals that no boat crossed are missing. ${src(pages, lake.shoalSource)}</p>` : `<p class="rv-care">Shoals and banks inside the lake are not on this map: we have no open depth measurements for it yet.</p>`}</div>
+        ${doc.shoals ? `<p class="rv-care">${esc(shoalsSay(doc.shoals))} ${src(pages, lake.shoalSource)}</p>` : `<p class="rv-care">Shoals and banks inside the lake are not on this map: we have no open depth measurements for it yet.</p>`}</div>
       <div class="lk-pic"><div id="lk-pic"></div><div class="lk-zoom"><button type="button" data-zoom="1" aria-label="Zoom in">+</button><button type="button" data-zoom="-1" aria-label="Zoom out">−</button></div>
         <p class="rv-care">Outline: HydroLAKES (CC BY 4.0). Towns: GeoNames. North is up.</p></div></section>
     <section class="rv-sec" id="species" aria-labelledby="sp-h"><h2 id="sp-h">Species of the lake</h2><p class="rv-sub" id="lk-sub"></p>
