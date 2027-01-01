@@ -63,5 +63,16 @@ class Zones(unittest.TestCase):
         self.assertNotIn("invasive-watch", lk.taxa().values())
 
 
+class Files(unittest.TestCase):
+    def test_every_lake_says_where_its_water_goes(self):
+        for f in lk.OUT.glob("lake-bl-*.json"):
+            flow = json.loads(f.read_text(encoding="utf-8"))["flow"]
+            self.assertTrue(flow["out"] and flow["way"], f.name)
+            self.assertEqual(flow["in"] is None, f.stem in ("lake-bl-0004", "lake-bl-0005"), f.name)  # crater lakes
+
+    def test_no_shape_without_basins(self):
+        self.assertIsNone(lk.flow_shape(None, 1.0))
+
+
 if __name__ == "__main__":
     unittest.main()
