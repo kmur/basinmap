@@ -3234,7 +3234,7 @@ function initRiversUi(): void {
   getEl("river-temp-toggle-row")?.classList.toggle("hidden", !(ok && riversShared && riversShared.water_temperature));
   if (!ok || (initRiversUi as any).bound) return;
   (initRiversUi as any).bound = true;
-  getEl("toggle-rivers")?.addEventListener("change", () => { if (ensureRiverLayers()) syncRiverLayers(); });
+  getEl("toggle-rivers")?.addEventListener("change", () => { if (ensureRiverLayers()) syncRiverLayers(); scheduleUrlSync(); });
   getEl("toggle-river-temp")?.addEventListener("change", () => {
     const t = getEl("toggle-river-temp") as any, r = getEl("toggle-rivers") as any;
     if (t?.checked && r && !r.checked) r.checked = true; // colouring needs the rivers on
@@ -3298,7 +3298,44 @@ function initLakesUi(): void {
   getEl("lakes-toggle-row")?.classList.toggle("hidden", !ok);
   if (!ok || (initLakesUi as any).bound) return;
   (initLakesUi as any).bound = true;
-  getEl("toggle-lakes")?.addEventListener("change", () => { if (ensureLakeLayers()) syncLakeLayers(); });
+  getEl("toggle-lakes")?.addEventListener("change", () => { if (ensureLakeLayers()) syncLakeLayers(); scheduleUrlSync(); });
+}
+
+// --- 2027-01-01 (owner): a lake picked out, with the basins its rivers run in from and its water leaves by (lake=bl-0002) ---
+let pickedLake: { id: string; name: string; url: string; in: boolean } | null = null;
+let lakeColors = { in: "", out: "" };
+
+async function pickLake(id: string): Promise<void> {
+  const map = state.mapInstance;
+  if (!state.usingMapLibre || !map) return;
+  const got = await Promise.all([import("./lakemap.js"), import("./lakedata.js"), lakePagesLoad ??= fetchJsonWithTimeout("/lake-pages.json", 15000).catch(() => { lakePagesLoad = null; return null; }),
+    fetchJsonWithTimeout(`/lake-${id}.json`, 20000)]).catch(() => null);
+  const lake = got && got[2] && got[2].lakes.find((l: any) => l.id === id);
+  if (!got || !lake || map.getSource("lake-flow")) return;
+  const [m, d, , doc] = got;
+  map.addSource("lake-flow", { type: "geojson", data: m.flowFeatures(doc.flow) });
+  map.addSource("lake-picked", { type: "geojson", data: m.lakeArea(doc.outline) });
+  const before = ["lakes-fill", "rivers-line"].find((l) => map.getLayer(l)) || styleLayers(map).find((l: any) => l.type === "circle" || l.type === "symbol")?.id;
+  for (const l of m.flowLayers()) map.addLayer(l, before);
+  map.addLayer({ id: "lake-picked", type: "line", source: "lake-picked", paint: { "line-color": "#0b2538", "line-width": 2 } }, before);
+  lakeColors = { in: m.IN_COLOR, out: m.OUT_COLOR };
+  pickedLake = { id, name: lake.name, url: d.lakeUrl(lake), in: Boolean(doc.flow?.in) };
+  renderMapKey(); renderFilterChips(); scheduleUrlSync();
+}
+
+function dropLake(): void {
+  const map = state.mapInstance;
+  pickedLake = null;
+  for (const l of ["lake-flow", "lake-flow-edge", "lake-picked"]) if (map?.getLayer(l)) map.removeLayer(l);
+  for (const x of ["lake-flow", "lake-picked"]) if (map?.getSource(x)) map.removeSource(x);
+  renderMapKey(); renderFilterChips(); scheduleUrlSync();
+}
+
+function lakeKeyHtml(): string {
+  if (!pickedLake) return "";
+  const line = (c: string, t: string) => `<span class="mk-lake"><i style="--c:${c}"></i>${t}</span>`;
+  return `<div class="mk-picked"><strong>${escapeHtml(pickedLake.name)}</strong>${pickedLake.in ? line(lakeColors.in, "Its rivers run into the lake") : ""}${line(lakeColors.out, "The lake’s water leaves here")}
+    <button type="button" class="link-btn" data-mk="droplake">Stop highlighting</button></div>`;
 }
 
 /** A basin's springs line in element `elId` (empty, taking no room, when it has none). */
@@ -5690,7 +5727,8 @@ function renderFilterChips(): void {
   const zoomIn = Boolean(chips.some((c) => c.id === "place") && pf && pf.mode === "only" && map && map.getZoom() < minZ);
   const about = !embedMode && state.keyEntries.length > 0 && window.matchMedia(`(max-width: ${SHEET_MAX_WIDTH}px)`).matches // phones: its card is off the map
     ? `<button type="button" class="fc-time" data-chip-act="about">${selectedRows().length === 1 ? "About this species" : "About these species"}</button>` : "";
-  const extra = about + (zoomIn ? `<button type="button" class="link-btn fc-zoom" data-chip-act="zoomplace">Zoom in to see the records</button>`
+  const toLake = pickedLake ? `<a class="fc-time" href="${escapeHtml(pickedLake.url)}">← ${escapeHtml(pickedLake.name)}</a>` : "";
+  const extra = toLake + about + (zoomIn ? `<button type="button" class="link-btn fc-zoom" data-chip-act="zoomplace">Zoom in to see the records</button>`
     : filteredTooFarOut() ? `<button type="button" class="fc-time" data-chip-act="zoomrecords" title="Filters work on single records, which are drawn from zoom ${recordsFromZoom()}">Zoom in to see these records</button>` : "")
     + (timePillWanted() ? `<button type="button" class="fc-time" data-chip-act="time" title="Color basins by the year this was first recorded there, and play it forward">▶ Through time</button>` : "")
     + (resetWanted() ? `<button type="button" class="fc-reset" data-chip-act="reset" title="Undo the colors, layers, filters and tracing you added. The map stays at this place.">↺ Reset map</button>` : "");
@@ -8636,6 +8674,8 @@ function collectView(withReport: boolean): ViewState {
     fadeOthers: fadeKind() ? true : undefined,
     hideLivebearers: hideLivebearers || undefined,
     springs: Boolean(springsPath() && (getEl("toggle-springs") as any)?.checked) || undefined,
+    show: [["rivers", riversTilesPath(riversShared)], ["lakes", lakesTilesPath(lakesShared)]].filter(([k, path]) => path && (getEl(`toggle-${k}`) as any)?.checked).map(([k]) => String(k)),
+    lake: pickedLake?.id,
     place: state.placeFilter ? state.placeFilter.codes : undefined,
     overlays: state.overlaySel.filter((id) => !state.overlays.get(id)?.auto), // a link lays its own maps on again
     placeMode: state.placeFilter ? state.placeFilter.mode : undefined,
@@ -10142,6 +10182,7 @@ function applyViewEarly(v: ViewState): void {
   hideLivebearers = Boolean(v.hideLivebearers);
   const springsBox: any = getEl("toggle-springs");
   if (springsBox) springsBox.checked = Boolean(v.springs);
+  for (const k of v.show || []) { const box: any = getEl(`toggle-${k}`); if (box) box.checked = true; }
   if (v.background && (v.background === "none" || v.background === "gibs" || BASEMAPS.some((b) => b.id === v.background))) {
     state.basemap = v.background;
     const sel = getEl("select-basemap");
@@ -10329,6 +10370,9 @@ async function applyViewLate(v: ViewState): Promise<void> {
   void tellLink(v);
   if (v.trace) void setTrace(v.trace.kind, v.trace.level, v.trace.id, v.trace.main);
   if (v.springs) void ensureSpringLayers();
+  if (v.show?.includes("rivers")) ensureRiverLayers();
+  if (v.show?.includes("lakes")) ensureLakeLayers();
+  if (v.lake) void pickLake(v.lake);
   if (v.overlays && v.overlays.length && !(v.species && v.species.length >= 2)) {
     for (const id of parseOverlayIds(v.overlays.join(","), state.dataset ? state.dataset.id : "default")) await setOverlay(id, true);
   }
@@ -14108,15 +14152,15 @@ function renderMapKey(): void {
   // 2026-12-24: until the address's species or place is applied, the key would list the whole map's families
   if (!state.viewReady && opensSomewhere(state.initialView || ({} as any)) && !state.selection && !state.placeFilter) { box.classList.add("hidden"); return; }
   const m = mapKeyModel();
-  const pts = gbifTotalsHtml() + areasKeyHtml() + pointsKeyHtml() + springsKeyHtml(); // 2026-12-19
+  const pts = gbifTotalsHtml() + areasKeyHtml() + pointsKeyHtml() + springsKeyHtml(); const lake = lakeKeyHtml(); // 2026-12-19
   const sorting = Boolean(dots.sorting) && m.title !== "Dots";
-  if (!m.items.length && !pts && !sorting) { box.classList.add("hidden"); return; }
+  if (!m.items.length && !pts && !sorting && !lake) { box.classList.add("hidden"); return; }
   box.classList.remove("hidden");
-  if (!m.items.length && !sorting) { box.innerHTML = pts; return; }
+  if (!m.items.length && !sorting) { box.innerHTML = lake + pts; return; }
   const multi = m.items.length > 1 || m.title !== "Dots";
   if (!multi) {
     const it = m.items[0];
-    box.innerHTML = `<span class="legend-swatch" style="background:${escapeHtml(it.colour)};border-radius:50%"></span>${escapeHtml(it.label)}${dotSwitchHtml()}${pts}`;
+    box.innerHTML = `${lake}<span class="legend-swatch" style="background:${escapeHtml(it.colour)};border-radius:50%"></span>${escapeHtml(it.label)}${dotSwitchHtml()}${pts}`;
     return;
   }
   const kinds = embedMode ? new Map<string, string>() : genusKinds(m.items.filter((it) => it.italic).map((it) => it.label), state.speciesRows);
@@ -14132,7 +14176,7 @@ function renderMapKey(): void {
     return `<li><span class="mk-item">${dot}${name}${count}</span></li>`;
   };
   const folded = mapKeyFolded || mapKeyAutoFolded;
-  box.innerHTML = `<div class="mk-head"><span>${escapeHtml(m.title)}</span>
+  box.innerHTML = `${lake}<div class="mk-head"><span>${escapeHtml(m.title)}</span>
       <button type="button" class="mk-fold" data-mk="fold" aria-expanded="${!folded}" title="${folded ? "Show the key" : "Fold the key away"}">${folded ? "+" : "–"}</button></div>
     ${folded ? "" : `${dotSwitchHtml()}${keyEmptyHtml(m.empty)}<ul>${m.items.map(item).join("")}</ul>${m.note ? `<div class="mk-note">${escapeHtml(m.note)}</div>` : ""}${pts}`}`;
 }
@@ -14172,6 +14216,7 @@ function bindMapKey(): void {
     if (!b) return;
     const act = String(b.getAttribute("data-mk"));
     if (act === "fitrec") { fitRecords(); return; } // 2026-12-20
+    if (act === "droplake") { dropLake(); return; }
     if (act === "clearplace") { clearPlaceFilter(); return; }
     if (act === "fold") {
       if (mapKeyAutoFolded) { keyOpenedBeside = keyFoldedBeside; mapKeyAutoFolded = keyFoldedBeside = false; mapKeyFolded = false; keyUserOpened = true; renderMapKey(); return; } // the visitor wants it back

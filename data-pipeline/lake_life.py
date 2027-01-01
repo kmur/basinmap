@@ -100,6 +100,16 @@ def encode(lines, units: int) -> str:
     return " ".join([str(units), *rings])
 
 
+def flow_shape(wkb: str | None, size: float) -> str | None:
+    """The land whose rivers run in, or the basins the water leaves by: edges good to about 1 km, finer beside a small lake."""
+    if not wkb:
+        return None
+    import shapely
+    fine = min(0.01, max(0.001, size / 100))
+    g = shapely.simplify(shapely.from_wkb(wkb), fine)
+    return encode([p.exterior.coords for p in getattr(g, "geoms", [g]) if p.area > g.area * 1e-3], 100 if fine == 0.01 else 1000)
+
+
 def registry() -> dict:
     return json.loads((HERE / "lake_registry.json").read_text("utf-8"))
 
@@ -125,7 +135,7 @@ def shapes(work: Path) -> None:
     drawn = pyogrio.read_dataframe(gdb, layer=layer, columns=["Hylak_id"], where=f"Hylak_id IN ({ids})").set_index("Hylak_id").geometry
     out = {}
     for region in sorted({REGION.get(l["id"], "af") for l in lakes}):
-        b = pyogrio.read_dataframe(f"/vsizip/{work}/hb_{region}.zip/hybas_{region}_lev08_v1c.shp", columns=["HYBAS_ID", "NEXT_DOWN", "PFAF_ID"])
+        b = pyogrio.read_dataframe(f"/vsizip/{work}/hb_{region}.zip/hybas_{region}_lev08_v1c.shp", columns=["HYBAS_ID", "NEXT_DOWN", "PFAF_ID", "UP_AREA"])
         by = b.set_index("HYBAS_ID")
         into = defaultdict(list)
         for h, n in zip(b.HYBAS_ID, b.NEXT_DOWN):
@@ -147,9 +157,15 @@ def shapes(work: Path) -> None:
             t = touched(g)
             seen = upstream(t.HYBAS_ID)
             if l["name"] == "Lake Erie":  # the upper Great Lakes drain through it: theirs is not its own catchment
-                huron = pyogrio.read_dataframe(gdb, layer=layer, columns=["Lake_name"], where="Lake_name = 'Huron' AND Lake_area > 50000").geometry.iloc[0]
+                huron = pyogrio.read_dataframe(gdb, layer=layer, columns=["Hylak_id"], where="Hylak_id = 8").geometry.iloc[0]
                 seen -= upstream(touched(huron).HYBAS_ID) - set(t.HYBAS_ID)
-            out[l["id"]] = {"lake": shapely.to_wkb(g, hex=True), "catchment": shapely.to_wkb(shapely.union_all(by.loc[list(seen)].geometry.values, grid_size=1e-6), hex=True),
+            # the way out: the basin the river leaves from, and those it runs through down to the sea
+            way = [max(t.HYBAS_ID, key=lambda h: by.UP_AREA[h])]
+            while by.NEXT_DOWN[way[-1]]:
+                way.append(by.NEXT_DOWN[way[-1]])
+            into_it = [] if l["catchment"] == "crater" else [h for h in seen if h not in way]  # a crater's own rim is far smaller than a basin
+            join = lambda ids: shapely.to_wkb(shapely.union_all(by.loc[ids].geometry.values, grid_size=1e-6), hex=True) if ids else None
+            out[l["id"]] = {"in": join(into_it), "out": join(way), "out6": list(dict.fromkeys(str(by.PFAF_ID[h])[:6] for h in way)), "lake": shapely.to_wkb(g, hex=True), "catchment": shapely.to_wkb(shapely.union_all(by.loc[list(seen)].geometry.values, grid_size=1e-6), hex=True),
                             "touch6": sorted({str(p)[:6] for p in t.PFAF_ID}), "basins6": sorted({str(by.PFAF_ID[h])[:6] for h in seen})}
             print(l["name"], len(t), "basins touched,", len(seen), "in the catchment", flush=True)
     (work / "lake-shapes.json").write_text(json.dumps(out))
@@ -421,7 +437,6 @@ def build(work: Path, only: list) -> None:
         small = shapely.simplify(lake, size / 900)
         parts = list(getattr(small, "geoms", [small]))
         rings = [r.coords for p in parts for r in (p.exterior, *p.interiors) if shapely.Polygon(r).area > lake.area * 1e-6]
-        ground = shapely.simplify(land, 0.02)
         row = lambda s, far=False: {k: v for k, v in {"k": s["k"], "n": s["n"], "fam": s["fam"], "iucn": s["iucn"], "map": s["map"], "z": [s["z"][x] for x in (("inflow", "catchment") if far else ("lake", "shore", "label"))],
             "f": min(s["ys"], default=0), "l": max(s["ys"], default=0), "est": dict(s["est"]) or None, "st": s.get("st"), "said": s.get("said"), "home": s.get("home"), "ev": s.get("ev") if not far else None, "only": s.get("only"),
             "p": None if far else [v for v in dict.fromkeys(spot(i) for i in s["at"])]}.items() if v not in (None, "", 0) or k in ("f", "l")}
@@ -432,7 +447,7 @@ def build(work: Path, only: list) -> None:
             titles[k] = json.load(urllib.request.urlopen(f"https://api.gbif.org/v1/dataset/{k}", timeout=60))["title"]
         basins = lambda codes: [[int(world6[p][0]), p] for p in codes if p in world6]
         doc = {"schema": "basinmap-lake/1", "id": l["id"], "read": read, "made": today, "rules": RULES, "box": [round(v, 4) for v in lake.bounds],
-               "outline": encode(rings, units), "land": None if l["catchment"] == "crater" else encode([p.exterior.coords for p in getattr(ground, "geoms", [ground]) if p.area > ground.area * 1e-3], 100),
+               "outline": encode(rings, units), "flow": {"in": flow_shape(shape["in"], size), "out": flow_shape(shape["out"], size), "way": basins(shape["out6"])},
                "shore": shore, "basins": basins(shape["touch6"]), "catchment": basins(shape["basins6"]), "zones": dict(zones), "unnamed": dict(unnamed), "givenBack": back,
                "years": {str(y): n for y, n in sorted(years.items())}, "basis": dict(basis.most_common()), "countries": dict(countries.most_common()),
                "datasets": [[k, titles[k], n] for k, n in sets.most_common(12)], "sets": len(sets),

@@ -168,3 +168,11 @@ test("the open basin is in the address, but not beside a report or in an embedde
   assert.doesNotMatch(encodeView({ river: "7060041400", report: { report: "maps" } }), /river/);
   assert.doesNotMatch(encodeView({ river: "7060041400", embed: true }), /river/);
 });
+
+test("2027-01-01: rivers, lakes and a picked lake travel in the address; anything else is dropped", () => {
+  const v = parseView("?show=lakes,rivers,moon,lakes&lake=bl-0002");
+  assert.deepEqual([v.show, v.lake], [["lakes", "rivers"], "bl-0002"]);
+  assert.match(encodeView(v), /show=lakes,rivers&lake=bl-0002/);
+  assert.equal(parseView("?lake=javascript:1&show=x").lake, undefined);
+  assert.equal(parseView("?show=x").show, undefined);
+});

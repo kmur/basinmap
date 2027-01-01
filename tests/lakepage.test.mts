@@ -68,7 +68,7 @@ test("the lakes' own checks", () => {
   for (const n of ["Lates niloticus", "Oreochromis niloticus"]) assert.equal(of("bl-0003", n)?.s.standing, "introduced", n);
   // Bermin: nine endemics, and no catchment drawn from the basin around it
   assert.equal(all.get("bl-0004")!.filter((r) => r.d.st === "endemic" && inLake(r)).length, 9);
-  assert.equal((docs.get("bl-0004") as any).land, undefined);
+  assert.equal(docs.get("bl-0004")!.flow!.in, null); // a crater lake: its own land is too small for these basins
   // Barombi Mbo: records by label are kept apart from those in the outline
   assert.ok(docs.get("bl-0005")!.zones.label > 0 && all.get("bl-0005")!.filter((r) => r.d.st === "endemic").length === 12);
   // Erie: rainbow smelt came with people, whatever one list says; the upper lakes are not its catchment
