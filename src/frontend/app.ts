@@ -1346,7 +1346,7 @@ async function fillAreas(row: any, r: any, bare: boolean): Promise<void> {
     for (const p of places) if (!found.has(p)) found.set(p, await areaOf(p[0], areaLookups, { careful, country, far: false }).catch(() => null));
   };
   const beyond = total - raw.length; // GBIF gives 300 records an answer
-  const draw = (groups: AreaGroup[]) => {
+  const draw = (groups: AreaGroup[], busy = false) => {
     const el = box();
     if (!el) return;
     const left = careful ? 0 : places.slice(asked).filter((p) => p[0].words).length, homeless = [...found].filter(([, a]) => !a).reduce((n, [p]) => n + p.length, 0);
@@ -1355,7 +1355,7 @@ async function fillAreas(row: any, r: any, bare: boolean): Promise<void> {
       <p>${groups.length ? "No point can be drawn for them, but their labels say where to look:" : "Their labels do not even name a country."}</p>
       ${groups.length ? `<div class="btn-row"><button type="button" class="btn btn-small btn-primary" id="np-all" data-n="${groups.length}" aria-pressed="false">Show them all on the map</button></div>` : ""}
       ${areasHtml(groups, escapeHtml)}
-      ${left ? `<p><button type="button" class="link-btn" id="np-more">Look up ${left} more place name${left === 1 ? "" : "s"}</button></p>` : ""}
+      ${busy ? `<p class="muted-note" role="status">Asking GBIF where the places on the labels lie…</p>` : left ? `<p><button type="button" class="link-btn" id="np-more">Look up ${left} more place name${left === 1 ? "" : "s"}</button></p>` : ""}
       <p class="muted-note">${escapeHtml([leftOutLine(all, homeless), beyond > 0 ? `The first ${raw.length} of ${total.toLocaleString("en-US")} records were read.` : "", groups.length ? AREAS_NOTE : "", careful && groups.length ? CAREFUL_NOTE : ""].filter(Boolean).join(" "))}</p>`;
     getEl("np-all")?.addEventListener("click", () => { if (areasShown && areasShown.groups.length === groups.length) clearAreas(); else { void showAreas(key, groups, true); besideMap(); } });
     el.querySelectorAll("[data-np-area]").forEach((b: any) => b.addEventListener("click", () => { void showAreas(key, [groups[Number(b.getAttribute("data-np-area"))]], true); besideMap(); }));
@@ -1363,9 +1363,12 @@ async function fillAreas(row: any, r: any, bare: boolean): Promise<void> {
     if (mine) syncAreaButtons();
   };
   const groupsNow = () => groupAreas([...found].map(([list, area]) => ({ area, list })));
+  const ask = !careful && places.some((p) => p[0].words);
+  if (ask) { await look(0); draw(groupsNow(), true); } // what the labels alone say, while GBIF takes its time with the places
   await look(FEW_PLACES);
   const groups = groupsNow();
   draw(groups);
+  if (areasShown && areasShown.key === key && areasShown.groups.length > 1) void showAreas(key, groups, false);
   if (bare && groups.length && !embedMode && box()) void showAreas(key, groups, !state.initialView?.camera); // nothing else is on the map for it
 }
 /** On a phone the report lies over the map. */
