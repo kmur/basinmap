@@ -69,6 +69,14 @@
   "pone-victoria": {
    "n": "Depth soundings of Lake Victoria, PLOS ONE 2016, CC BY 4.0",
    "u": "https://doi.org/10.1371/journal.pone.0151272"
+  },
+  "noaa-erie": {
+   "n": "NOAA, Bathymetry of Lake Erie and Lake Saint Clair",
+   "u": "https://doi.org/10.7289/V5KS6PHK"
+  },
+  "etopo": {
+   "n": "GEBCO 2022, surveyed lake depths, in NOAA's ETOPO 2022",
+   "u": "https://www.ncei.noaa.gov/products/etopo-global-relief-model"
   }
  },
  "lakes": [
@@ -625,7 +633,8 @@
      42.886
     ]
    ],
-   "area": 25767.8
+   "area": 25767.8,
+   "shoalSource": "noaa-erie"
   },
   {
    "id": "bl-0007",
@@ -709,7 +718,8 @@
      51.856
     ]
    ],
-   "area": 31967.8
+   "area": 31967.8,
+   "shoalSource": "etopo"
   },
   {
    "id": "bl-0008",

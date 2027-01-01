@@ -567,6 +567,7 @@
 .lk-key { width: 1.7rem; height: 7px; border-radius: 4px; flex: none; }
 .lk-key1, .lk-keypale { background: #9ec5f4; } .lk-key2 { background: #5598e7; } .lk-key3 { background: #256abf; } .lk-key4 { background: #0d366b; } .lk-key0 { height: 1px; background: #a9a69d; }
 .lk-keydot { width: 10px; height: 10px; border-radius: 50%; background: #c2410c; flex: none; }
+.lk-ring { fill: #8a5a00; fill-opacity: 0.08; stroke: #8a5a00; stroke-width: 2; vector-effect: non-scaling-stroke; cursor: pointer; }
 .lk-keyshoal { width: 1.3rem; height: 0.9rem; flex: none; border: 1px solid #8a5a00; background: repeating-linear-gradient(45deg, #8a5a00 0 2px, transparent 2px 6px); }
 .lk-facts { border-collapse: collapse; width: 100%; max-width: 60rem; }
 .lk-facts th, .lk-facts td { text-align: left; vertical-align: top; padding: 0.5rem 1rem 0.5rem 0; border-bottom: 1px solid var(--border-color); }
