@@ -327,7 +327,9 @@ const LOCAL: { at: string; standing: Standing; names: string[]; why: string; che
   { at: "4", standing: "doubtful", names: ["Fusconaia mitchelli"], why: "A mussel of Texas: a mistake, most likely." },
   { at: "232", standing: "wild", names: ["Leuciscus idus", "Chondrostoma nasus", "Ballerus ballerus"], why: "Native here, and moved to other rivers of these countries." },
   { at: "232", standing: "wild", names: ["Salmo trutta", "Salmo salar"], why: "Native here, and also stocked." },
-  { at: "233", standing: "wild", names: ["Salmo trutta", "Salmo salar"], why: "Native here, and also stocked." },
+  { at: "233", standing: "wild", names: ["Salmo trutta", "Salmo salar"], why: "Native here, and also stocked." },  // freshwater shrimp: the one of western Mediterranean rivers that came north and east by the ship canals, and the cherry shrimp
+  ...["2326", "2327", "2328", "226", "227"].map((at) => ({ at, standing: "introduced" as Standing, names: ["Atyaephyra desmarestii"], why: "Native to rivers around the western Mediterranean; it spread to this river through the canals that join Europe's rivers.", checked: "Bláha and others 2025, doi 10.1051/kmae/2025004" })),
+  { at: "413", standing: "introduced", names: ["Neocaridina davidi"], why: "Native to China, Korea, Taiwan and Vietnam; brought to Japan as bait and for aquariums.", checked: "U.S. Fish and Wildlife Service 2025, Ecological Risk Screening Summary" },
 ];
 
 /** Where whole genera and families, or single species, are never native: a river's plain records of them are stocked fish,
@@ -356,6 +358,7 @@ const BEYOND: Beyond[] = [
   { at: ["7256", "7257", "7258", "7259", "7326", "7327", "7328", "7329", "741", "742", "743", "751", "752"], from: "the Atlantic coast", names: ["Alosa sapidissima", "Alosa pseudoharengus", "Alosa aestivalis"] },
   { at: ["1", "2", "3", "4", "5", "7", "8"], from: "South America", families: ["Potamotrygonidae"] },
   { at: ["2", "3", "4", "5", "6", "7", "8"], from: "West Africa", names: ["Periophthalmus barbarus", "Pelmatolapia mariae"] },
+  { at: ["444", "5"], from: "China, Korea, Taiwan and Vietnam", names: ["Neocaridina davidi"] },
   { at: ["5"], from: "the North Pacific and its rivers", names: ["Oncorhynchus nerka", "Oncorhynchus keta", "Oncorhynchus gorbuscha", "Oncorhynchus kisutch"] },
   { at: ["1", "2", "3", "5", "6", "7", "8"], from: "southern Asia", genera: ["Pethia"] },
   // Nelson, Fishes of the World: families that live in one part of the world only
@@ -422,7 +425,7 @@ function beyond(sp: RawSpecies, pfaf: string): Beyond | undefined {
 const FOSSIL_GENERA = new Set(["Amiopsis", "Solnhofenamia", "Caturus", "Lepidotes", "Vorhisia", "Dastilbe", "Notogoneus", "Erismatopterus", "Percopsiformorum", "Tarsichthys", "Taubateia"]);
 const FOSSIL_SPECIES = new Set(["Acipenser albertensis"]); // of genera that still live
 export const isFossil = (name: unknown): boolean => FOSSIL_GENERA.has(String(name).split(" ")[0]) || FOSSIL_SPECIES.has(String(name).split(" ").slice(0, 2).join(" "));
-export const FOSSIL_WHY = "A fossil: this fish died out millions of years ago.";
+export const FOSSIL_WHY = "A fossil: this animal died out millions of years ago.";
 
 /** Introduced because it is on another continent than all of its native range. */
 export function fromElsewhere(name: string, hybasId: unknown): boolean {
