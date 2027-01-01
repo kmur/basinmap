@@ -19,3 +19,4 @@ degrave2008 | De Grave, Cai and Anker (2008), Global diversity of shrimps in fre
 iucncsg | IUCN Crocodile Specialist Group, Crocodilian species | https://www.iucncsg.org/pages/Crocodilian-Species.html
 fws2025shrimp | U.S. Fish and Wildlife Service (2025), Ecological risk screening summary: cherry shrimp | https://www.fws.gov/sites/default/files/documents/2025-06/ecological-risk-screening-summary-cherry-shrimp-june-2025.pdf
 iucngisd1206 | IUCN Global Invasive Species Database: Caiman crocodilus | https://www.iucngisd.org/gisd/species.php?sc=1206
+turvey2007 | Turvey and others (2007), First human-caused extinction of a cetacean species?, Biology Letters 3 | https://doi.org/10.1098/rsbl.2007.0292
