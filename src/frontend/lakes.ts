@@ -33,8 +33,8 @@ function residence(days: number): string {
 }
 
 /** Popup for one lake; missing or no-data values (HydroLAKES uses -1 or -9999) are left out. */
-export function lakePopupHtml(p: Record<string, any>, esc: (s: string) => string): string {
-  const name = typeof p.Lake_name === "string" && p.Lake_name.trim() ? p.Lake_name.trim() : "";
+export function lakePopupHtml(p: Record<string, any>, esc: (s: string) => string, known = ""): string {
+  const name = known || (typeof p.Lake_name === "string" && p.Lake_name.trim() ? p.Lake_name.trim() : "");
   const type = LAKE_TYPE[num(p.Lake_type) ?? 0] || "Lake";
   const rows: string[] = [];
   const area = num(p.Lake_area);

@@ -3229,7 +3229,11 @@ function ensureLakeLayers(): boolean {
       // a click on a spring or a river inside a lake shows that popup only
       if (map.getLayer("springs-dot") && map.queryRenderedFeatures(e.point, { layers: ["springs-dot"] }).length) return;
       if (map.getLayer("rivers-line") && map.queryRenderedFeatures(e.point, { layers: ["rivers-line"] }).length) return;
-      new lib.Popup({ maxWidth: "280px" }).setLngLat(e.lngLat).setHTML(lakePopupHtml(f.properties || {}, escapeHtml)).addTo(map);
+      const popup = new lib.Popup({ maxWidth: "280px" }).setLngLat(e.lngLat).setHTML(lakePopupHtml(f.properties || {}, escapeHtml)).addTo(map);
+      void Promise.all([import("./lakedata.js"), lakePagesLoad ??= fetchJsonWithTimeout("/lake-pages.json", 15000).catch(() => { lakePagesLoad = null; return null; })]).then(([m, doc]) => {
+        const lake = m.lakeOfTile(doc, f.properties || {}, [e.lngLat.lng, e.lngLat.lat]); // 2027-01-01
+        if (lake && popup.isOpen()) popup.setHTML(`${lakePopupHtml(f.properties || {}, escapeHtml, lake.name)}<p><a class="btn btn-small btn-primary" href="${m.lakeUrl(lake)}">What lives in ${escapeHtml(lake.name)}</a></p>`);
+      });
     });
     map.on("mouseenter", "lakes-fill", () => { map.getCanvas().style.cursor = "pointer"; });
     map.on("mouseleave", "lakes-fill", () => { map.getCanvas().style.cursor = ""; });
@@ -3238,6 +3242,7 @@ function ensureLakeLayers(): boolean {
   return true;
 }
 
+let lakePagesLoad: Promise<any> | null = null;
 function syncLakeLayers(): void {
   const map = state.mapInstance;
   if (!map || !map.getLayer("lakes-fill")) return;
