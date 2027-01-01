@@ -47,6 +47,7 @@ export const COLLECTORS: [string, string, string?][] = [
   ["catherwood", "Catherwood Expedition to Peru", "Ruth Patrick | Iquitos Tingo Maria 1955"],
   ["haseman", "Haseman’s Carnegie Museum Expedition", "John D. Haseman | Eigenmann South America Brazil Bolivia Paraguay 1907 1910"],
   ["congo", "American Museum Congo Expedition", "Herbert Lang James Chapin | Stanleyville Avakubi Faradje 1909 1915"],
+  ["tanganyika", "Belgian Lake Tanganyika Expedition", "Exploration hydrobiologique du lac Tanganika Max Poll Leloup Capart | Kigoma Albertville 1946 1947"],
   ["calhamazon", "Calhamazon Project", "John Lundberg | Amazon deep channels trawl 1992 1996"],
   ["axelrod", "Herbert R. Axelrod", "Herbert Axelrod | cardinal tetra"],
   ["schwartz", "Adolfo Schwartz"],

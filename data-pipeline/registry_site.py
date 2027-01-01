@@ -16,7 +16,7 @@ import json
 from collections import Counter, defaultdict
 from typing import Any, Dict, List
 
-from registry import DATA, LISTS, address as read_at, both_ways, load, plain, things
+from registry import DATA, HOME, LISTS, address as read_at, both_ways, load, plain, things
 
 BIONOMIA = "https://bionomia.net/"
 from registry_match import SPLIT, people_in, turned, untitled
@@ -67,7 +67,7 @@ def attributed(reg: Dict[str, Any], specimens: Dict[str, Dict[str, Any]]) -> Dic
 
 
 def connections(reg: Dict[str, Any], specimens: Dict[str, Dict[str, Any]], species: Dict[str, str], listed: Dict[str, set]) -> Dict[str, Any]:
-    ents = things(reg)
+    ents, lakes = things(reg), {x["id"]: x["name"] for x in json.loads((HOME.parent / "lake_registry.json").read_text(encoding="utf-8"))["lakes"]}
     address = lambda p: LISTS[p[0]][1] + p[1]  # noqa: E731
     own = {i: [address(p) for p in e.get("pages", [])] or [OWN[e["type"]] + i for _ in [0] if e["type"] in OWN] for i, e in ents.items()}
     # where somebody without a page is told of: the expedition they led, or the page they share
@@ -79,6 +79,9 @@ def connections(reg: Dict[str, Any], specimens: Dict[str, Dict[str, Any]], speci
     where = {i: own[i] or told.get(i, []) for i in ents}
     for t in {s["taxon"] for s in reg.get("specimens", []) if s.get("taxon")}:  # a species has its report
         ents[t], own[t], where[t] = {"type": "taxon", "name": species.get(t[6:], t)}, [], [SPECIES + t[6:]]
+    for i in {i for r in reg["relations"] for i in (r["from"], r["to"]) if i.startswith("lake:")}:  # a lake has its page and its name from lake_registry.json
+        ents[i], own[i] = {"type": "lake", "name": lakes[i[5:]]}, ["/lake?id=" + i[5:]]
+        where[i] = own[i]
     called = lambda i: title(ents[i])  # noqa: E731
     # one without any page here is found at the source that names them
     outside = {i: BIONOMIA + e["same"]["wikidata"] for i, e in ents.items() if not where[i] and e.get("same", {}).get("bionomia")}

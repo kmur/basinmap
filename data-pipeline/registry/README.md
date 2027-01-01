@@ -91,6 +91,7 @@ Whom to add: `node --experimental-strip-types data-pipeline/unlinked_people.mts 
 
 - **A publication:** a row in `publications.json` with the next number, `cited` (the first words of its citation in the Catalogue of Life) or `source` (where its title was read); then `python3 data-pipeline/publications.py --data https://data.basinmap.org` and `registry_site.py`. Its page, `/publication?id=`, comes with the next build.
 - **A museum:** an `institution` in `entities.json` with city, country, `codes` (as in first-specimens.json) and GRSciColl number, and a `collection` with `of`; then `registry_site.py`. Its page is `/museum?id=`.
+- **A lake at the end of a link** (`worked-at`): write `lake:bl-0001`; the name and the address come from `lake_registry.json`, and `connections.json` has the link read from the lake's side under `/lake?id=`.
 - **A single specimen:** a row in `specimens.json`; then `registry_site.py`.
 - **A kind of link, a classification or a term:** a new entry in the JSON file. No program changes.
 - **A card of the site:** `registry.py sync`. A joint card is made a group by hand, with its people as `members`; the page and its address stay.

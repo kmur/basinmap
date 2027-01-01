@@ -214,7 +214,7 @@ def protect(data: Path, dist: Path) -> None:
     for f in sorted(dist.glob("expedition-*.json")):
         doc = json.loads(f.read_text(encoding="utf-8"))
         left = [{**s, "g": [g for g in s["g"] if g not in gone]} for s in doc["stops"]]
-        write(f, {**doc, "stops": [new for new, old in zip(left, doc["stops"]) if new["g"] or not old["g"]]})
+        write(f, {**doc, "stops": [new for new, old in zip(left, doc["stops"]) if new["g"] or not old["g"]], **({"suggested": [x for x in doc["suggested"] if x["g"] not in gone]} if "suggested" in doc else {})})
 
 
 def points_astray(data: Path, dist: Path) -> None:
