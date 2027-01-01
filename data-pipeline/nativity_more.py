@@ -21,7 +21,7 @@ WORK holds:
            as fb_country.parquet, slb_country.parquet and so on
   santos/  Santos and others 2009, Amazonian Amphibian Diversity Is Primarily Derived from Late Miocene Andean Lineages
            (PLoS Biology 7:e1000056; figshare 148565, CC BY 4.0): tables S3 and S11 through pdftotext -layout, as S3.txt and S11.txt
-Run it after nativity.py, when maps were added. For new maps of shrimp, mussels, crayfishes or crocodilians alone, --only MAP,MAP is enough.
+Run it after nativity.py, when maps were added. For new maps of shrimp, mussels, crayfishes, crocodilians or mammals alone, --only MAP,MAP is enough.
 """
 from __future__ import annotations
 
@@ -36,12 +36,13 @@ from pathlib import Path
 import numpy as np
 import shapely
 
+from animal_groups import INVERTEBRATES, MAMMALS
 from basin_names import load_basins
 from nativity import ranges, stem
 from species_lite import SKIP, get
 
-INVERTEBRATES = {"crayfish", "unionida", "atyidae"}
 SEALIFE = {*INVERTEBRATES, "crocodilians"}  # SeaLifeBase has them, FishBase does not
+OTHERS = {*SEALIFE, *MAMMALS}
 HUC_SHARE = 10
 # parts of the world by the first digit of a basin, each with those it touches: a country list is too coarse to call a fish of the next one a stray
 NEAR = {"1": "12", "2": "1234", "3": "2348", "4": "2345", "5": "45", "6": "67", "7": "678", "8": "3789", "9": "123456789"}
@@ -195,6 +196,31 @@ def by_country(folder: Path, lib: str) -> dict:
     return out
 
 
+# The countries of the Mammal Diversity Database as basin-names-world.json codes them (French Guiana as FR)
+COUNTRY = {"Bolivia": "BO", "Brunei": "BN", "Cote d'Ivoire": "CI", "Czech Republic": "CZ", "Democratic Republic of the Congo": "CD", "Republic of the Congo": "CG", "Eswatini": "SZ", "French Guiana": "FR", "Iran": "IR",
+           "Kosovo": "XK", "Laos": "LA", "Moldova": "MD", "North Korea": "KP", "South Korea": "KR", "North Macedonia": "MK", "Palestine": "PS", "Russia": "RU", "Syria": "SY", "Taiwan": "TW", "Tanzania": "TZ", "Turkey": "TR",
+           "United Kingdom": "GB", "United States": "US", "Venezuela": "VE", "Vietnam": "VN", "Gambia": "GM"}
+MAMMAL_NAMES = {"Aonyx capensis": "Lutra capensis", "Aonyx congicus": "Lutra congica", "Aonyx cinereus": "Lutra cinerea", "Lutrogale perspicillata": "Lutra perspicillata"}
+TOGETHER = {"Lontra longicaudis": ["Lontra annectens"]}  # two species there, one in the Catalogue of Life
+# Brought by people and settled: GRIIS's countries count as introduced. Of other mammals GRIIS names returns and zoo animals (the European beaver, the otter).
+SETTLED_MAMMALS = {"Myocastor coypus", "Castor canadensis", "Ondatra zibethicus"}
+
+
+def mammals(folder: Path, names: set, griis: dict) -> dict:
+    """{species: {ISO country: "n" or "i"}}: WORK/mdd/mdd.csv, the species table of the Mammal Diversity Database (doi 10.5281/zenodo.21654811,
+    CC BY 4.0). Countries with a question mark are left out. griis: {species: countries of its lists of introduced species}."""
+    import pycountry
+    code = lambda c: COUNTRY.get(c) or pycountry.countries.get(name=c).alpha_2  # noqa: E731
+    with open(folder / "mdd.csv", encoding="utf-8") as fh:
+        lands = {r["sciName"].replace("_", " "): {code(c) for c in r["countryDistribution"].split("|") if c and not c.endswith("?")}
+                 for r in csv.DictReader(fh) if r["sciName"].replace("_", " ") in names | set(MAMMAL_NAMES.values()) | {x for v in TOGETHER.values() for x in v}}
+    out = {}
+    for n in names:
+        home = set().union(lands.get(MAMMAL_NAMES.get(n, n), set()), *(lands.get(x, set()) for x in TOGETHER.get(n, [])))
+        out[n] = {**({c: "i" for c in griis.get(n, ())} if n in SETTLED_MAMMALS else {}), **{c: "n" for c in home}}
+    return out
+
+
 def by_basin(a: argparse.Namespace, names: dict, of_map: dict, records: dict, world: list) -> None:
     """Mussels, crayfishes and shrimp, by level 6 basin."""
     crosswalk = {b: [(str(x[0]).zfill(8), x[1]) for x in h if x[1] >= HUC_SHARE] for b, h in get(a.data, "/releases/huc8/l06.json")["basins"].items()}
@@ -268,13 +294,13 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--work", required=True, type=Path)
     ap.add_argument("--names", type=Path, help="not needed with --only")
-    ap.add_argument("--only", default="", help="map ids, comma-separated: adds the countries of these maps of SeaLifeBase to the files there are, and needs nothing but slb_*.parquet in WORK/fb")
+    ap.add_argument("--only", default="", help="map ids, comma-separated: adds the countries of these maps of SeaLifeBase to the files there are, and needs nothing but slb_*.parquet in WORK/fb, or WORK/mdd/mdd.csv for mammals")
     ap.add_argument("--data", required=True)
     ap.add_argument("--out", required=True, type=Path)
     a = ap.parse_args()
     only = {x for x in a.only.split(",") if x}
-    if only - SEALIFE or not (only or a.names):
-        ap.error(f"--only takes {', '.join(sorted(SEALIFE))}; without it --names is needed")
+    if only - OTHERS or not (only or a.names):
+        ap.error(f"--only takes {', '.join(sorted(OTHERS))}; without it --names is needed")
     maps = [m for m in json.loads((a.out / "basin-maps.json").read_text(encoding="utf-8"))["maps"] if m[0] not in SKIP and (not only or m[0] in only)]
     ask = [(m[0], f"/releases/{m[1]}/{f}.json") for m in maps for f in ("species_index", "species_basins")]
     with ThreadPoolExecutor(8) as pool:
@@ -291,7 +317,11 @@ def main() -> None:
     world = json.loads((a.out / "basin-names-world.json").read_text(encoding="utf-8"))["basins"]
     if not only:
         by_basin(a, names, of_map, records, world)
-    more = by_country(a.work / "fb", "slb")
+    more = by_country(a.work / "fb", "slb") if not only or only & SEALIFE else {}
+    beasts = {names[k] for k, m in of_map.items() if m in MAMMALS}
+    if beasts:
+        lite = json.loads((a.out / "species-lite.json").read_text(encoding="utf-8"))["species"]
+        more.update(mammals(a.work / "mdd", beasts, {names[k]: {c.rstrip("!") for c in str(lite[k][1]).split()} for k, m in of_map.items() if m in MAMMALS and len(lite.get(k, [])) > 1 and lite[k][1]}))
     fish, frog = ({}, {}) if only else (by_country(a.work / "fb", "fb"), frogs(a.work / "santos"))
     fish.update({n: fish[old] for n, old in FB_NAMES.items() if old in fish})
     parts: dict = {}  # the parts of the world (first digit of a basin) each country lies in
@@ -303,9 +333,9 @@ def main() -> None:
         species = {}
         for k, rows in records.items():
             if names.get(k) and any(b[0] == region for b in rows):
-                at = {c: "n" for c in frog.get(stem(names[k]), ())} if of_map[k] == "dendrobatidae" else (more if of_map[k] in SEALIFE else fish).get(names[k])
+                at = {c: "n" for c in frog.get(stem(names[k]), ())} if of_map[k] == "dendrobatidae" else (more if of_map[k] in OTHERS else fish).get(names[k])
                 home = {c for c, v in (at or {}).items() if v == "n"}
-                if home and of_map[k] not in {*SEALIFE, "dendrobatidae"} and not any(c in lands for c in at) and all(parts.get(c) and not parts[c] & set(NEAR[region]) for c in home):
+                if home and of_map[k] not in {*OTHERS, "dendrobatidae"} and not any(c in lands for c in at) and all(parts.get(c) and not parts[c] & set(NEAR[region]) for c in home):
                     species[names[k]] = ["-"]  # native only to far parts of the world, and in no country of this one
                     continue
                 got = [" ".join(sorted(c for c, v in at.items() if v == s and c in lands and not {(names[k], c), (names[k], "")} & NOT_LAND)) for s in "ni"] if at else []
@@ -315,7 +345,7 @@ def main() -> None:
         if only and species:
             species = {**json.loads(path.read_text(encoding="utf-8"))["species"], **species}
         if species:
-            doc = {"schema": "basinmap-nativity-countries/1", "about": "Countries where a species is native, and where it was introduced: FishBase 04/2025 and SeaLifeBase 07/2024, CC BY-NC 4.0; poison frogs: Santos and others 2009, CC BY 4.0. Made by data-pipeline/nativity_more.py.", "species": dict(sorted(species.items()))}
+            doc = {"schema": "basinmap-nativity-countries/1", "about": "Countries where a species is native, and where it was introduced: FishBase 04/2025 and SeaLifeBase 07/2024, CC BY-NC 4.0; poison frogs: Santos and others 2009, CC BY 4.0; mammals: Mammal Diversity Database 2.5, CC BY 4.0. Made by data-pipeline/nativity_more.py.", "species": dict(sorted(species.items()))}
             text = json.dumps(doc, ensure_ascii=False, separators=(",", ":"))
             path.write_text(text + "\n", encoding="utf-8")
             print("countries", region, len(species), "species,", len(text.encode()) // 1024, "KB")

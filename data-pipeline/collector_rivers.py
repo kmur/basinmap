@@ -19,13 +19,13 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
+from animal_groups import NOT_FISH
 from hydrobasins import point_in_ring
 from killi_collectors import get
 from pmtiles_writer import decode_mvt_tile, iter_directory_entries, lat_to_tile_y, lon_to_tile_x, parse_pmtiles_header, zxy_to_tile_id
 from species_lite import SKIP
 
 MANY, PART, MOST = 20, 0.1, 6
-NOT_FISHES = {"unionida", "crayfish", "dendrobatidae", "atyidae", "crocodilians"}
 PEOPLE = Path(__file__).parents[1] / "src/frontend/data/collectors.json"
 
 
@@ -102,7 +102,7 @@ def main() -> None:
     a = ap.parse_args()
     base = a.data.rstrip("/")
     people = json.loads(PEOPLE.read_text("utf-8"))["people"]
-    maps = [d for d in get(f"{base}/releases/datasets.json")["datasets"] if d["id"] not in SKIP and d["id"] not in NOT_FISHES]
+    maps = [d for d in get(f"{base}/releases/datasets.json")["datasets"] if d["id"] not in SKIP and d["id"] not in NOT_FISH]
     on_map: Dict[str, Dict[str, int]] = {}
     with ThreadPoolExecutor(6) as ex:
         for species in ex.map(lambda d: get(f"{base}/releases/{d['version']}/species_basins.json")["species"], maps):

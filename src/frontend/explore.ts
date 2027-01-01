@@ -94,7 +94,7 @@ export interface DatasetEntry {
 }
 
 /** Stage 16: selector groups in a fixed order; anything else after them, by name. */
-export const THEME_ORDER = ["Fishes", "Amphibians", "Reptiles", "Invertebrates", "Invasive species", "Regional", "Other"];
+export const THEME_ORDER = ["Fishes", "Amphibians", "Reptiles", "Mammals", "Invertebrates", "Invasive species", "Regional", "Other"];
 
 /**
  * Entries grouped by theme for the dataset selector: [[theme, entries], ...]. A catalog without themes
@@ -514,6 +514,7 @@ export function environmentLabels(env: any): string[] {
 export function indexGroup(index: any): string {
   if (index && typeof index.group === "string" && index.group) return index.group;
   const name = index && index.taxon ? String(index.taxon.name || "") : "";
+  if (/\bLutra lutra\b/.test(name)) return "Mammalia";
   return name === "Cyprinodontiformes" ? "Actinopterygii" : /\bCrocodylus\b/.test(name) ? "Reptilia" : ""; // the taxonomy pack names no branch for reptiles
 }
 

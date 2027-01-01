@@ -22,7 +22,7 @@ test("a name of its own is no misspelling; real slips still get a suggestion", (
 
 test("what nobody maps here is named", () => {
   assert.match(nothingFound("Redfish"), /everyday name for Sciaenops ocellatus.*None of our maps/);
-  assert.match(nothingFound("Peixe-boi"), /manatees/);
+  assert.match(nothingFound("Sea otter"), /a mammal of the sea/);
   assert.match(nothingFound("AXOLOTL"), /salamander/);
   assert.match(nothingFound("qwerty"), /Nothing here is called/);
   assert.equal(outside("constructor"), null);

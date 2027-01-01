@@ -53,7 +53,7 @@ export function leftOutHtml(counts: any, esc: any): string {
   const rows = leftOutRows(counts);
   const c = counts || {};
   const islands = num(c.island_records);
-  if (!rows.length && !islands) return "";
+  if (!rows.length && !islands && !c.record_rules) return "";
   const total = num(c.download_rows);
   const left = rows.filter((r) => r.key !== "outside").reduce((s, r) => s + r.count, 0);
   const head = total && left
@@ -68,5 +68,13 @@ export function leftOutHtml(counts: any, esc: any): string {
   const islandHtml = islands
     ? `<p class="muted-note">Included: ${esc(fmt(islands))} records on islands that HydroBASINS does not cover are counted in ${esc(fmt(num(c.island_basins)))} island basins drawn from the coastline.</p>`
     : "";
-  return `<details class="left-out" id="left-out"><summary>${esc(head)}</summary><ul>${items.join("")}</ul>${topHtml}${islandHtml}</details>`;
+  // 2027-01-01: rules written down in the map's definition (data-pipeline/datasets.py)
+  const r = c.record_rules || {}, sets: any[] = r.leave_out_datasets || [], bare: any[] = r.no_points || [];
+  const rules = [
+    ...sets.map((x) => `<li><strong>${esc(fmt(num(x.records)))}</strong> records of <a href="https://www.gbif.org/dataset/${esc(x.key)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a>, not downloaded.<br/><span class="muted-note">${esc(x.reason)}</span></li>`),
+    ...bare.map((x) => `<li><em>${esc(x.name)}</em> has no dots.<br/><span class="muted-note">${esc(x.reason)}</span></li>`),
+    ...(num(c.vague_l08) ? [`<li><strong>${esc(fmt(num(c.vague_l08)))}</strong> records with a stated error above ${esc(String(r.max_uncertainty_km?.["8"] || 10))} km are on the map, but not counted in the smallest basins.</li>`] : []),
+    ...(num(c.blurred_records) ? [`<li><strong>${esc(fmt(num(c.blurred_records)))}</strong> records of poached or very rare animals stand on a grid of 0.1 degree (about 11 km), without place name, collector or link to the record. The originals are public on GBIF.</li>`] : [])];
+  const rulesHtml = rules.length ? `<p class="muted-note">Rules of this map:</p><ul>${rules.join("")}</ul>` : "";
+  return `<details class="left-out" id="left-out"><summary>${esc(head)}</summary><ul>${items.join("")}</ul>${topHtml}${islandHtml}${rulesHtml}</details>`;
 }

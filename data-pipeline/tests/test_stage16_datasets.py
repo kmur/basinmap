@@ -56,6 +56,18 @@ class Definitions(unittest.TestCase):
             # 2026-12-14: publish_as (a side-by-side copy) names the run first when given; "on base" comes before "to"
             self.assertIn("run-name: \"${{ inputs.publish_as || inputs.dataset || 'main map' }} ${{ inputs.version }}${{ inputs.base_id && ' on base' || '' }} to ${{ inputs.target }}", (root / rel).read_text(), rel)
 
+    def test_rules_written_in_a_definition(self) -> None:
+        """2027-01-01: the mammals leave out four datasets and give the baiji no point; both stand in the query."""
+        d = datasets.load("freshwater-mammals")
+        preds = datasets.query(d)["request"]["predicate"]["predicates"]
+        self.assertNotIn("6QJQR", preds[0]["values"])
+        self.assertIn("6QJQR", [t["key"] for t in d["taxa"]])
+        self.assertEqual(preds[-1]["type"], "not")
+        self.assertEqual(len(preds[-1]["predicate"]["values"]), 4)
+        for bad in ({"leave_out_datasets": [{"key": "x"}]}, {"no_points": [{"key": "ABC", "reason": "r"}]}, {"max_uncertainty_km": {"6": 10}}):
+            with self.assertRaises(ValueError):
+                datasets.validate({**d, **bad})
+
     def test_far_record_flags_per_dataset(self) -> None:
         """2026-12-12: far_records.py is on for every map except the invasive watch list."""
         off = {d["id"] for d in datasets.all_definitions() if d.get("flag_far_records", True) is False}

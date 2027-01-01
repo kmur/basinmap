@@ -18,7 +18,7 @@ import re
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from basin_richness import NOT_FISH, NOT_FISH_FAMILIES
+from animal_groups import NOT_FISH, NOT_FISH_FAMILIES
 from species_lite import SKIP, get
 
 DATA = Path(__file__).resolve().parents[1] / "src" / "frontend" / "data"

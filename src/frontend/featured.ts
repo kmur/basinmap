@@ -33,6 +33,18 @@ export const FEATURED: FeaturedView[] = [
     caption: "Basins of Southeast Asia colored by the average slope of the land. These loaches cling to rocks in fast mountain streams." },
   { id: "florida-springs", title: "Florida's springs and tropical fishes gone wild", dataset: "siluriformes", taxon: { kind: "family", label: "Loricariidae" }, overlays: ["cichlidae"],
     springs: true, camera: [-81.7, 28.6, 7.2], caption: "Diamonds: springs, by water temperature. Dots: plecos, rings: cichlids, all introduced. Warm springs help some last the winter." },
+  // 2027-01-01: four places of the freshwater mammals (the baiji has no dots: its species page; the African Great Lakes: their lake pages)
+  { id: "amazon-mammals", title: "River mammals of the Amazon and Rio Negro", dataset: "freshwater-mammals", taxon: { kind: "species", label: "Inia geoffrensis" },
+    moreTaxa: [{ kind: "species", label: "Sotalia fluviatilis" }, { kind: "species", label: "Pteronura brasiliensis" }, { kind: "species", label: "Hydrochoerus hydrochaeris" }, { kind: "species", label: "Trichechus inunguis" }], camera: [-62.5, -3.4, 5.4],
+    caption: "Two river dolphins, giant otter, capybara and the Amazonian manatee, whose dots are kept vague on purpose." },
+  { id: "murray-darling-mammals", title: "Platypus and rakali in the Murray–Darling", dataset: "freshwater-mammals", taxon: { kind: "species", label: "Ornithorhynchus anatinus" },
+    moreTaxa: [{ kind: "species", label: "Hydromys chrysogaster" }], camera: [146.2, -34.6, 5.6],
+    caption: "An egg-laying mammal and a water rat of the same rivers. Both are natives, and both dig burrows in the banks." },
+  { id: "tierra-del-fuego-beavers", title: "Beavers of Tierra del Fuego", dataset: "freshwater-mammals", taxon: { kind: "species", label: "Castor canadensis" },
+    camera: [-69, -54.3, 6.6], caption: "North American beavers were released here in 1946. Most dots are dams that a Chilean project found on satellite images." },
+  { id: "potomac-mammals", title: "Water mammals of the Potomac", dataset: "freshwater-mammals", taxon: { kind: "species", label: "Castor canadensis" },
+    moreTaxa: [{ kind: "species", label: "Ondatra zibethicus" }, { kind: "species", label: "Lontra canadensis" }, { kind: "species", label: "Myocastor coypus" }], camera: [-77.6, 39.1, 7.2],
+    caption: "Beaver, muskrat and river otter are at home here; the nutria comes from South America." },
   // 2026-12-12: places alone and maps together (codes checked against Natural Earth admin-1 v5.1.2)
   { id: "texas-killifish", title: "Killifishes of Texas", dataset: "default", place: ["US-TX"], camera: [-99.4, 31.2, 5.4],
     caption: "Every killifish record made in Texas, alone: desert pupfishes, Gambusia, topminnows. Choose “Others faded” to see the neighbors." },

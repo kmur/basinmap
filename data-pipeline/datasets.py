@@ -8,6 +8,11 @@ record filters) and environment lines (QUERY, TAXON_KEY = comma-separated roots,
 DATASET_TITLE, DATASET_THEME, DATASET_DESCRIPTION, MANIFEST_KEY, COASTAL_SNAP_KM, LAND_SNAP_KM,
 OFFSHORE_MAX_KM).
 
+Three optional fields (2027-01-01, freshwater mammals) are written down with their reasons and published in the
+release manifest under counts.record_rules: `leave_out_datasets` (GBIF datasets kept out of the download),
+`no_points` (taxa of the list that stay in the species index but get no point) and `max_uncertainty_km`
+({"8": 10}: records with a larger stated error are not counted in basins of that level).
+
     python3 data-pipeline/datasets.py list
     python3 data-pipeline/datasets.py resolve --id dendrobatidae --github-env "$GITHUB_ENV"
 """
@@ -29,8 +34,9 @@ QUERIES = HERE / "queries"
 COL_XR = "7ddf754f-d193-4cc9-b351-99906754a03b"
 ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,40}$")
 COL_KEY = re.compile(r"^[0-9A-Z]{1,12}$")
+DATASET_KEY = re.compile(r"^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$")
 RANKS = {"kingdom", "phylum", "class", "order", "family", "subfamily", "tribe", "genus", "species", "subspecies"}
-THEMES = {"Fishes", "Amphibians", "Reptiles", "Invertebrates", "Invasive species", "Regional", "Other"}
+THEMES = {"Fishes", "Amphibians", "Reptiles", "Mammals", "Invertebrates", "Invasive species", "Regional", "Other"}
 BASIS = ["HUMAN_OBSERVATION", "MACHINE_OBSERVATION", "OBSERVATION", "OCCURRENCE", "PRESERVED_SPECIMEN",
          "MATERIAL_SAMPLE", "MATERIAL_CITATION"]
 
@@ -67,6 +73,15 @@ def validate(d: Dict[str, Any], expected_id: Optional[str] = None) -> None:
     taxa = d.get("taxa")
     if not isinstance(taxa, list) or not 1 <= len(taxa) <= 50:
         raise ValueError(f"{d['id']}: taxa must list 1 to 50 Catalogue of Life taxa")
+    for x in d.get("leave_out_datasets", []):
+        if not DATASET_KEY.match(str(x.get("key", ""))) or not x.get("title") or not x.get("reason"):
+            raise ValueError(f"{d['id']}: every dataset left out needs its GBIF key, a title and a reason")
+    for x in d.get("no_points", []):
+        if x.get("key") not in {t.get("key") for t in taxa} or not x.get("reason"):
+            raise ValueError(f"{d['id']}: no_points names a taxon of the list, with a reason")
+    for lvl, km in d.get("max_uncertainty_km", {}).items():
+        if lvl not in ("3", "8") or isinstance(km, bool) or not isinstance(km, (int, float)) or not 1 <= km <= 1000:
+            raise ValueError(f"{d['id']}: max_uncertainty_km takes level 3 or 8 and a number of km from 1 to 1000")
     seen = set()
     for t in taxa:
         if not COL_KEY.match(str(t.get("key", ""))):
@@ -79,7 +94,9 @@ def validate(d: Dict[str, Any], expected_id: Optional[str] = None) -> None:
 
 
 def query(d: Dict[str, Any]) -> Dict[str, Any]:
-    keys = [t["key"] for t in d["taxa"]]
+    bare = {x["key"] for x in d.get("no_points", [])}
+    keys = [t["key"] for t in d["taxa"] if t["key"] not in bare]
+    left = sorted(x["key"] for x in d.get("leave_out_datasets", []))
     taxon = ({"type": "equals", "key": "TAXON_KEY", "value": keys[0], "checklistKey": COL_XR} if len(keys) == 1
              else {"type": "in", "key": "TAXON_KEY", "values": keys, "checklistKey": COL_XR})
     names = ", ".join(t["name"] for t in d["taxa"])
@@ -94,6 +111,7 @@ def query(d: Dict[str, Any]) -> Dict[str, Any]:
             {"type": "equals", "key": "OCCURRENCE_STATUS", "value": "PRESENT"},
             {"type": "in", "key": "BASIS_OF_RECORD", "values": BASIS},
             paleo_predicate(),
+            *([{"type": "not", "predicate": {"type": "in", "key": "DATASET_KEY", "values": left}}] if left else []),
         ]}},
     }
 

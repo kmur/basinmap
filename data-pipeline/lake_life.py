@@ -3,6 +3,7 @@
     python3 data-pipeline/lake_life.py shapes  WORK [bl-0004]  # outlines (HydroLAKES) and catchments (HydroBASINS level 8)
     python3 data-pipeline/lake_life.py records WORK [bl-0004]  # every record in and around each lake, from GBIF
     python3 data-pipeline/lake_life.py build   WORK [bl-0004]  # src/frontend/data/lake-<id>.json and lake-pages.json
+    python3 data-pipeline/lake_life.py add     WORK MAP [bl-0004]  # puts the species of a new map into the lakes' files there are (needs lake-shapes.json alone)
     python3 data-pipeline/lake_life.py index                   # after a change of words, sources or classes in the registry only
     node --experimental-strip-types data-pipeline/lake_counts.mts   # the numbers on /lakes, by the page's own rules
 
@@ -29,6 +30,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+from animal_groups import NOT_FISH  # noqa: E402
 OUT = HERE.parent / "src" / "frontend" / "data"
 COL = "7ddf754f-d193-4cc9-b351-99906754a03b"
 PHILADELPHIA = "de22e531-395a-468b-8830-bd1a8ad04673"
@@ -38,7 +40,7 @@ REGION = {"bl-0064": "au", "bl-0065": "na", "bl-0066": "na", "bl-0068": "sa", "b
           "bl-0022": "sa", "bl-0023": "au", "bl-0024": "au", "bl-0025": "au", "bl-0026": "eu", "bl-0027": "eu", "bl-0028": "na", "bl-0029": "na", "bl-0030": "na", "bl-0031": "na", "bl-0032": "na",
           "bl-0038": "na", "bl-0039": "na", "bl-0040": "au", "bl-0041": "sa", "bl-0042": "eu", "bl-0043": "au", "bl-0044": "au", "bl-0045": "na", "bl-0046": "na", "bl-0047": "sa"}  # HydroBASINS file; the others: Africa
 NOT_A_LIFE_MAP = {"invasive-watch"}  # repeats other maps' records
-NO_POINTS = {"Crocodylidae", "Alligatoridae", "Gavialidae"}  # all in CITES: counted, but their places are not marked
+NO_POINTS = {"Crocodylidae", "Alligatoridae", "Gavialidae"}  # all in CITES: counted, but their places are not marked; `blurred` species (sensitive.py) too
 ON_LAND = {"Dendrobatidae"}  # poison frogs of the forest floor: on an island in a lake, not in it
 
 RULES = {"shoreKm": 0.5, "statedKm": 2.0, "labelKm": 5.0, "tooVagueKm": 5.0, "stretchKm": 10, "besideShoreKm": 2.0, "mostlyShare": 0.8, "mostlyMin": 5, "compareRecords": 50, "compareTrips": 10}
@@ -249,9 +251,9 @@ def around(shape: dict) -> str:
     return shapely.to_wkt(parts[0] if len(parts) == 1 else shapely.MultiPolygon(parts), rounding_precision=4)
 
 
-def records(work: Path, only: list) -> None:
+def records(work: Path, only: list, keys: list = (), prefix: str = "records") -> None:
     import pickle
-    keys = sorted(taxa())
+    keys = list(keys) or sorted(taxa())
     for id_, shape in json.loads((work / "lake-shapes.json").read_text()).items():
         if only and id_ not in only:
             continue
@@ -271,7 +273,7 @@ def records(work: Path, only: list) -> None:
             pages = ex.map(lambda j: [slim(r) for r in ask(wkt, keys, j[0], 300, j[1])["results"]], [(p, o) for p, n in parts for o in range(0, n, 300)])
             rows = {r["gbifID"]: r for page in pages for r in page}
         print(id_, len(rows), "of", sum(n for _, n in parts), flush=True)
-        (work / f"records-{id_}.pkl").write_bytes(pickle.dumps(list(rows.values())))
+        (work / f"{prefix}-{id_}.pkl").write_bytes(pickle.dumps(list(rows.values())))
 
 
 def named_again(rows: list) -> int:
@@ -348,7 +350,7 @@ def build(work: Path, only: list) -> None:
     import shapely
     import shapely.ops  # noqa: F401
     from far_records import captive_text, only_country
-    from sensitive import withheld
+    from sensitive import blurred, withheld
     reg, maps = registry(), taxa()
     shape_of = json.loads((work / "lake-shapes.json").read_text())
     code, fb_name, eco, eco_name = fishbase(work)
@@ -436,7 +438,7 @@ def build(work: Path, only: list) -> None:
                 e = r["establishmentMeans"]
                 s["est"][str(e.get("concept", e) if isinstance(e, dict) else e).lower()] += 1
             if at:
-                if s["fam"] not in NO_POINTS:
+                if s["fam"] not in NO_POINTS and not blurred([s["n"]]):
                     s["at"].append(i)
         # the lake's list, by today's name or an older one
         found, genera = set(), reg["alsoNamed"]["genera"]
@@ -456,7 +458,7 @@ def build(work: Path, only: list) -> None:
                 s["home"] = endemic_in[key]
             elif other and other not in l.get("fishbase", []) and not s["st"]:
                 s["home"] = f"{'' if 'ake' in eco_name[other] else 'Lake '}{eco_name[other]}"
-            s["ev"] = evidence_of(s["st"], s["z"], bool(l.get("fullList")) and s["map"] not in ("unionida", "crayfish", "atyidae", "crocodilians"))
+            s["ev"] = evidence_of(s["st"], s["z"], bool(l.get("fullList")) and s["map"] not in NOT_FISH)
             if key in doubt:
                 s["ev"] = "uncertain"
         ask_world = [k for k, s in species.items() if l.get("shore") and not s["st"] == "endemic" and sum(s["z"].values()) >= RULES["mostlyMin"]]
@@ -538,6 +540,78 @@ def build(work: Path, only: list) -> None:
     write_index(reg)
 
 
+def add(work: Path, map_id: str, only: list) -> None:
+    """A new map's species into the published files of the lakes, without reading everybody else's records again. They go behind the
+    species there, because the shore's stretches name species by their place in the list, and they are in no stretch: an otter on
+    the bank is no fish of that shore. A full `build` counts them like all others."""
+    import pickle
+    import geopandas as gp
+    import numpy as np
+    import shapely
+    from far_records import captive_text, only_country
+    from sensitive import blurred, withheld
+    keys = {k for k, m in taxa().items() if m == map_id}
+    left = {d["key"] for d in json.loads((HERE / "datasets" / f"{map_id}.json").read_text("utf-8")).get("leave_out_datasets", [])}
+    records(work, only, sorted(keys), f"add-{map_id}")
+    shape_of = json.loads((work / "lake-shapes.json").read_text())
+    for l in registry()["lakes"]:
+        file = OUT / f"lake-{l['id']}.json"
+        if (only and l["id"] not in only) or not file.exists():
+            continue
+        doc, shape = json.loads(file.read_text("utf-8")), shape_of[l["id"]]
+        rows = pickle.loads((work / f"add-{map_id}-{l['id']}.pkl").read_bytes())
+        for part in ("species", "elsewhere"):
+            doc[part] = [s for s in doc[part] if s["map"] != map_id]
+        doc.pop("added", None)
+        if rows:
+            lake, land = shapely.from_wkb(shape["lake"]), shapely.from_wkb(shape["catchment"])
+            c = lake.centroid
+            crs = f"+proj=aeqd +lat_0={c.y} +lon_0={c.x} +units=m"
+            xy = gp.GeoSeries(gp.points_from_xy([r["decimalLongitude"] for r in rows], [r["decimalLatitude"] for r in rows]), crs=4326)
+            km = shapely.distance(gp.GeoSeries([lake], crs=4326).to_crs(crs).iloc[0], xy.to_crs(crs).values) / 1000
+            inside = shapely.covers(land, xy.values)
+            names_lake, not_river, periods = re.compile(l["label"], re.I), re.compile(l.get("notRiver", "(?!)"), re.I), (l.get("dam") or {}).get("periods")
+            held: dict = {"species": {}, "elsewhere": {}}
+            zones: Counter = Counter()
+            points = [doc["points"][i:i + 2] for i in range(0, len(doc["points"]), 2)]
+            index = {tuple(p): i for i, p in enumerate(points)}
+            for i, r in enumerate(rows):
+                if r["datasetKey"] in {*l.get("leaveDatasets", ()), *left} or "sk" not in r or withheld([r["sp"]]):
+                    continue
+                label = " · ".join(str(r.get(k, "")) for k in ("locality", "verbatimLocality", "waterBody"))
+                z = "vague" if captive_text(label) else zone_of(float(km[i]), bool(inside[i]), not_river.sub("", label), bool(names_lake.search(label)), float(r.get("coordinateUncertaintyInMeters") or 0) / 1000, only_country(r["datasetKey"], r["decimalLongitude"], r["decimalLatitude"]))
+                at = z in ("lake", "shore", "label")
+                if at and periods and period_of(r.get("year"), periods) != "after":
+                    z, at = "before", False  # of the river that ran there, or undated
+                zones[z] += 1
+                if z in ("vague", "out", "before"):
+                    continue
+                s = held["species" if at else "elsewhere"].setdefault(r["sk"], {"k": r["sk"], "n": r["sp"], "fam": r.get("fam", r.get("family", "")), "iucn": r.get("iucn") or "NE", "map": map_id, "z": Counter(), "ys": [], "est": Counter(), "p": {}})
+                s["z"][z] += 1
+                if r.get("year"):
+                    s["ys"].append(r["year"])
+                if r.get("establishmentMeans"):
+                    e = r["establishmentMeans"]
+                    s["est"][str(e.get("concept", e) if isinstance(e, dict) else e).lower()] += 1
+                if at and not blurred([s["n"]]):
+                    p = (round(r["decimalLongitude"], 3), round(r["decimalLatitude"], 3))
+                    if p not in index:
+                        index[p] = len(points)
+                        points.append(list(p))
+                    s["p"][index[p]] = 1
+            for part, kinds in (("species", ("lake", "shore", "label")), ("elsewhere", ("inflow", "catchment"))):
+                for s in sorted(held[part].values(), key=lambda s: (-sum(s["z"].values()), s["n"])):
+                    if part == "elsewhere" and s["k"] in held["species"]:
+                        continue
+                    row = {"k": s["k"], "n": s["n"], "fam": s["fam"], "iucn": s["iucn"], "map": map_id, "z": [s["z"][x] for x in kinds], "f": min(s["ys"], default=0), "l": max(s["ys"], default=0), "est": dict(s["est"]) or None,
+                           "ev": evidence_of(None, s["z"]) if part == "species" else None, "p": list(s["p"]) or None}
+                    doc[part].append({k: v for k, v in row.items() if v is not None})
+            doc["points"] = [v for p in points for v in p]
+            doc["added"] = {map_id: dict(zones)}
+            print(l["id"], l["name"], dict(zones), [s["n"] for s in held["species"].values()], flush=True)
+        file.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+
+
 HERE_ONLY = ("leaveDatasets", "label", "fishbase", "shore", "datasets", "fullList", "seasons", "above", "within", "recheck", "notRiver")  # for this script alone
 
 
@@ -605,6 +679,8 @@ if __name__ == "__main__":
     where, ids = (rest or [""])[0], rest[1:]
     if todo == "index":  # after a change of words or classes in the registry
         write_index(registry())
+    elif todo == "add":
+        add(Path(where), ids[0], ids[1:])
     elif todo == "shapes":
         shapes(Path(where), ids)
     else:

@@ -3,6 +3,7 @@
 //  1. join the maps' lists (a species on two maps counts once) and sort them into groups people know;
 //  2. say where each species stands before anything is counted: wild, introduced, maybe introduced, doubtful;
 //  3. join a renamed species' two names, so that a new name does not read as one fish lost and another arrived.
+import { NOT_FISH_GROUPS, OTHER_ANIMALS, otherAnimal } from "./animals.ts";
 import { LIFE_SKIP } from "./globalsearch.ts";
 import { introducedRecords } from "./establishment.ts";
 import { OLD_NAMES } from "./oldnames.ts";
@@ -45,6 +46,7 @@ export const LIFE_GROUPS: LifeGroup[] = [
   { id: "shrimp", name: "Freshwater shrimp", one: "shrimp" },
   { id: "frog", name: "Frogs", one: "frog" },
   { id: "croc", name: "Crocodilians", one: "crocodilian" },
+  { id: "mammal", name: "Freshwater mammals", one: "freshwater mammal" },
 ];
 /** One line per group for people who do not know fishes. */
 export const GROUP_ABOUT: Record<string, string> = {
@@ -77,6 +79,7 @@ export const GROUP_ABOUT: Record<string, string> = {
   shrimp: "Small shrimp of one family, the Atyidae, that graze on algae or filter the water with fans on their claws. Many kinds send their young down to the sea; others never leave one lake or cave. River prawns belong to another family and are not counted.",
   frog: "Poison frogs of Central and South America, which breed in small waters.",
   croc: "Crocodiles, alligators, caimans and gharials: the large hunters of warm rivers, swamps and coasts. They lay eggs on land and guard the nest.",
+  mammal: "River dolphins, manatees, otters, beavers, the platypus, hippos and other mammals tied to fresh water. Only 33 kinds are on our map. Many also live on banks, in marshes or on the coast, so a record is not proof of a home in the water. Seals, sea otters and mammals that only come to drink are not counted.",
 };
 const GROUP_BY_ID = new Map(LIFE_GROUPS.map((g) => [g.id, g]));
 
@@ -86,10 +89,10 @@ export function groupName(id: string): string {
 
 const GROUP_OF_MAP: Record<string, string> = {
   default: "killi", "ancient-fishes": "ancient", burbot: "otherfish", cyprinidae: "carp", siluriformes: "catfish", characiformes: "characin",
-  cichlidae: "cichlid", crayfish: "crayfish", anguillidae: "eel", unionida: "mussel", galaxiidae: "galaxiid", "gouramis-snakeheads": "labyrinth",
+  cichlidae: "cichlid", anguillidae: "eel", galaxiidae: "galaxiid", "gouramis-snakeheads": "labyrinth",
   terapontidae: "otherfish", gobionidae: "carp", gymnotiformes: "knifefish", petromyzontiformes: "lamprey", latidae: "otherfish",
   gonorynchiformes: "otherfish", hiodontiformes: "ancient", atherinopsidae: "rainbow", percidae: "perch", esociformes: "pike",
-  dendrobatidae: "frog", melanotaeniidae: "rainbow", salmonidae: "salmon", eleotridae: "goby", osmeridae: "salmon", cobitidae: "loach",
+  melanotaeniidae: "rainbow", salmonidae: "salmon", eleotridae: "goby", osmeridae: "salmon", cobitidae: "loach",
   gasterosteidae: "stickleback", nemacheilidae: "loach", catostomidae: "sucker", centrarchidae: "bass", synbranchiformes: "eel",
   moronidae: "bass", percichthyidae: "perch", tincidae: "carp", percopsiformes: "otherfish", shads: "shad", sculpins: "sculpin", gobies: "goby",
   potamotrygonidae: "ray", "freshwater-drum": "otherfish",
@@ -98,7 +101,6 @@ const GROUP_OF_MAP: Record<string, string> = {
   pipefishes: "otherfish", mullets: "otherfish", "river-croakers": "otherfish", "snooks-tarpons": "otherfish", leaffishes: "otherfish",
   "river-soles": "otherfish", "river-flounders": "otherfish", "river-anchovies": "shad", hardyheads: "rainbow", noodlefishes: "salmon",
   "mountain-carps": "carp", "river-sharks": "ray",
-  atyidae: "shrimp", crocodilians: "croc",
 };
 
 /** Families, for the watch list, whose species belong to many groups. */
@@ -111,7 +113,7 @@ const GROUP_OF_FAMILY: Record<string, string> = {
 };
 
 export function groupOf(mapId: string, family: string): string {
-  return GROUP_OF_MAP[mapId] || GROUP_OF_FAMILY[family] || "otherfish";
+  return otherAnimal(mapId)?.id || GROUP_OF_MAP[mapId] || GROUP_OF_FAMILY[family] || otherAnimal("", family)?.id || "otherfish";
 }
 
 /** Maps that repeat other maps' species: a test copy; the watch list is used for species no other map has. */
@@ -154,8 +156,8 @@ export const isLabel = (s: { standing: Standing; checked: string }, choice: Stan
  *  labels and in the downloaded table; the long one opens beneath it on the river page. */
 export const NATIVE_SHORT = "“Native” and “introduced” are our best estimates. “Documented” means that a published source says so for this river or the larger river or region it belongs to; “presumed” means that we have none. No expert has reviewed the labels, and they are not an official statement.";
 export const NATIVE_LONG: [string, string][] = [
-  ["How we decide.", "For fishes we look first in two published lists: the native ranges of North American fishes by watershed (U.S. Geological Survey, 2022) and the native and introduced fishes of 3,119 river basins of the world (Tedesco and others, 2017). Mussels of the United States and Europe, and the best-known crayfishes of the United States, have lists of their own. Some rivers also have an entry of our own, written from a published work. Where none of these covers a species, a list by country (FishBase) helps where every country here agrees, and then simple rules decide: what the publishers of the records say, the national lists of introduced species (GRIIS), where else the species is recorded, and our own list."],
-  ["What has been checked.", "Click a species: its story names the published source, or says that there is none. The downloaded table has the same in the column “checked against”. A source that ends in “by country” is weaker: a fish native to Brazil need not be native to this river. Most native crayfishes and shrimp, the frogs, the crocodilians, and the mussels of the southern continents have no source for the river yet. No ichthyologist has reviewed our own list yet."],
+  ["How we decide.", "For fishes we look first in two published lists: the native ranges of North American fishes by watershed (U.S. Geological Survey, 2022) and the native and introduced fishes of 3,119 river basins of the world (Tedesco and others, 2017). Mussels of the United States and Europe, and the best-known crayfishes of the United States, have lists of their own. Some rivers also have an entry of our own, written from a published work. Where none of these covers a species, a list by country (FishBase) helps where every country here agrees, and then simple rules decide: what the publishers of the records say, the national lists of introduced species (GRIIS), where else the species is recorded, and our own list. For mammals the list by country is the Mammal Diversity Database."],
+  ["What has been checked.", "Click a species: its story names the published source, or says that there is none. The downloaded table has the same in the column “checked against”. A source that ends in “by country” is weaker: a fish native to Brazil need not be native to this river. Most native crayfishes and shrimp, the frogs, the crocodilians, the mammals, and the mussels of the southern continents have no source for the river yet. No ichthyologist has reviewed our own list yet."],
   ["The lists have limits too.", "A mussel counts as native where it has been recorded in its region of the country, and nobody has checked every one of those records. The world list takes each river as one, so “native to the Mississippi” does not say where in it. All lists contain mistakes, and experts disagree about some species. Where our own list and the world list contradict each other, we say “possibly introduced”."],
   ["“Presumed native” is no proof.", "It covers species that nobody has labeled, and those that only a list by country calls native. Native fish are stocked too, so even a documented native can be there because people put it there."],
   ["The totals depend on it.", "The numbers of native, introduced and threatened species on this page change when a label is corrected."],
@@ -183,6 +185,8 @@ const NATIVE_REGIONS: Record<string, string> = {
   "Procambarus clarkii": "7", "Procambarus virginalis": "7", "Faxonius limosus": "7", "Faxonius virilis": "7", "Faxonius rusticus": "7", "Faxonius immunis": "7", "Pacifastacus leniusculus": "7", "Cherax destructor": "5", "Cherax quadricarinatus": "5", "Pontastacus leptodactylus": "234", "Astacus astacus": "2",
   // the cherry shrimp: U.S. Fish and Wildlife Service 2025 (risk screening); crocodilians: ranges of the IUCN Crocodile Specialist Group
   "Neocaridina davidi": "34",
+  // mammals that people moved: Mammal Diversity Database 2.5 (countries where native). Others are in BEYOND, where a far record is a zoo animal or a mistake
+  "Myocastor coypus": "6", "Castor canadensis": "78", "Ondatra zibethicus": "78", "Desmana moschata": "2",
   "Alligator mississippiensis": "7", "Alligator sinensis": "4", "Caiman crocodilus": "67", "Caiman latirostris": "6", "Caiman yacare": "6", "Melanosuchus niger": "6", "Paleosuchus palpebrosus": "6", "Paleosuchus trigonatus": "6", "Crocodylus acutus": "67", "Crocodylus intermedius": "6", "Crocodylus johnstoni": "5", "Crocodylus moreletii": "7", "Crocodylus niloticus": "12", "Crocodylus suchus": "12", "Crocodylus novaeguineae": "5", "Crocodylus halli": "5", "Crocodylus palustris": "24", "Crocodylus porosus": "45", "Crocodylus mindorensis": "45", "Crocodylus siamensis": "45", "Crocodylus rhombifer": "7", "Mecistops cataphractus": "1", "Mecistops leptorhynchus": "1", "Osteolaemus osborni": "1", "Gavialis gangeticus": "4",
   "Sinanodonta woodiana": "34", "Anguilla anguilla": "123", "Anguilla rostrata": "6789", "Anguilla japonica": "345",
 };
@@ -196,6 +200,8 @@ const EASTERN = ["Micropterus dolomieu", "Micropterus salmoides", "Micropterus n
 const BOLOTOV = "Bolotov and others 2020, doi 10.1038/s41598-020-59867-7";
 const EASTERN_MUSSELS = ["Anodonta anatina", "Unio pictorum", "Unio tumidus"], EUROPES_MUSSELS = [...EASTERN_MUSSELS, "Anodonta cygnea", "Pseudanodonta complanata", "Unio crassus"];
 const LOCAL: { at: string; standing: Standing; names: string[]; why: string; checked?: string }[] = [
+  ...["61", "63", "64", "65", "66", "67"].map((at) => ({ at, standing: "doubtful" as Standing, names: ["Sotalia fluviatilis"],
+    why: "The tucuxi lives in the Amazon alone. Records from the coast, Lake Maracaibo and the Orinoco are the Guiana dolphin (Sotalia guianensis) under its old name.", checked: "IUCN Red List assessment 2020" })),
   // the mussels of Russia, by its great rivers: Don, Dnieper, Neva, Ural, Volga; Northern Dvina, Pechora, Onega; Ob, Yenisei, Lena; Amur
   ...["223", "225", "243", "282", "283"].map((at) => ({ at, standing: "wild" as Standing, names: EUROPES_MUSSELS, why: "Native to the rivers of eastern Europe that flow to the Baltic, Black, Azov and Caspian Seas.", checked: BOLOTOV })),
   { at: "7", standing: "doubtful", names: ["Unio nanus"], why: "A mussel of Europe. American records under this name are most likely old labels." },
@@ -329,6 +335,9 @@ const LOCAL: { at: string; standing: Standing; names: string[]; why: string; che
   { at: "232", standing: "wild", names: ["Salmo trutta", "Salmo salar"], why: "Native here, and also stocked." },
   { at: "233", standing: "wild", names: ["Salmo trutta", "Salmo salar"], why: "Native here, and also stocked." },  // freshwater shrimp: the one of western Mediterranean rivers that came north and east by the ship canals, and the cherry shrimp
   ...["2326", "2327", "2328", "227"].map((at) => ({ at, standing: "introduced" as Standing, names: ["Atyaephyra desmarestii"], why: "Native to rivers around the western Mediterranean; it spread to this river through the canals that join Europe's rivers.", checked: "Bláha and others 2025, doi 10.1051/kmae/2025004" })),
+  // mammals (2027-01-01)
+  { at: "774", standing: "doubtful", names: ["Hippopotamus amphibius"], why: "Native to Africa. These are tissue samples of zoo animals." },
+  { at: "2330", standing: "wild", names: ["Castor fiber"], why: "Native: hunted out some centuries ago, and brought back since 2009.", checked: "Halley and others 2021, doi 10.1111/mam.12216" },
   // crocodilians that never lived where a museum's label puts them (their labels, read 2027-01-01)
   { at: "732577", standing: "doubtful", names: ["Tomistoma schlegelii"], why: "Native to Southeast Asia. These are bones from a phosphate mine, collected in 1915: fossils of an extinct relative, filed under the living species." },
   { at: "742", standing: "doubtful", names: ["Osteolaemus tetraspis"], why: "Native to Africa. These specimens are animals of a zoo in Nebraska, or have no closer place than the country." },
@@ -361,6 +370,20 @@ const BEYOND: Beyond[] = [
   { at: ["7256", "7257", "7258", "7259", "7326", "7327", "7328", "7329", "741", "742", "743", "751", "752"], from: "the Atlantic coast", names: ["Alosa sapidissima", "Alosa pseudoharengus", "Alosa aestivalis"] },
   { at: ["1", "2", "3", "4", "5", "7", "8"], from: "South America", families: ["Potamotrygonidae"] },
   { at: ["2", "3", "4", "5", "6", "7", "8"], from: "West Africa", names: ["Periophthalmus barbarus", "Pelmatolapia mariae"] },
+  // mammals (Mammal Diversity Database 2.5, countries where native): nobody settled these abroad
+  { at: ["1", "2", "3", "4", "5", "7", "8"], from: "South America", names: ["Inia geoffrensis", "Sotalia fluviatilis", "Trichechus inunguis", "Pteronura brasiliensis", "Lontra provocax"], never: true },
+  { at: ["1", "2", "3", "4", "5", "8"], from: "the Americas", names: ["Lontra canadensis", "Lontra longicaudis", "Hydrochoerus hydrochaeris", "Hydrochoerus isthmius"], never: true },
+  { at: ["6"], from: "North America", names: ["Lontra canadensis"], never: true },
+  { at: ["71", "72", "73", "74"], from: "South America", names: ["Hydrochoerus hydrochaeris"] },
+  { at: ["1", "2", "3", "5", "6", "7", "8"], from: "South Asia", names: ["Platanista gangetica", "Platanista minor"], never: true },
+  { at: ["1", "3", "6", "7", "8"], from: "Asia", names: ["Lutra sumatrana", "Aonyx cinereus", "Lutrogale perspicillata", "Lipotes vexillifer"], never: true },
+  { at: ["2", "3", "4", "5", "6", "7", "8"], from: "Africa", names: ["Trichechus senegalensis", "Aonyx capensis", "Aonyx congicus", "Hydrictis maculicollis", "Choeropsis liberiensis", "Potamogale velox", "Micropotamogale lamottei", "Micropotamogale ruwenzorii"], never: true },
+  { at: ["6"], from: "Africa", names: ["Hippopotamus amphibius"] }, // Colombia, from a private zoo
+  { at: ["2", "3", "4", "5", "7", "8"], from: "Africa", names: ["Hippopotamus amphibius"], never: true },
+  { at: ["1", "2", "3", "4", "6", "7", "8"], from: "Australia and New Guinea", names: ["Ornithorhynchus anatinus", "Hydromys chrysogaster"], never: true },
+  { at: ["1", "5", "6", "7", "8"], from: "Europe and Asia", names: ["Castor fiber"], never: true },
+  { at: ["6", "7", "8"], from: "Europe, Asia and North Africa", names: ["Lutra lutra"], never: true },
+  { at: ["1", "3", "4", "5", "6", "7", "8"], from: "the Pyrenees and Iberia", names: ["Galemys pyrenaicus"], never: true },
   { at: ["2", "3", "4", "5", "6", "7", "8"], from: "West and Central Africa", names: ["Osteolaemus tetraspis"], never: true },
   { at: ["1", "2", "3", "6", "7", "8"], from: "Southeast Asia", names: ["Tomistoma schlegelii"], never: true },
   { at: ["71", "72", "73", "74", "762", "765"], from: "Mexico to South America", names: ["Caiman crocodilus"] }, // Florida, Cuba and Puerto Rico: USGS, IUCN GISD
@@ -471,9 +494,10 @@ export function liteOf(lite: any, key: string): { common: string; griis: string[
  *  "national", "fossil"; "" where nothing is known. checked: the published list or work that says the same. */
 export interface Stand { standing: Standing; why: string; by: string; checked: string; disputed?: boolean }
 
+type LandList = "fishbase" | "sealife" | "santos" | "mdd";
 /** Puts our own rules beside the published lists (nativity.ts). A list settles what our rules left open, and wins where
  *  our rule was never checked; where two are equally good and disagree, the page says so. */
-export function settle(st: Stand, said: Said | null, list: "fishbase" | "sealife" | "santos" = "fishbase", count = 99): Stand {
+export function settle(st: Stand, said: Said | null, list: LandList = "fishbase", count = 99): Stand {
   const river = settleRiver(st, said);
   return river.checked || !said ? river : settleLand(settleOther(river, said), said, list, count);
 }
@@ -493,7 +517,7 @@ function settleOther(st: Stand, said: Said): Stand {
 }
 
 /** The last resort: a list by country. It settles what nothing else does, and never against our own list. */
-function settleLand(st: Stand, said: Said, list: "fishbase" | "sealife" | "santos", count: number): Stand {
+function settleLand(st: Stand, said: Said, list: LandList, count: number): Stand {
   if (st.checked || !said.lands || st.standing === "doubtful" || st.standing === "sea") return st;
   const from = LISTS[list].name + BY_COUNTRY, where = (said.landNames || []).map(landName).join(", ").replace(/, ([^,]*)$/, " and $1");
   if (said.lands === "elsewhere") return st.standing === "wild" && !st.by && count <= 4 ? { ...st, standing: "doubtful", why: "A published list has it in no country of this part of the world, and there are only a few records here: probably a mislabeled jar, a mistake or a released animal.", checked: from } : st.standing === "wild" && !st.by ? { ...st, standing: "introduced", why: "Native only to other parts of the world, says a published list by country.", checked: from } : st;
@@ -547,7 +571,8 @@ const FAR_NOTE = "Either few have looked in between, or it is a mistake.";
 export function standingOf(sp: RawSpecies, hybasId: unknown, countries: string[], griis: string[], away = "", pfaf = "", sea = false, said: Said | null = null): Stand {
   const rule = ruleOf(sp, hybasId, countries, griis, away, pfaf, sea);
   if (rule.standing === "introduced" && !rule.checked && (rule.by === "local" || rule.by === "rule") && USGS_HOME.has(String(sp.scientificName))) rule.checked = LISTS.nas.name;
-  return farAlone(settle(rule, said, sp.map === "dendrobatidae" || sp.family === "Dendrobatidae" ? "santos" : /^(Astacidae|Cambaridae|Cambaroididae|Parastacidae|Unionidae|Margaritiferidae|Atyidae|Crocodylidae|Alligatoridae|Gavialidae)$/.test(String(sp.family)) || ["crayfish", "unionida", "atyidae", "crocodilians"].includes(String(sp.map)) ? "sealife" : "fishbase", Number(sp.count) || 0), said);
+  if (rule.standing === "introduced" && !rule.checked && rule.by === "rule" && otherAnimal(sp.map, sp.family)?.id === "mammal") rule.checked = `${LISTS.mdd.name}, which has it as native only elsewhere`;
+  return farAlone(settle(rule, said, otherAnimal(sp.map, sp.family)?.lands || "fishbase", Number(sp.count) || 0), said);
 }
 
 /** Far from home here: the USGS species profile (nas.er.usgs.gov) says which part of the world they are native to. */
@@ -741,12 +766,11 @@ export function countLabels(species: LifeSpecies[]): Record<StandingChoice, numb
 /** Counted among the river's species: neither doubtful nor a fish of the sea. */
 export const counts = (s: { standing: Standing }) => s.standing !== "doubtful" && s.standing !== "sea";
 
-/** Groups of LIFE_GROUPS that are no fishes. */
-export const NOT_FISH_GROUPS = new Set(["crayfish", "mussel", "shrimp", "frog", "croc"]);
+export { NOT_FISH_GROUPS }; // one list for the whole site: animals.ts
 /** What the species that are no fishes are, here: "mussels", "crayfish and mussels". */
 export function notFishWords(species: LifeSpecies[]): string {
   const here = new Set(species.filter(counts).map((s) => s.group));
-  return list([["crayfish", "crayfish"], ["mussel", "mussels"], ["shrimp", "shrimp"], ["frog", "frogs"], ["croc", "crocodilians"]].filter(([id]) => here.has(id)).map(([, w]) => w));
+  return list(OTHER_ANIMALS.filter((a) => here.has(a.id)).map((a) => a.many));
 }
 
 export const THREATENED = new Set(["CR", "EN", "VU"]);

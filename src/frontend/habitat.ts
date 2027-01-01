@@ -23,6 +23,8 @@ import { frameAt, frameOfBasin, SAT_CREDIT, SAT_MAX, SAT_MIN, satHtml, WATER_CRE
 import { pageOf as comparePage } from "./sidebyside.ts";
 import { basinName, bindSpeciesSearch, countryName, gbif, goodKey, goodMap, mapOfKey, nameOfKey, readHome, type Home } from "./speciesdata.ts";
 import { parseRefs } from "./sidebyside.ts";
+import { BLURRED_ABOUT, isBlurred } from "./sensitive.ts";
+import { toolUse } from "./ties.ts";
 import { SCOPE_TEXT } from "./specieslink.ts";
 import { addTraits, traitsText, waterHtml, waterOf, waterText } from "./traits.ts";
 
@@ -81,7 +83,7 @@ function drawHome(h: Home, basin: string): void {
       <p class="rv-sub">${esc(habitatSentence(h.rows, h.n, h.set === "native" ? "native" : h.set === "checked" ? "checked" : ""))}</p>${tilesHtml(tiles, esc)}
       <div class="hb-two">${chart ? `<div>${chart}${CHART_KEY}<p class="rv-care">The middle one of ${which}, month by month.</p></div>`
         : h.months ? `<p class="rv-care">It lives north and south of the equator, where the rains come at opposite times of the year. Its year is shown river by river below.</p>` : ""}<div id="hb-water"></div></div>
-      <p class="rv-care">${esc(HABITAT_NOTE)}</p></section>` : ""}
+      <p class="rv-care">${esc([HABITAT_NOTE, toolUse("environment", h.row.name).why].filter(Boolean).join(" "))}</p></section>` : ""}
     ${h.uses.length ? `<section class="rv-sec hb-pick" aria-labelledby="hb-in"><h2 id="hb-in">Look closer at one of its rivers</h2>
       <p class="rv-sub">A range is a wide place. A biotope begins with one river: choose it here, the one with most records first.</p>
       <div class="hb-choose"><div class="life-chips" id="hb-chips" role="group" aria-label="River basins with most records"></div>${h.uses.length > 5 ? `<label>All its basins <select id="hb-basins"></select></label>` : ""}</div>
@@ -96,7 +98,7 @@ function drawHome(h: Home, basin: string): void {
     if (home === h) drawMini($("hb-mini"), shapes.length || on.shores.length ? { shapes, shores: on.shores, href: report.replace("report=species&", ""), label: `Small map: ${lake ? lake.name : "the river basins"}${lake ? ", the home" : ""} of ${title}. Open the map.`, maxZoom: 7 } : null);
   });
   void once("/fish-water.json").then((doc) => { if (home === h && $("hb-water")) $("hb-water").innerHTML = waterHtml(waterOf(doc, h.key), esc); });
-  void gbif(searchUrl([...taxonParams(h.key, h.keyType), ["mediaType", "StillImage"], ["limit", "24"]])).then((json) => {
+  if (!isBlurred(h.row.name)) void gbif(searchUrl([...taxonParams(h.key, h.keyType), ["mediaType", "StillImage"], ["limit", "24"]])).then((json) => {
     const p = heroPhoto(photosFromSearch(json, false, 24)), box = $("hb-photo");
     if (home !== h || !box || !p) return;
     const who = p.creator || p.rightsHolder;
@@ -238,6 +240,7 @@ const MOST = 300; // records read at once: the most that GBIF gives in one answe
 async function drawPlaces(h: Home, mine: number, bbox: number[]): Promise<void> {
   const r = here!, box = $("hb-places"), title = `<h3>Where it was collected ${badge("place")}</h3>`;
   const all = `<a href="${esc(gbifSearchPage(h.key, h.keyType))}" target="_blank" rel="noopener noreferrer">All its records on GBIF</a>`;
+  if (isBlurred(h.row.name)) { box.innerHTML = `${title}<p class="rv-sub">${esc(BLURRED_ABOUT)}</p>`; return; }
   if (h.sensitive) { box.innerHTML = `${title}<p class="rv-sub">This species is threatened, or sought after by collectors, so this page stops at the river basin: no single places, no close-up pictures. That does not hide them: the map shows the points that GBIF publishes.</p>`; return; }
   const pts = r.rings.flat(), slack = 0.03;
   const [w, s, e, n] = pts.length ? [Math.min(...pts.map((p) => p[0])), Math.min(...pts.map((p) => p[1])), Math.max(...pts.map((p) => p[0])), Math.max(...pts.map((p) => p[1]))] : bbox;

@@ -287,7 +287,7 @@ class TestColRelease(TestGbifDownloadIngest):
         sdoc = json.loads((root / sl["path"].lstrip("/")).read_text())
         self.assertEqual(sdoc["schema"], "basinmap-sensitive/1")
         self.assertEqual(sl["sensitive"], len(sdoc["species"]))
-        self.assertTrue(all(any(r.startswith("IUCN ") for r in v["reasons"]) for v in sdoc["species"].values()))
+        self.assertTrue(all(any(r.startswith(("IUCN ", "CITES ")) for r in v["reasons"]) for v in sdoc["species"].values()))
 
         # GRIIS with synonyms walks the taxonomy aliases; that loop once reused the name of the download
         # key, so every manifest stored a species ID as its GBIF download key (fixed 2026-12-10).

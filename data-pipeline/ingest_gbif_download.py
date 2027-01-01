@@ -71,7 +71,8 @@ import coastal  # noqa: E402
 import landmask as landmask_mod  # noqa: E402
 import admin1 as admin1_mod  # noqa: E402
 from exclusions import is_paleontology  # noqa: E402
-from sensitive import build as build_sensitive, withheld  # noqa: E402
+import datasets as dataset_defs  # noqa: E402
+from sensitive import blur, blurred, build as build_sensitive, withheld  # noqa: E402
 import locality_index  # noqa: E402
 import record_drops  # noqa: E402
 
@@ -628,7 +629,7 @@ def normalize_row(row: Dict[str, str], string_keys: bool = False) -> Optional[Di
     species_name = row.get("species") or (row.get("scientificName") if rank in SPECIES_RANKS else "")
     species_key = _taxon_key(row.get("speciesKey"), string_keys) or (
         _taxon_key(row.get("taxonKey"), string_keys) if species_name else None)
-    return {
+    rec = {
         "gbifID": _to_int(row.get("gbifID")) or 0,
         "occurrenceID": row.get("occurrenceID", ""),
         "scientificName": row.get("scientificName", ""),
@@ -657,6 +658,9 @@ def normalize_row(row: Dict[str, str], string_keys: bool = False) -> Optional[Di
         # 2026-12-11: the publisher's locality text, for the locality-name index (not put in tiles)
         "locality": locality_index.clean_text(row.get("locality", "")),
     }
+    if blurred((row.get("species", ""), row.get("scientificName", ""), row.get("verbatimScientificName", ""))):
+        return {**blur(rec), "captive": far_records.captive_text(rec["locality"])}
+    return rec
 
 
 # ---------------------------------------------------------------------------
@@ -746,6 +750,15 @@ def _tile_layer_metadata(name: str, description: str, attribution: str, layer_id
         "format": "pbf",
         "vector_layers": [{"id": layer_id, "description": description, "fields": fields}],
     }
+
+
+def record_rules(dataset_id: str) -> Dict[str, Any]:
+    """The written-down rules of a map's definition: datasets left out, species without points, the limit for vague records."""
+    try:
+        d = dataset_defs.load(dataset_id)
+    except ValueError:  # a build without a definition (tests, a copy under another name)
+        return {}
+    return {k: d[k] for k in ("leave_out_datasets", "no_points", "max_uncertainty_km") if d.get(k)}
 
 
 def build_release_from_download(
@@ -875,6 +888,12 @@ def build_release_from_download(
     own_ids: List[str] = []
     has_iucn_column = False
     species_totals: Dict[int, Dict[str, Any]] = {}
+    # 2027-01-01: rules of this map's definition (datasets.py), published with the counts
+    rules = record_rules(dataset_id)
+    fine_km = {int(k): float(v) for k, v in rules.get("max_uncertainty_km", {}).items()}
+    row_km: List[float] = []  # per level row, the stated error in km
+    vague = blurred_here = 0
+    vague_species: Dict[str, int] = defaultdict(int)
     level_rows: List[Any] = []  # compact rows re-joined against extra HydroBASINS levels
     country_stats: Dict[str, Dict[str, Any]] = {}  # Stage 10 fauna browser (GBIF countryCode)
     state_rows: List[Tuple[float, float, str, Any, str, str, int]] = []  # 2026-12-12: states/provinces (admin1.py)
@@ -892,7 +911,14 @@ def build_release_from_download(
     island_records = 0
 
     def process(rec: Dict[str, Any], bidx: Optional[int], snap_km: Optional[float] = None) -> None:
+        nonlocal vague, blurred_here
         sk = rec["speciesKey"]
+        km = float(rec.get("coordinateUncertaintyInMeters") or 0) / 1000
+        is_vague = bool(fine_km) and km > min(fine_km.values())
+        vague += is_vague
+        blurred_here += bool(rec.get("blur"))
+        if is_vague:
+            vague_species[rec["species"] or "(no name)"] += 1
         hybas_id = basins[bidx]["properties"]["hybas_id"] if bidx is not None else ""
         yr = rec["year"]
         add_country_record(country_stats, rec.get("countryCode", ""), rec["lon"], rec["lat"], sk,
@@ -905,6 +931,7 @@ def build_release_from_download(
             level_rows.append((rec["lon"], rec["lat"], sk or ("" if string_keys else 0), rec["species"] or "", rec["family"] or "",
                                rec["iucnRedListCategory"] or "", yr or 0, rec.get("establishmentMeans", ""),
                                rec.get("countryCode", "")))
+            row_km.append(km)
         if sk and rec["species"]:
             tot = species_totals.get(sk)
             if tot is None:
@@ -937,13 +964,13 @@ def build_release_from_download(
             "recordedBy": rec.get("recordedBy", ""),
             "coordinateUncertaintyInMeters": rec.get("coordinateUncertaintyInMeters") or "",
             "issues": rec.get("issues", ""),
-            "photo": rec.get("photo", ""),
+            "photo": rec.get("photo", ""), "blur": rec.get("blur", ""),
             # Stage 16 part 3: metres this record was snapped to its basin (blank when inside a polygon)
             "snap_m": round(snap_km * 1000) if snap_km is not None else "",
             # 2026-12-12: the record's place, so the map can show one country or state alone ("adm1" added below)
             "cc": "" if (rec.get("countryCode") or "").upper() in ("", "ZZ") else rec["countryCode"].upper(),
         }))
-        captive_flags.append(far_records.captive_text(rec.get("locality", "")))
+        captive_flags.append(bool(rec.get("captive")) or far_records.captive_text(rec.get("locality", "")))
         guessed_flags.append(rec["datasetKey"] in far_records.GUESSED_PLACES)
         if rec.get("locality"):
             locality_rows.append((rec["lon"], rec["lat"], rec["locality"], sk or "", rec.get("countryCode", ""), rec["gbifID"], hybas_id or ""))
@@ -970,6 +997,8 @@ def build_release_from_download(
             sp["count"] += 1
             add_year(sp, yr)
             add_statement(sp, rec.get("establishmentMeans", ""))
+            if is_vague:  # counted here, but not in the small basins
+                sp["vague"] = int(sp.get("vague", 0)) + 1
         else:
             a["no_species"] += 1
 
@@ -1442,7 +1471,11 @@ def build_release_from_download(
             # Same rule as the primary level: the land limit for records on land, the sea limit otherwise.
             snap_rule = (lambda lon, lat: land_snap_km if land_of.get((lon, lat)) else coastal_snap_km) \
                 if land_of and land_snap_km > 0 else coastal_snap_km
-            res = aggregate_level(lvl_basins, level_rows, lvl, iucn_map, THREATENED_IUCN, progress=log,
+            lvl_rows = level_rows if lvl not in fine_km else [r for r, km in zip(level_rows, row_km) if km <= fine_km[lvl]]
+            if len(lvl_rows) < len(level_rows):
+                level_counts[f"vague_l{lvl:02d}"] = len(level_rows) - len(lvl_rows)
+                log(f"level {lvl}: {len(level_rows) - len(lvl_rows):,} records with a stated error above {fine_km[lvl]:g} km not counted")
+            res = aggregate_level(lvl_basins, lvl_rows, lvl, iucn_map, THREATENED_IUCN, progress=log,
                                   snap_km=snap_rule)
             out = build_level_outputs(lvl_basins, res["agg"], lvl, version, THREATENED_IUCN,
                                       atlas=atlas_by_level.get(lvl), parent_by_pfaf=parent_by_pfaf, parent_level=level,
@@ -1614,6 +1647,9 @@ def build_release_from_download(
                 "outside_basin_at_sea_within_km": coastal.cumulative(sea_hist)} if landmask_info else {}),
             **({"checklist_species": species_index_counts.get("species", 0)} if species_index_counts else {}),
             **level_counts,
+            **({"vague_records": vague, "vague_species": top_counts(vague_species, 25)} if fine_km else {}),
+            **({"blurred_records": blurred_here} if blurred_here else {}),
+            **({"record_rules": rules} if rules else {}),
         },
         "field_definitions": {
             "occurrence_count": "GBIF records whose coordinates fall inside the basin polygon",

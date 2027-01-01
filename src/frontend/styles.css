@@ -2728,3 +2728,7 @@ a.country-row { text-decoration: none; }
 .mk-lake { display: flex; align-items: center; gap: 0.35rem; }
 .mk-lake i { flex: none; width: 1rem; height: 0.7rem; border: 2px solid var(--c); background: color-mix(in srgb, var(--c) 22%, transparent); }
 .mk-picked { margin-bottom: 0.35rem; padding-bottom: 0.3rem; border-bottom: 1px solid var(--border-color); }
+/* 2027-01-01: how a mammal is tied to fresh water (ties.ts) */
+.ties-list, .ties-more { margin: 0 0 0.5rem; padding-left: 1.1rem; font-size: 0.85rem; }
+.ties-list li, .ties-more li { margin: 0.15rem 0; }
+.ties p { margin: 0.35rem 0; }

@@ -16,6 +16,8 @@ import { fmt } from "./profile.ts";
 import { basinsOfSet, leftText, PROFILE_SETS, type ProfileSet } from "./profilesets.ts";
 import { readJson } from "./riverdata.ts";
 import { checkShare, climateOutliers, commonSet, differText, FIRST_ROWS, METHODS, monthsSvg, MOST, otherNames, overlapOf, overlapText, packFiles, pageOf, parseRefs, qualityChecks, qualityText, SHARED_COLOR, SIDE_COLORS, stripHtml, type Check, type GbifFacts, type Pack, type Ref, type Side } from "./sidebyside.ts";
+import { isBlurred } from "./sensitive.ts";
+import { factsOf, TIES, toolUse } from "./ties.ts";
 import { basinName, bindSpeciesSearch, countryName, gbif, mapOfKey, nameOfKey, readHome, withSet, type Home } from "./speciesdata.ts";
 import { badSpeciesKeys } from "./specieslink.ts";
 import { traitsOf, traitsText } from "./traits.ts";
@@ -91,7 +93,7 @@ function drawCards(): void {
     const facts: [string, string][] = [["Family", h.row.family], ["Records", `${num(h.used.reduce((a, b) => a + b.records, 0))} in ${many(h.used.length, "river basin")}`],
       ["Left out", leftText(h.uses, set) || "nothing"], ["Countries", top.length ? `${top.slice(0, 3).join(", ")}${top.length > 3 ? ` and ${top.length - 3} more` : ""}` : ""],
       ["Latitudes", lat.length ? `${ns(Math.min(...lat))} to ${ns(Math.max(...lat))}` : ""], ["First record", first.length ? String(Math.min(...first)) : ""],
-      ["Size and food", traitsText(t, h.row.family)], ["IUCN Red List", IUCN[h.row.iucn] || h.row.iucn || "not assessed, or not given"], ["CITES (trade)", ((c) => (c ? citesText(c) : "not on the lists we read"))(citesOf(String(h.row.name), String(h.row.family || "")))]];
+      ["Ties to fresh water", factsOf(h.row.name)?.ties.map((x) => TIES[x].name).join("; ") || ""], ["Size and food", traitsText(t, h.row.family)], ["IUCN Red List", IUCN[h.row.iucn] || h.row.iucn || "not assessed, or not given"], ["CITES (trade)", ((c) => (c ? citesText(c) : "not on the lists we read"))(citesOf(String(h.row.name), String(h.row.family || "")))]];
     return `<article class="cp-card" style="--c:${SIDE_COLORS[i]}"><div class="cp-photo" data-photo="${i}">${photos.get(h.key) || (photos.size && looked.has(h.key) ? `<p class="cp-nophoto">No picture found</p>` : "")}</div>
       <h2>${h.common ? `${esc(h.common)} <small><em>${esc(h.row.name)}</em></small>` : `<em>${esc(h.row.name)}</em>`}</h2>
       <dl class="hb-facts">${facts.filter(([, v]) => v).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
@@ -125,6 +127,7 @@ function drawBody(): void {
       ${pairs.length ? `<p class="rv-care">Scores run from 0, nothing shared, to 1, the same basins. A shared river basin is not a shared stream: basins here are often larger than a county.</p>` : ""}
       ${shared.length ? `${table(shared.slice(0, 8))}${shared.length > 8 ? `<details class="cp-more"><summary>${num(shared.length - 8)} more shared basins</summary>${table(shared.slice(8, 208))}${shared.length > 208 ? `<p class="rv-care">All of them are in the download.</p>` : ""}</details>` : ""}` : ""}</section>
     <section class="rv-sec" aria-labelledby="cp-h-env"><h2 id="cp-h-env">Climate and land of their basins</h2>
+      ${homes.some((h) => toolUse("environment", h.row.name).use !== "yes") ? `<p class="rv-care">These are averages of whole river basins. Some of these animals live on banks, in marshes or on land as well as in water, so this compares the regions they live in, not their habitats.</p>` : ""}
       ${differ.map((d) => (d.text ? `<p class="rv-sub">${esc(d.text)}</p>` : "")).join("")}${alike.length ? `<p class="rv-sub">Much alike: ${esc(alike.map((d) => d.who).join("; "))}. None of the first eight measures sets the middle half of their basins apart.</p>` : ""}
       <p class="cp-key cp-how"><span><i class="cp-k-mid"></i>middle basin</span><span><i class="cp-k-half"></i>middle half</span><span><i class="cp-k-most"></i>8 in 10</span><span><i class="cp-k-all"></i>all basins</span></p>
       <div class="cp-strips">${rows(FIRST_ROWS)}</div>${more.length ? `<details class="cp-more"><summary>${many(more.length, "more measure")}</summary><div class="cp-strips">${rows(more)}</div></details>` : ""}
@@ -263,7 +266,7 @@ async function start(): Promise<void> {
   await Promise.all(homes.map(async (h) => {
     quality.set(h.key, await askQuality(h));
     drawQuality();
-    const json = await gbif(searchUrl([...taxonParams(h.key, h.keyType), ["mediaType", "StillImage"], ["limit", "24"]])).catch(() => null), p = json && heroPhoto(photosFromSearch(json, false, 24));
+    const json = isBlurred(h.row?.name) ? null : await gbif(searchUrl([...taxonParams(h.key, h.keyType), ["mediaType", "StillImage"], ["limit", "24"]])).catch(() => null), p = json && heroPhoto(photosFromSearch(json, false, 24));
     looked.add(h.key);
     if (!p) { drawCards(); return; }
     const who = p.creator || p.rightsHolder;
