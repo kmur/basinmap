@@ -51,6 +51,8 @@ export interface ViewState {
   dots?: string; // 2026-12-11: colour record dots by "one", "family", "genus" or "species" (2026-12-13); "auto" (2026-12-27): follows the zoom, the site's default, so named in embeds only
   dotsOnly?: string; // only this family or genus
   springs?: boolean; // 2026-12-24: springs=1: the springs, coloured by water temperature
+  show?: string[]; // 2027-01-01: show=rivers,lakes: these reference layers on
+  lake?: string; // 2027-01-01: lake=bl-0002: a lake picked out, with the basins that run in and lead out (lakemap.ts)
   hideLivebearers?: boolean; // 2026-12-22: the killifish map without livebearers
   fadeOthers?: boolean; // 2026-12-22: with a threatened or introduced colouring, the other dots faded
   place?: string[]; // 2026-12-12: show the records of these countries and states (pl=US-TX,US-OK)
@@ -127,6 +129,8 @@ export function encodeView(v: ViewState): string {
   add("fd", v.fadeOthers ? "1" : undefined);
   add("hl", v.hideLivebearers ? "1" : undefined);
   add("springs", v.springs ? "1" : undefined);
+  if (v.show && v.show.length) add("show", v.show.join(","));
+  add("lake", v.lake);
   if (v.place && v.place.length) {
     add("pl", v.place.join(","));
     if (v.placeMode === "fade") add("pm", "fade");
@@ -280,6 +284,9 @@ export function parseView(search: string, today: string): ViewState {
   if (p.get("fd") === "1") v.fadeOthers = true;
   if (p.get("hl") === "1") v.hideLivebearers = true;
   if (p.get("springs") === "1") v.springs = true;
+  const show = (p.get("show") || "").split(",").filter((x, i, all) => (x === "rivers" || x === "lakes") && all.indexOf(x) === i);
+  if (show.length) v.show = show;
+  if (/^bl-\d{4}$/.test(p.get("lake") || "")) v.lake = p.get("lake")!;
   const pl = parseCountryCodes(p.get("pl") || "");
   if (pl.length) {
     v.place = pl;

@@ -108,7 +108,8 @@ These are on staging since December 24 and 25, 2026. Only the 13 new maps are on
   environment and river network) is now built once and shared; new maps carry only the basins with records, about
   a third of the size. Suckers and sticklebacks are the first maps built this way (19 maps in all).
 - **January 2027: lakes with pages of their own** (`/lakes`, `/lake?id=bl-0002`), eight to start: what lives in the lake
-  itself, apart from its rivers, its shores shaded by species, shoals where depths were measured, and a source for each fact.
+  itself, apart from its rivers, its shores shaded by species, shoals where depths were measured, and a source for each fact. Each page has a detailed
+  map with the basins that run in and lead out in two colors, and opens the main map on the lake (`show=rivers,lakes&lake=bl-0002`).
 - **December 2026: species pages, map keys and sampling gaps.** Species pages list their **records on GBIF** (type
   specimens, collectors, records by decade and a paged table, including records without coordinates) and a ranked
   **taxonomy** block. A **live key on the map** says what the dot colors mean, and dots can now be colored **by

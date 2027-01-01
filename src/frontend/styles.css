@@ -2724,3 +2724,6 @@ a.country-row { text-decoration: none; }
 .np-shades { display: flex; flex-wrap: wrap; gap: 0 0.5rem; }
 .mk-areas { margin-top: 0.35rem; padding-top: 0.3rem; border-top: 1px solid var(--border-color); }
 .mk-areas small { color: var(--text-muted); }
+.mk-lake { display: flex; align-items: center; gap: 0.35rem; }
+.mk-lake i { flex: none; width: 1rem; height: 0.7rem; border: 2px solid var(--c); background: color-mix(in srgb, var(--c) 22%, transparent); }
+.mk-picked { margin-bottom: 0.35rem; padding-bottom: 0.3rem; border-bottom: 1px solid var(--border-color); }

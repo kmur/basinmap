@@ -5,10 +5,11 @@
 import { kindHtml } from "./fishkinds.ts";
 import { filterLife, groupChipsHtml, iucnHtml, noneLeft, standingBadgeHtml, standingChipsHtml, type LifeFilter } from "./lifeview.ts";
 import { NATIVE_SHORT, counts, groupName, labelName, mergeLife, yearsText, type LifeSpecies, type MapList, type RiverLife } from "./riverlife.ts";
-import { lite, names, nativity } from "./pagedata.ts";
+import { dataAt, lite, names, nativity } from "./pagedata.ts";
 import { nameOfBasin } from "./basinnames.ts";
 import { readJson } from "./riverdata.ts";
 import { decodeShape } from "./minimap.ts";
+import { collection, IN_COLOR, liveMap, mainMapUrl, OUT_COLOR, speciesAt, type Flow, type LiveMap } from "./lakemap.ts";
 import { findLake, lakeUrl, pathOf, scaleKm, viewOf, type Lake, type LakeFact, type LakePages, type View } from "./lakedata.ts";
 
 export interface LakeSpecies { k: string; n: string; fam: string; iucn: string; map: string; z: number[]; f: number; l: number; est?: any; st?: string; said?: string; home?: string; ev?: string; only?: number; p?: number[] }
@@ -16,7 +17,7 @@ export interface Shoal { shape: string; min: number; max: number; around: number
 export interface LakeDoc {
   id: string; read: string; rules: Record<string, number>; box: number[]; outline: string; shore?: { lines: string[]; sp: number[][]; n: number[] }; basins: [number, string][]; catchment: [number, string][];
   zones: Record<string, number>; unnamed: Record<string, number>; givenBack: number; years: Record<string, number>; basis: Record<string, number>; countries: Record<string, number>; datasets: [string, string, number][]; sets: number;
-  species: LakeSpecies[]; elsewhere: LakeSpecies[]; unseen: [string, string, number?][]; points: number[]; shoals?: { soundings: number; list: Shoal[] };
+  species: LakeSpecies[]; elsewhere: LakeSpecies[]; unseen: [string, string, number?][]; points: number[]; shoals?: { soundings: number; list: Shoal[] }; flow?: Flow;
 }
 
 const esc = (s: any) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" } as any)[c]);
@@ -127,11 +128,38 @@ export function mapSays(doc: LakeDoc, st: MapState): string {
   return `Each dot is a place with records, ${many(doc.points.length / 2, "place")} in all.`;
 }
 
+/** What the two colors of basins leave out. */
+export function flowSays(l: Lake, doc: LakeDoc): string {
+  const out = l.outflow ? `River out: ${l.outflow}.` : "";
+  if (!doc.flow?.in) return `${out} The land that drains into this lake is much smaller than one of these basins, so it is not drawn, and some streams of the basin at the outlet may run into the lake.`.trim();
+  return `${l.inflows?.length ? `Rivers in, among others: ${l.inflows.join(", ")}. ` : ""}${out}${l.id === "bl-0006" ? " The water of the upper Great Lakes comes in by the Detroit River; their own land is not colored." : ""} The basin at the outlet is colored whole, though some of its streams may run into the lake.`;
+}
+
 export function legendHtml(doc: LakeDoc, st: MapState): string {
   const line = (c: string, t: string) => `<span><i class="lk-key ${c}"></i>${t}</span>`, sp = doc.species[st.one];
   const shore = st.mode === "shore" && doc.shore ? (st.one < 0 ? BINS.map(([, t], i) => line(`lk-key${i + 1}`, `${t} species`)).join("") : sp.only === 2 ? line("lk-key3", "recorded on this stretch") : sp.only ? line("lk-keypale", "recorded here, lives mostly in the lake") : "") : "";
   const gap = shore ? line("lk-key0", "no record here, which is not proof that none live there") : "";
   return `${shore}${gap}${st.one >= 0 || st.mode === "dots" || !doc.shore ? `<span><i class="lk-keydot"></i>${st.one >= 0 ? "a record" : "a place with records"}</span>` : ""}${st.shoals && doc.shoals ? `<span><i class="lk-keyshoal"></i>shoal or bank, small ones ringed</span>` : ""}`;
+}
+
+/** The same picture for the detailed map: stretches with their colors, shoals, and the places with records. */
+const BIN_COLORS = ["", "#9ec5f4", "#5598e7", "#256abf", "#0d366b"];
+export function liveData(doc: LakeDoc, st: MapState): { shore: any; shoals: any; dots: any } {
+  const of = (type: string, coordinates: any, properties: any) => ({ type: "Feature", properties, geometry: { type, coordinates } });
+  const bound = st.one >= 0 ? doc.species[st.one].only || 0 : 2, by = st.mode === "shore" && bound ? shoreCounts(doc, st.one) : [];
+  const spots = st.one >= 0 ? doc.species[st.one].p || [] : st.mode === "dots" ? doc.points.filter((_, i) => i % 2 === 0).map((_, i) => i) : [];
+  return {
+    shore: collection(by.flatMap((n, i) => (n ? [of("MultiLineString", decodeShape(doc.shore!.lines[i]), { i, c: BIN_COLORS[st.one < 0 ? binOf(n) : bound === 2 ? 3 : 1] })] : []))),
+    shoals: collection(st.shoals && doc.shoals ? doc.shoals.list.flatMap((s, i) => [of("MultiPolygon", decodeShape(s.shape).map((r) => [[...r, r[0]]]), { i }), ...(s.at && s.km2 < 60 ? [of("Point", s.at, { i })] : [])]) : []),
+    dots: collection(spots.map((i) => of("Point", [doc.points[2 * i], doc.points[2 * i + 1]], { i }))),
+  };
+}
+
+/** The map of the site that holds most of the lake's fishes: the main map opens on it. */
+export function mainMapOf(doc: LakeDoc): string {
+  const n = new Map<string, number>();
+  for (const s of doc.species) if (s.map && !["unionida", "crayfish"].includes(s.map)) n.set(s.map, (n.get(s.map) || 0) + 1);
+  return [...n].sort((a, b) => b[1] - a[1])[0]?.[0] || "default";
 }
 
 // --- the page ------------------------------------------------------------------------------------------------------
@@ -235,8 +263,13 @@ async function start(): Promise<void> {
         ${doc.shoals ? `<label class="lk-check"><input type="checkbox" id="lk-shoals" checked /> Shoals and banks</label>` : ""}
         <p id="lk-says" role="status"></p><div class="lk-legend" id="lk-legend"></div><div id="lk-stretch"></div>
         ${doc.shoals ? `<p class="rv-care">${esc(shoalsSay(doc.shoals))} ${src(pages, lake.shoalSource)}</p>` : `<p class="rv-care">Shoals and banks inside the lake are not on this map: we have no open depth measurements for it yet.</p>`}</div>
-      <div class="lk-pic"><div id="lk-pic"></div><div class="lk-zoom"><button type="button" data-zoom="1" aria-label="Zoom in">+</button><button type="button" data-zoom="-1" aria-label="Zoom out">−</button></div>
-        <p class="rv-care">Outline: HydroLAKES (CC BY 4.0). Towns: GeoNames. North is up.</p></div></section>
+      <div class="lk-pic"><p class="lk-main"><a class="btn btn-primary" id="lk-main">Open on the main map</a> <span class="rv-care">with every layer and the land around the lake</span></p>
+        <div class="lk-frame"><div id="lk-pic"></div><div id="lk-live" hidden></div><div class="lk-zoom"><button type="button" data-zoom="1" aria-label="Zoom in">+</button><button type="button" data-zoom="-1" aria-label="Zoom out">−</button></div></div>
+        <div id="lk-tools" hidden><div class="life-chips" role="group" aria-label="Background"><button type="button" class="life-chip on" data-land="terrain" aria-pressed="true">Terrain</button><button type="button" class="life-chip" data-land="satellite" aria-pressed="false">Satellite</button><button type="button" class="life-chip" data-whole="0">The lake</button><button type="button" class="life-chip" data-whole="1">${doc.flow?.in ? "All the land that drains to it" : "The way its water leaves"}</button></div>
+          <p class="lk-layers">${[["basins", "Basins of rivers in and out"], ["rivers", "Rivers"], ["lakes", "Other lakes"], ["names", "Names"]].map(([id, t]) => `<label class="lk-check"><input type="checkbox" data-layer="${id}" checked /> ${t}</label>`).join("")}</p>
+          <p class="lk-legend lk-flow">${doc.flow?.in ? `<span><i style="--c:${IN_COLOR}"></i>its rivers run into the lake</span>` : ""}<span><i style="--c:${OUT_COLOR}"></i>the lake’s water leaves through here</span></p>
+          <p class="rv-care">${esc(flowSays(lake, doc))} Click a basin, a river, a dot or another lake for more.</p></div>
+        <p class="rv-care">Lake outline: HydroLAKES (CC BY 4.0). Basins: HydroBASINS.<span id="lk-towns"> Towns: GeoNames.</span> North is up.</p></div></section>
     <section class="rv-sec" id="species" aria-labelledby="sp-h"><h2 id="sp-h">Species of the lake</h2><p class="rv-sub" id="lk-sub"></p>
       <div class="life-chips" id="lk-groups"></div><div class="life-chips" id="lk-stand"></div><div class="life-chips" id="lk-evs"></div>
       <div class="col-find"><label class="sr-only" for="lk-q">Find a species of this lake</label><input id="lk-q" type="search" placeholder="Find a species here" autocomplete="off" spellcheck="false" /><button type="button" class="btn btn-small" id="lk-csv">Download the list (CSV)</button></div>
@@ -261,14 +294,18 @@ async function start(): Promise<void> {
     svg.querySelectorAll(".lk-dot").forEach((d: any) => d.setAttribute("r", String(dotSize(doc, state.one) / Math.sqrt(zoom) ** 1.4)));
     svg.classList.toggle("zoomed", zoom > 1);
   };
+  let live: LiveMap | null = null;
+  const leading = mainMapOf(doc), at = speciesAt(doc.species);
   const drawMap = () => {
-    $("lk-pic").innerHTML = mapSvg(lake, doc, state, v);
+    if (live) live.draw(liveData(doc, state)); else $("lk-pic").innerHTML = mapSvg(lake, doc, state, v);
+    const one = doc.species[state.one];
+    $("lk-main").href = one ? mainMapUrl(lake, one.map || leading, one.n) : mainMapUrl(lake, leading);
     $("lk-says").textContent = mapSays(doc, state);
     $("lk-legend").innerHTML = legendHtml(doc, state);
     $("lk-stretch").innerHTML = "";
     $("lk-one").value = state.one >= 0 ? doc.species[state.one].k : "";
     out.querySelectorAll("[data-mode]").forEach((b: any) => { const on = b.dataset.mode === state.mode; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
-    place();
+    if (!live) place();
   };
   const drawList = () => {
     const pool = evidence ? rows.filter((r) => r.ev === evidence) : rows, by = new Map(pool.map((r) => [r.s.key, r]));
@@ -293,17 +330,30 @@ async function start(): Promise<void> {
     window.history.replaceState(null, "", `/lake?${u}${window.location.hash}`);
     drawMap();
   };
+  const nameList = (list: LakeSpecies[], most: number) => `${list.slice(0, most).map((s) => `<button type="button" class="link-btn" data-show="${esc(s.k)}"><em>${esc(s.n)}</em></button>`).join(", ")}${list.length > most ? ` and ${list.length - most} more` : ""}`;
+  const tellStretch = (i: number) => {
+    const here = doc.shore!.sp[i].map((n) => doc.species[n]).filter((s) => s.only === 2);
+    $("lk-stretch").innerHTML = `<div class="rv-panel"><h3>This stretch: ${many(here.length, "species", "species")} that live only in the lake</h3><p>${nameList(here, 60)}</p></div>`;
+    return here;
+  };
+  const tell = (kind: "stretch" | "shoal" | "place", i: number): string => {
+    if (kind === "shoal") return esc(shoalText(doc.shoals!.list[i]));
+    if (kind === "stretch") { const here = tellStretch(i); return `<strong>This stretch of shore</strong><br>${many(here.length, "species", "species")} that live only in the lake: ${nameList(here, 6)}`; }
+    const here = (at.get(i) || []).map((n) => doc.species[n]);
+    return `<strong>${many(here.length, "species", "species")} recorded at this place</strong><br>${nameList(here, 12)}`;
+  };
   out.addEventListener("click", (e: any) => {
     const b = e.target.closest("button, [data-stretch], [data-shoal]");
     if (!b) return;
     const d = b.dataset;
     if (d.mode) { state.mode = d.mode; if (state.one >= 0) show(""); else drawMap(); }
     else if (d.zoom) { zoom = Math.max(1, Math.min(16, zoom * (d.zoom === "1" ? 2 : 0.5))); place(); }
+    else if (d.land) { live?.land(d.land); out.querySelectorAll("[data-land]").forEach((x: any) => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", String(x === b)); }); }
+    else if (d.whole) live?.whole(d.whole === "1");
     else if (d.stretch) {
-      const here = doc.shore!.sp[Number(d.stretch)].map((i) => doc.species[i]).filter((s) => s.only === 2);
       out.querySelectorAll(".lk-picked").forEach((x: any) => x.classList.remove("lk-picked"));
       b.classList.add("lk-picked");
-      $("lk-stretch").innerHTML = `<div class="rv-panel"><h3>This stretch: ${many(here.length, "species", "species")} that live only in the lake</h3><p>${here.slice(0, 60).map((s) => `<button type="button" class="link-btn" data-show="${esc(s.k)}"><em>${esc(s.n)}</em></button>`).join(", ")}${here.length > 60 ? ` and ${here.length - 60} more` : ""}</p></div>`;
+      tellStretch(Number(d.stretch));
     }
     else if (d.shoal) $("lk-stretch").innerHTML = `<div class="rv-panel"><p>${esc(shoalText(doc.shoals!.list[Number(d.shoal)]))}</p></div>`;
     else if (d.show) { show(d.show); $("map").scrollIntoView({ block: "start" }); }
@@ -323,6 +373,7 @@ async function start(): Promise<void> {
     }
   });
   $("lk-one").addEventListener("change", (e: any) => { if (state.mode === "dots" && doc.shore) state.mode = "shore"; show(e.target.value); });
+  $("lk-tools").addEventListener("change", (e: any) => { if (e.target.dataset.layer) live?.show(e.target.dataset.layer, e.target.checked); });
   $("lk-shoals")?.addEventListener("change", (e: any) => { state.shoals = e.target.checked; drawMap(); });
   $("lk-q").addEventListener("input", (e: any) => { filter.query = e.target.value; drawList(); });
   let from: [number, number] | null = null; // dragging, once zoomed in
@@ -336,6 +387,20 @@ async function start(): Promise<void> {
     place();
   });
   drawMap(); drawList(); drawAround();
+  // the detailed map takes the drawn one's place once it can be seen and has loaded; where it cannot, the drawn one stays
+  const makeLive = async () => {
+    const box = $("lk-live"), frame = box.parentElement;
+    box.hidden = false; box.style.height = `${$("lk-pic").getBoundingClientRect().height}px`; frame.classList.add("is-loading");
+    try {
+      live = await liveMap(box, { lake, pages, outline: doc.outline, flow: doc.flow, basins: doc.catchment.length ? doc.catchment : doc.basins, at: await dataAt(), esc, tell,
+        nameOf: (id, pfaf) => (riverNames ? nameOfBasin(riverNames, { hybas_id: id, pfaf_id: pfaf })?.name || "" : "") });
+      frame.classList.add("is-live"); $("lk-pic").innerHTML = ""; $("lk-tools").hidden = false; $("lk-towns").hidden = true;
+      drawMap();
+    } catch (_err) { live = null; (box as any).map?.remove(); box.hidden = true; box.innerHTML = ""; }
+    frame.classList.remove("is-loading");
+  };
+  const near = new IntersectionObserver((seen) => { if (seen.some((x) => x.isIntersecting)) { near.disconnect(); void makeLive(); } }, { rootMargin: "300px" });
+  near.observe($("map"));
   if (window.location.hash.length > 1) document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
 }
 
