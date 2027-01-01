@@ -8,6 +8,7 @@ import { MONTH_NAMES } from "./climate.ts";
 import { zipStore } from "./dwca.ts";
 import { citesOf, citesText } from "./cites.ts";
 import { facetCounts, gbifSearchPage, searchUrl, taxonParams } from "./gbifrecords.ts";
+import { lakesOf, onShore } from "./lakefish.ts";
 import { basinShapes, drawMini, type Ring } from "./minimap.ts";
 import { maps } from "./pagedata.ts";
 import { gbifImageCacheUrl, heroPhoto, photosFromSearch } from "./photos.ts";
@@ -130,12 +131,18 @@ function drawBody(): void {
       <p class="cp-key">${heads()}</p>
       <div class="hb-two">${monthsSvg(air, names, SIDE_COLORS, "Air temperature, °C", "°C", MONTH_NAMES, esc)}${monthsSvg(rain, names, SIDE_COLORS, "Rain, mm a month", "mm", MONTH_NAMES, esc)}</div>
       <p class="rv-care">The middle one of its basins, month by month.${sides.some(Boolean) ? ` ${esc(names.filter((_, i) => sides[i]).join(" and "))} ${sides.filter(Boolean).length === 1 ? "lives" : "live"} north and south of the equator, where the seasons are opposite, so ${sides.filter(Boolean).length === 1 ? "its" : "their"} line is flatter than any real year.` : ""} Averages of whole basins: air, not water, and not limits of what a fish stands.</p></section>`;
-  const groups = [...homes.map((h, i) => ({ color: SIDE_COLORS[i], ids: h.used.filter((b) => count(b.id) === 1).map((b) => b.id), h })), ...homes.map((h, i) => ({ color: SHARED_COLOR, ids: shared.filter((id) => sets.findIndex((s) => s.has(id)) === i), h }))];
+  void lakesOf(homes.map((h) => h.key)).then((lakes) => { // 2027-01-01: a fish of one lake by its shore, without the land around
+  const on = homes.map((h, i) => onShore(h.key, h.used.map((b) => [b.id, 0, b.records, 0]), lakes.get(h.key), SIDE_COLORS[i])), land = on.map((x) => new Set(x.basins)), by = (id: string) => land.filter((s) => s.has(id)).length;
+  const places = new Map<string, number>();
+  for (const x of on) for (const s of x.shores) { const at = JSON.stringify(s.rings[0]?.[0]) + s.kind; places.set(at, (places.get(at) || 0) + 1); }
+  const shores = on.flatMap((x) => x.shores).map((s) => (places.get(JSON.stringify(s.rings[0]?.[0]) + s.kind)! > 1 ? { ...s, color: SHARED_COLOR } : s));
+  const groups = [...homes.map((h, i) => ({ color: SIDE_COLORS[i], ids: on[i].basins.filter((id) => by(id) === 1), h })), ...homes.map((h, i) => ({ color: SHARED_COLOR, ids: on[i].basins.filter((id) => by(id) > 1 && land.findIndex((s) => s.has(id)) === i), h }))];
   void Promise.all(groups.map((g) => basinShapes(g.ids.map((id) => [String(g.h.env.get(id)?.[0] || ""), id] as [string, string])))).then((all) => {
     if (mine !== turn) return;
     const shapes: Ring[][] = [], colors: string[] = [];
     all.forEach((list, i) => { if (list.length) { shapes.push(list.flat()); colors.push(groups[i].color); } });
-    drawMini($("cp-map"), shapes.length ? { shapes, colors, href: "", size: window.innerWidth < 700 ? [360, 300] : [960, 460], maxZoom: 7, label: `Map of the river basins of ${names.join(", ")}` } : null);
+    drawMini($("cp-map"), shapes.length || shores.length ? { shapes, colors, shores, href: "", size: window.innerWidth < 700 ? [360, 300] : [960, 460], maxZoom: 7, label: `Map of the ${lakes.size ? "lakes and " : ""}river basins of ${names.join(", ")}` } : null);
+  });
   });
 }
 

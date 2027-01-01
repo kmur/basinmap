@@ -5,6 +5,12 @@ Run after lake_life.py build (any new lake, any new list) from the repository's 
 
     python3 data-pipeline/lake_shores.py [WORK [bl-0033 bl-0034 ...]]   (with numbers: only those lakes)
 
+    python3 data-pipeline/lake_shores.py basins   (only the basins at each lake, without GBIF)
+
+Which fishes (LAKE_ONLY below): those that a published list or the lake's page binds to the lake, and those of no list with at least half of
+their records at it, unless their places show that they live in rivers or other waters nearby too. Places are counted, not records, since a
+museum's rounded or central coordinate can hold many; farther than NEARBY_KM are released fishes and mistakes, which say nothing of it.
+
 Needs no package. Reads src/frontend/data/lake-bl-*.json: a species counts as bound to the lake when a published list calls it endemic, or
 when the lake's own page judges so from the records (`only`: 1). Which of its places lie in the lake or at its shore is taken from there too;
 GBIF is asked only how many records each place has. Writes lake-fishes.json (species -> lake) and lake-shore-bl-NNNN.json.
@@ -25,6 +31,14 @@ from pathlib import Path
 DATA = Path(__file__).resolve().parent.parent / "src" / "frontend" / "data"
 COL = "7ddf754f-d193-4cc9-b351-99906754a03b"
 STRETCH_KM, BESIDE_KM, TOO_VAGUE_KM = 10, 2.0, 5.0  # as in lake_life.py RULES
+
+# Places (cells of about 5 km) more than 15 km from the shore and within 300 km: [least number, least share of the places at the lake]
+# from which a fish counts as one that lives elsewhere too. Listed fishes need more, since a list stands against them.
+NEARBY_KM = (15, 300)
+LAKE_ONLY = {"listed": (6, 0.8), "unlisted": (3, 0.2)}
+MOST_ASKED = 10000  # records: GBIF takes very long for more (the bloater of the Great Lakes, which lives in several of them anyway)
+WIDESPREAD = 8  # squares of half a degree anywhere else: a fish of no list that is in so many is no lake fish (the spoonhead sculpin, Superior and Canada's rivers)
+RIVER_FISH = {"Chiloglanis kalambo"}  # listed for Lake Tanganyika by FishBase; 8 of its 9 records are from the Kalambo River above the falls
 
 # Fishes of the open or the deep water: a shore would mislead, so the whole lake is shaded. By hand, each with a source that says so.
 OPEN = {
@@ -165,6 +179,62 @@ def count(lines: list, spots: set, rows: list) -> tuple:
     return shore, out, vague
 
 
+def out_there(shore: dict, off: int) -> bool:
+    return off > sum(shore.values())
+
+
+def elsewhere(lines: list, spots: set, others: set, rows: list) -> tuple:
+    """Places at the lake, and places nearby that are in none of our lakes."""
+    here, far = set(), set()
+    for lon, lat, error, _ in rows:
+        cell = (round(lon * 20), round(lat * 20))
+        if (lon, lat) in spots:
+            here.add(cell)
+        elif error <= TOO_VAGUE_KM and (lon, lat) not in others and abs(lon - lines[0][0][0]) < 15 and abs(lat - lines[0][0][1]) < 15:
+            if NEARBY_KM[0] < min(away((lon, lat), l) for l in lines) < NEARBY_KM[1]:
+                far.add(cell)
+    return len(here), len(far)
+
+
+def too_far(here: int, far: int, kind: str) -> bool:
+    least, share = LAKE_ONLY[kind]
+    return far >= least and far >= share * here
+
+
+def write_basins() -> None:
+    """`basins` in each lake's file: the level 6 basins that hold some of its water or of the land within BESIDE_KM of it. The genus maps
+    (treemap.ts) draw a lake fish at the shore in place of these, and in any other basin where it has records."""
+    shapes = []
+    for line in (DATA / "basin-shapes.txt").read_text(encoding="utf-8").splitlines():
+        key, text = line.split("\t")
+        pfaf, id_ = key.split(" ")
+        if len(pfaf) == 6:
+            rings = [r for r in decode(text) if len(r) > 2]
+            xs, ys = [p[0] for r in rings for p in r], [p[1] for r in rings for p in r]
+            if xs:
+                shapes.append((id_, rings, min(xs), min(ys), max(xs), max(ys)))
+
+    def inside(p, rings) -> bool:
+        odd = False
+        for r in rings:
+            for (x1, y1), (x2, y2) in zip(r, r[1:] + r[:1]):
+                if (y1 > p[1]) != (y2 > p[1]) and p[0] < (x2 - x1) * (p[1] - y1) / (y2 - y1) + x1:
+                    odd = not odd
+        return odd
+
+    for f in sorted(DATA.glob("lake-shore-bl-*.json")):
+        doc, spots = json.loads(f.read_text(encoding="utf-8")), []
+        for lon, lat in [p for r in decode(doc["outline"]) for p in r]:
+            dy = BESIDE_KM / 110.57
+            dx = dy / math.cos(math.radians(lat))
+            spots += [(lon + a * dx, lat + b * dy) for a, b in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1))]
+        x1, y1, x2, y2 = min(p[0] for p in spots), min(p[1] for p in spots), max(p[0] for p in spots), max(p[1] for p in spots)
+        near = [s for s in shapes if s[2] <= x2 and s[4] >= x1 and s[3] <= y2 and s[5] >= y1]
+        doc["basins"] = [int(id_) for id_, rings, a, b, c, d in near if any(a <= p[0] <= c and b <= p[1] <= d and inside(p, rings) for p in spots)]
+        f.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+        print(doc["id"], doc["name"], len(doc["basins"]), "basins")
+
+
 def main(work: Path | None, only: list = ()) -> None:
     """`only`: lakes built anew. The files of the others stay, without the fishes that turn out to live in a new lake too."""
     cache = work / "lake-shore-places.json" if work else None
@@ -175,6 +245,14 @@ def main(work: Path | None, only: list = ()) -> None:
     for id_, rows in bound.items():
         for s in rows:
             home.setdefault(s["k"], []).append(id_)
+    listed = set(home)
+    total = {s[0]: s[3] for g in json.loads((DATA / "genera.json").read_text(encoding="utf-8"))["genera"].values() for s in g.get("s", [])}
+    for id_, d in docs.items():  # no list, but at least half of its records are here
+        more = [s for s in d["species"] if s["k"] not in listed and s.get("st") != "introduced" and 0 < total.get(s["k"], 0) <= MOST_ASKED and sum(s["z"]) >= 0.5 * total[s["k"]]]
+        bound[id_] += more
+        for s in more:
+            home.setdefault(s["k"], []).append(id_)
+    everywhere = {p for d in docs.values() for p in zip(d["points"][::2], d["points"][1::2])}
     todo = [k for k, ids in home.items() if len(ids) == 1 and k not in known and (not only or ids[0] in only)]
     with ThreadPoolExecutor(2) as ex:
         for n, (k, got) in enumerate(zip(todo, ex.map(places, todo))):
@@ -188,7 +266,7 @@ def main(work: Path | None, only: list = ()) -> None:
     words = {l["id"]: l["label"] for l in json.loads((Path(__file__).resolve().parent / "lake_registry.json").read_text(encoding="utf-8"))["lakes"]}
     pages = {l["id"]: l for l in json.loads((DATA / "lake-pages.json").read_text(encoding="utf-8"))["lakes"]}
     for id_, d in docs.items():
-        rows = [s for s in bound[id_] if len(home[s["k"]]) == 1]
+        rows = [s for s in bound[id_] if len(home[s["k"]]) == 1 and s["n"] not in RIVER_FISH]
         old = DATA / f"lake-shore-{id_}.json"
         if only and id_ not in only and rows and old.exists():
             doc, mine = json.loads(old.read_text(encoding="utf-8")), {s["k"] for s in rows}
@@ -203,17 +281,26 @@ def main(work: Path | None, only: list = ()) -> None:
         small = max(d["box"][2] - d["box"][0], d["box"][3] - d["box"][1]) <= 0.5
         lines = [l for t in d["shore"]["lines"] for l in decode(t)] if d.get("shore") else [l for r in decode(d["outline"]) for l in cut(r)]
         spots = list(zip(d["points"][::2], d["points"][1::2]))
-        out = {}
+        out, rivers = {}, []
         for s in rows:
-            shore, off, vague = count(lines, {tuple(spots[i]) for i in s.get("p", [])}, known[s["k"]])
+            at = {tuple(spots[i]) for i in s.get("p", [])}
+            here, far = elsewhere(lines, at, everywhere, known[s["k"]])
+            wide = len({(round(lon * 2), round(lat * 2)) for lon, lat, error, _ in known[s["k"]] if (lon, lat) not in everywhere and error <= TOO_VAGUE_KM and (lon or lat) and min(away((lon, lat), l) for l in lines) > NEARBY_KM[0]}) >= WIDESPREAD
+            if too_far(here, far, "listed") if s["k"] in listed else wide or too_far(here, far, "unlisted"):
+                rivers.append(s["n"])
+                continue
+            shore, off, vague = count(lines, at, known[s["k"]])
             deep = next((why for names, why in OPEN.get(id_, []) for n in names if s["n"] == n or s["n"].split(" ")[0] == n), "")
-            out[s["k"]] = {k: v for k, v in {"shore": [[i, shore[i]] for i in sorted(shore)], "off": off, "vague": vague, "open": deep, "mostly": 0 if s.get("st") == "endemic" else 1}.items() if v or k == "shore"}
+            if not deep and s["k"] not in listed and out_there(shore, off):
+                deep = "most of its records lie out on the water"
+            out[s["k"]] = {k: v for k, v in {"shore": [[i, shore[i]] for i in sorted(shore)], "off": off, "vague": vague, "open": deep, "mostly": 0 if s.get("st") == "endemic" else 1, "seen": 1 if sum(s["z"]) >= 5 and not wide and not too_far(here, far, "unlisted") else 0}.items() if v or k == "shore"}
             fishes[s["k"]] = id_
         doc = {"schema": "basinmap-lake-shore/1", "id": id_, "name": pages[id_]["name"], "countries": pages[id_]["countries"], "label": words[id_], "made": date.today().isoformat(), "outline": d["outline"], "lines": [encode(l, 10000 if small else 1000) for l in lines], "species": out}
         (DATA / f"lake-shore-{id_}.json").write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
-        print(id_, len(lines), "stretches,", len(rows), "species,", sum(n for s in out.values() for _, n in s["shore"]), "records on shore,", sum(s.get("off", 0) for s in out.values()), "off it,", sum(s.get("vague", 0) for s in out.values()), "vague")
+        print(id_, len(lines), "stretches,", len(out), "species,", sum(n for s in out.values() for _, n in s["shore"]), "records on shore,", sum(s.get("off", 0) for s in out.values()), "off it,", sum(s.get("vague", 0) for s in out.values()), "vague;", "in rivers too:", ", ".join(rivers) or "none")
     (DATA / "lake-fishes.json").write_text(json.dumps({"schema": "basinmap-lake-fishes/1", "species": dict(sorted(fishes.items()))}, separators=(",", ":")) + "\n", encoding="utf-8")
+    write_basins()
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]) if len(sys.argv) > 1 else None, sys.argv[2:])
+    write_basins() if sys.argv[1:] == ["basins"] else main(Path(sys.argv[1]) if len(sys.argv) > 1 else None, sys.argv[2:])

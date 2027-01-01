@@ -2593,6 +2593,10 @@ p.tx-family { padding: 0.15rem 0.3rem 0.3rem; }
 .tx-sp.is-off { color: var(--text-muted, #4b6173); }
 .tx-wait { margin: 0.3rem 1.4rem; }
 .tx-rest { margin: 0.4rem 0.9rem; }
+.mini-shore, .mini-open, .mini-edge { stroke: var(--c, #0f766e); stroke-linejoin: round; stroke-linecap: round; }
+.mini-shore { fill: none; stroke-width: 4.5; }
+.mini-open { fill: var(--c, #0f766e); fill-opacity: 0.45; stroke-width: 1; }
+.mini-edge { fill: none; stroke-width: 1.5; }
 .tx-dot { flex: none; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; width: 1.15rem; height: 1.15rem; border-radius: 50%; border: 1.5px solid #94a3b8; font: 700 0.68rem/1 system-ui, sans-serif; color: #fff; }
 .tx-dot.is-on { background: var(--c); border-color: var(--c); }
 .is-off .tx-dot { border-style: dashed; opacity: 0.6; }
