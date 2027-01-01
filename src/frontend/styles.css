@@ -1030,7 +1030,7 @@ body.embed .drawer { top: 0; }
 .tour-pop .btn-row { display: flex; gap: 0.4rem; align-items: center; }
 .tour-pop .tour-close { margin-left: auto; }
 .tour-count { font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
-/* 2026-12-22: the first-visit welcome: a line about the map, three ways to start, and ✕ */
+/* 2026-12-22: the first-visit welcome: a line about the map, three ways to start, and × */
 .tour-offer .welcome-text { margin: 0; padding-right: 1.4rem; line-height: 1.4; }
 .tour-offer .welcome-btns { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .tour-offer .welcome-close { position: absolute; top: 0.2rem; right: 0.2rem; width: 1.8rem; height: 1.8rem; border: 0; background: none; font-size: 0.85rem; color: var(--text-muted); cursor: pointer; }
@@ -1773,7 +1773,7 @@ body:not(.embed) #hud-legend { max-height: 45vh; overflow-y: auto; }
 }
 
 /* 2026-12-15: phones: the search, map layers and filters are a panel that slides over the map from the left (🔍 Search
-   and Layers open it at those sections; ✕ Map, Esc or choosing something to see closes it), so the page itself does
+   and Layers open it at those sections; × Map, Esc or choosing something to see closes it), so the page itself does
    not scroll below the map */
 @media (max-width: 700px) {
   body.sheet:not(.embed) .workspace > .sidebar { position: fixed; inset: 0; z-index: 58; width: auto; max-width: none;
@@ -2230,6 +2230,11 @@ html.asking .workspace { visibility: hidden; }
 .report-jump { flex-wrap: wrap; overflow-x: visible; }
 
 .ask-close { position: absolute; top: 0.9rem; right: 0.9rem; width: 2.75rem; height: 2.75rem; border-radius: 50%; border: 1px solid var(--border-color); background: #fff; color: var(--text-main); font-size: 1.05rem; cursor: pointer; }
+.ask-close { font-size: 1.5rem; line-height: 1; }
+.demo-check:empty { display: none; }
+.demo-check { flex: 1 0 100%; order: 2; font-weight: 600; }
+.demo-caption.demo-done:has(.demo-check:not(:empty)) { flex-wrap: wrap; }
+.demo-caption.demo-done:has(.demo-check:not(:empty)) .demo-text { flex: 1 1 60%; }
 .ask-close:hover, .ask-close:focus-visible { border-color: var(--accent); }
 @media (min-width: 1200px) { body:not(.embed) .status-pills { flex-wrap: nowrap; } .status-pills .pill { white-space: nowrap; } }
 

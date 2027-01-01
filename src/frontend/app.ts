@@ -1583,7 +1583,7 @@ function setDemoBar(el: HTMLElement | null): void {
   set();
 }
 
-function demoCaption(text: string, n: number, total: number, done: boolean): void {
+function demoCaption(text: string, n: number, total: number, done: boolean, check = ""): void {
   const el = demoBox();
   if (!el) return;
   el.classList.toggle("demo-done", done);
@@ -1594,8 +1594,10 @@ function demoCaption(text: string, n: number, total: number, done: boolean): voi
       + `<button type="button" class="btn btn-small btn-ghost" data-demo="next">Next ›</button>`
       + `<button type="button" class="btn btn-small btn-ghost" data-demo="stop">Stop</button></span>`)
     + `<span class="demo-text">${escapeHtml(text)}</span>`
-    + (done ? `<button type="button" class="btn btn-small" data-demo="replay">Replay</button><button type="button" class="btn btn-small btn-ghost" data-demo="close" aria-label="Hide the demo caption">✕</button>` : "");
+    + (check ? `<button type="button" class="btn btn-small btn-primary" data-demo="check" aria-expanded="false" aria-controls="demo-check">Check your answer</button><span class="demo-check" id="demo-check" role="status"></span>` : "") // 2027-01-01: a question with no way to know whether one was right
+    + (done ? `<button type="button" class="btn btn-small" data-demo="replay">Replay</button><button type="button" class="btn btn-small btn-ghost" data-demo="close" aria-label="Hide the demo caption">×</button>` : "");
   el.querySelector('[data-demo="replay"]')?.addEventListener("click", () => { window.location.href = demoReplayHref(); });
+  el.querySelector('[data-demo="check"]')?.addEventListener("click", (e: any) => { const said = getEl("demo-check"); if (said) said.textContent = check; e.currentTarget.setAttribute("aria-expanded", "true"); e.currentTarget.classList.add("hidden"); });
   // 2026-12-15: How do I…? tours, and stories on a phone, dock the caption as a bar the page ends above
   const dock = document.body.classList.contains("demo-how") || (embedMode && window.innerWidth <= 480);
   document.body.classList.toggle("demo-dock", dock);
@@ -1767,7 +1769,7 @@ function addCiteButton(bar: Element): void {
     if (!on) return;
     const all = onOpeningView();
     const text = all ? citationOfAll(state.manifest, state.datasets.length, fullMapUrl(viewLink(false)), isoDate(new Date())) : citationText(state.manifest, state.dataset ? state.dataset.title : "", fullMapUrl(viewLink(false)), isoDate(new Date()));
-    panel.innerHTML = `<div class="embed-layers-head"><strong>Cite this map</strong><button type="button" class="btn btn-small btn-ghost" data-cite="close" aria-label="Close">✕</button></div>
+    panel.innerHTML = `<div class="embed-layers-head"><strong>Cite this map</strong><button type="button" class="btn btn-small btn-ghost" data-cite="close" aria-label="Close">×</button></div>
       <pre class="embed-cite-text">${escapeHtml(text)}</pre>
       ${all ? "" : `<p class="muted-note">The GBIF download DOI identifies the exact records behind this release.</p>`}${overlayCiteHtml()}
       <button type="button" class="btn btn-small" data-cite="copy">Copy</button> <span class="muted-note" data-cite="status" aria-live="polite"></span>
@@ -2667,7 +2669,7 @@ async function startDemo(spec: { taxon: { kind: string; label: string } | null }
         }
       }
       const step = steps[i];
-      demoCaption(step.caption, i + 1, steps.length, step.id === "end");
+      demoCaption(step.caption, i + 1, steps.length, step.id === "end", step.id === "end" ? storyItem(storyId)?.check || "" : "");
       let waited = false;
       if (step.id === "script") {
         await runScriptStep(i, i + 1, steps.length);
@@ -2859,7 +2861,7 @@ function linkNote(html: string): void {
     el.id = "link-note"; el.className = "link-note"; el.setAttribute("role", "status");
     getEl("map-note")?.before(el);
   }
-  el.innerHTML = `<div>${html}</div><button type="button" class="btn btn-small" aria-label="Close this note">✕</button>`;
+  el.innerHTML = `<div>${html}</div><button type="button" class="btn btn-small" aria-label="Close this note">×</button>`;
   el.querySelector("button")?.addEventListener("click", () => linkNote(""));
 }
 
@@ -7631,7 +7633,7 @@ function setupLayerPicker(sel: HTMLSelectElement): void {
     if (focusBtn) btn.focus();
   };
   const open = () => {
-    pop.innerHTML = `<div class="lp-head"><strong>Color basins by</strong><button type="button" class="link-btn" data-lp-close aria-label="Close">✕</button></div>`
+    pop.innerHTML = `<div class="lp-head"><strong>Color basins by</strong><button type="button" class="link-btn" data-lp-close aria-label="Close">×</button></div>`
       + pickerHtml(layerPickerGroups(sel), sel.value)
       + (onOpeningView() ? `<p class="muted-note lp-note">Colors that count the records of one group appear once its map is chosen.</p>` : "");
     pop.classList.remove("hidden");
@@ -9007,7 +9009,7 @@ function setupEmbedLayers(bar: Element): void {
   panel.setAttribute("aria-label", "Map layers");
   const head = document.createElement("div");
   head.className = "embed-layers-head";
-  head.innerHTML = `<strong>Map layers</strong><button type="button" class="btn btn-small btn-ghost" id="embed-layers-close" aria-label="Close map layers">✕</button>`;
+  head.innerHTML = `<strong>Map layers</strong><button type="button" class="btn btn-small btn-ghost" id="embed-layers-close" aria-label="Close map layers">×</button>`;
   panel.appendChild(head);
   const colour = document.querySelector(".form-row.layer-colour");
   const basemapRow = getEl("select-basemap")?.closest(".form-row");
@@ -9892,7 +9894,7 @@ function setupEmbed(): void {
     head.className = "embed-close embed-details-head";
     head.innerHTML = `<strong>${detailsHeading("")}</strong><span class="embed-details-btns">`
       + `<button type="button" class="btn btn-small btn-ghost" data-ed="fold" aria-expanded="true">Hide ▾</button>`
-      + `<button type="button" class="btn btn-small btn-ghost" data-ed="close" aria-label="Close the details panel">Close ✕</button></span>`;
+      + `<button type="button" class="btn btn-small btn-ghost" data-ed="close" aria-label="Close the details panel">Close ×</button></span>`;
     head.querySelector('[data-ed="close"]')?.addEventListener("click", () => document.body.classList.remove("embed-details", "embed-details-min"));
     const fold = head.querySelector('[data-ed="fold"]') as HTMLElement | null;
     fold?.addEventListener("click", () => {
@@ -9991,7 +9993,7 @@ function setupDetailsSheet(): void {
   if (!head) {
     head = document.createElement("div");
     head.className = "sheet-head";
-    head.innerHTML = `<strong>${detailsHeading("")}</strong><button type="button" class="btn btn-small btn-ghost" data-sheet-close aria-label="Close the details">Close ✕</button>`;
+    head.innerHTML = `<strong>${detailsHeading("")}</strong><button type="button" class="btn btn-small btn-ghost" data-sheet-close aria-label="Close the details">Close ×</button>`;
     head.querySelector("[data-sheet-close]")?.addEventListener("click", () => set("closed"));
     inspector.insertBefore(head, inspector.firstChild);
   } else {
@@ -13343,7 +13345,7 @@ function clearOfKeys(map: any, el: HTMLElement): void {
     const k = over?.getBoundingClientRect();
     if (k && k.width && k.height && p.right > k.left && p.left < k.right && p.bottom > k.top && p.top < k.bottom) up = Math.max(up, p.bottom - k.top + 8);
   }
-  // phones: the map's buttons lie over a box at the top or the right, and hid its heading and its ✕
+  // phones: the map's buttons lie over a box at the top or the right, and hid its heading and its ×
   const tools = window.innerWidth <= 700 && !embedMode ? [...document.querySelectorAll(".map-tools, .place-bar.filter-chips > *")].map((x) => x.getBoundingClientRect()).filter((r) => r.width && r.height) : [];
   const down = tools.length ? Math.max(...tools.map((r) => r.bottom)) + 6 - p.top : 0;
   const zoom = tools.length ? map.getContainer().querySelector(".maplibregl-ctrl-top-right")?.getBoundingClientRect() : null;
@@ -15401,7 +15403,7 @@ function setSpread(on: boolean): void {
   stopSpreadPlay();
   const was = state.spread.on;
   state.spread.on = on;
-  if (was !== on) scheduleUrlSync(); // 2026-12-21: ✕ on the strip left sp= in the address (staging test)
+  if (was !== on) scheduleUrlSync(); // 2026-12-21: × on the strip left sp= in the address (staging test)
   if (on) state.spread.basins = spreadBasins(state.spread.doc, spreadKeys());
   syncMapFiltersAndLayers();
   applyBasinPaint();
@@ -15510,7 +15512,7 @@ function renderTimeStrip(): void {
     <strong id="ts-year" class="ts-year">${escapeHtml(y || "All years")}</strong>
     <span id="ts-count" class="ts-count">${escapeHtml(st.shown)} of ${escapeHtml(st.total)} basins</span>
     <button type="button" class="ts-btn ts-text" id="ts-all">All</button>
-    <button type="button" class="ts-btn" id="ts-close" aria-label="Back to the basin colors" title="Back to the basin colors">✕</button>`;
+    <button type="button" class="ts-btn" id="ts-close" aria-label="Back to the basin colors" title="Back to the basin colors">×</button>`;
   strip.classList.remove("hidden");
   const slider: any = getEl("ts-slider");
   slider?.addEventListener("input", () => { stopSpreadPlay(); setSpreadYear(Number(slider.value)); });
@@ -16307,7 +16309,7 @@ function toolGuide(html: string, ms = 0): void {
   if (!el) return;
   clearTimeout(toolGuideTimer);
   el.classList.toggle("hidden", !html);
-  el.innerHTML = html ? `<span>${html}</span><button type="button" class="tool-guide-close" aria-label="Close this tip">✕</button>` : "";
+  el.innerHTML = html ? `<span>${html}</span><button type="button" class="tool-guide-close" aria-label="Close this tip">×</button>` : "";
   el.querySelector(".tool-guide-close")?.addEventListener("click", () => { toolStore(null); toolGuide(""); });
   if (html && ms) toolGuideTimer = setTimeout(() => toolGuide(""), ms);
 }
@@ -16498,7 +16500,7 @@ function offerTour(openedSearch: string): void {
       ${state.datasets.length > 1 ? `<button id="welcome-maps" class="btn btn-small" type="button">${escapeHtml(mapsButtonText(state.datasets.length))}</button>` : ""}
       <button id="tour-offer-start" class="btn btn-small" type="button">Take the tour</button>
     </div>
-    <button id="tour-offer-no" class="welcome-close" type="button" aria-label="Close this note">✕</button>`;
+    <button id="tour-offer-no" class="welcome-close" type="button" aria-label="Close this note">×</button>`;
   viewport.appendChild(box);
   keepWelcomeAddress();
   getEl("tour-offer-start")?.addEventListener("click", () => {

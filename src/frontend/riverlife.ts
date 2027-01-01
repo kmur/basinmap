@@ -607,7 +607,7 @@ function ruleOf(sp: RawSpecies, hybasId: unknown, countries: string[], griis: st
   // 2027-01-01: a handful of crocodilians far from home are pets let go, whatever the record says: the Rhine's "introduced" American alligator
   const croc = otherAnimal(sp.map, sp.family)?.id === "croc" && count < 5, astray = !intro || croc;
   const strayHere = away.split(" ").some((a) => a[0] && a[0] === String(hybasId ?? "")[0]);
-  if (fromElsewhere(sp.scientificName, hybasId) && (strayHere || croc) && count < 5 && astray && !countries.some((c) => griis.includes(c) || griis.includes(`${c}!`)))
+  if (fromElsewhere(sp.scientificName, hybasId) && (strayHere || croc) && count < 5 && astray && (croc || !countries.some((c) => griis.includes(c) || griis.includes(`${c}!`))))
     return { standing: "doubtful", why: `Native to another part of the world. ${count === 1 ? "Its single record" : `Its ${count} records`} here may be a released animal, a museum specimen or a mistaken name.`, by: "stray", checked: "" };
   if (fromElsewhere(sp.scientificName, hybasId)) return { standing: "introduced", why: "Native to another part of the world.", by: "rule", checked: "" };
   const local = LOCAL.find((l) => (l.at[0] === "=" ? pfaf === l.at.slice(1) : pfaf.startsWith(l.at)) && l.names.includes(sp.scientificName));

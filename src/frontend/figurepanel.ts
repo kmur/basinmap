@@ -127,7 +127,7 @@ function build(): HTMLElement {
   el.innerHTML = `
     <div class="fig-head"><h2 id="fig-title">Digitize a published map</h2>
       <span class="muted-note">The figure stays in this browser: it is not uploaded, saved or exported. Only the points you place are kept.</span>
-      <button type="button" class="btn btn-small fig-close" id="fig-close" aria-label="Close the workspace">✕ Close</button></div>
+      <button type="button" class="btn btn-small fig-close" id="fig-close" aria-label="Close the workspace">× Close</button></div>
     <div class="fig-body">
       <div class="fig-canvas-wrap" id="fig-canvas-wrap"><canvas id="fig-canvas" tabindex="0" aria-label="The figure"></canvas>
         <div class="fig-empty" id="fig-empty">Add a figure (step 1) to begin.</div>

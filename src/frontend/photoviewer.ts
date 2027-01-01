@@ -3,7 +3,7 @@
 // copied. Differences on purpose: no watermark (these photos are their creators', shown under their own
 // licences, and the credit line is always visible instead), and only photos photos.ts allows to show.
 //
-// Closing always works: a pinned ✕ Close button, Esc, the browser's Back button, or a click on the dark area.
+// Closing always works: a pinned × Close button, Esc, the browser's Back button, or a click on the dark area.
 // A tap on the photo itself does nothing (it never steals a tap meant for Close). Prev/Next buttons, arrow
 // keys, swipes and a strip of thumbnails move between photos; −/100%/+ buttons, the wheel, pinch and
 // double-click zoom; dragging pans a zoomed photo. A dialog for assistive technology: focus starts on Close,
@@ -89,7 +89,7 @@ function build(): HTMLElement {
   el.setAttribute("aria-label", "Photo viewer");
   el.innerHTML = `
     <div class="pv-stage"><img class="pv-img" alt="" referrerpolicy="no-referrer" draggable="false" /></div>
-    <button type="button" class="pv-close" aria-label="Close the photo viewer">✕ Close</button>
+    <button type="button" class="pv-close" aria-label="Close the photo viewer">× Close</button>
     <button type="button" class="pv-nav pv-prev" aria-label="Previous photo">‹</button>
     <button type="button" class="pv-nav pv-next" aria-label="Next photo">›</button>
     <div class="pv-panel">
@@ -103,7 +103,7 @@ function build(): HTMLElement {
       </div>
       <div class="pv-caption"></div>
       <div class="pv-thumbs" role="group" aria-label="All photos"></div>
-      <p class="pv-hint">Esc or ✕ to close · ← → next picture · scroll, pinch or double-click to zoom, drag to look around</p>
+      <p class="pv-hint">Esc or × to close · ← → next picture · scroll, pinch or double-click to zoom, drag to look around</p>
     </div>`;
   document.body.appendChild(el);
   wire(el);

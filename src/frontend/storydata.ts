@@ -367,8 +367,9 @@ export interface StoryGroup { id: string; question: string; blurb: string;
     full?: boolean; photo?: StoryPhoto; image?: string; ask?: string;
     // 2026-12-25: answer: the card's question answered in a sentence or two, under the map; turn: what to try when the tour
     // ends; bar: the name in the map's title bar (else the view's caption or the map's name)
+    // check (2027-01-01): what the visitor should have found, behind a button, where the question at the end has one answer
     // go: a button after the answer, to the place on the site where the visitor does the same
-    answer?: string; turn?: string; bar?: string; go?: { href: string; label: string };
+    answer?: string; turn?: string; check?: string; bar?: string; go?: { href: string; label: string };
     // 2026-12-26: scan: a page or picture from an old book, a file of the site, with its source
     scan?: { src: string; width: number; height: number; alt: string; caption: string; href: string; credit: string; from: string;
       facing?: { src: string; width: number; height: number; alt: string } } }[] } // facing (2026-12-26): the next page, beside the first like an open book, below it on a phone; 2026-12-14: full: plays on the whole site (its tools), not the embed
@@ -512,6 +513,7 @@ export const STORY_GROUPS: StoryGroup[] = [
       bar: "The cichlids of the United States",
       answer: "Only one: the Rio Grande cichlid, from the far south of Texas. All the others, and there are many in Florida, were brought by people.",
       turn: "Your turn: click a dot in Florida. Which fish is it, and on which continent is it at home?",
+      check: "No cichlid there is at home in Florida. The box beside the dot names the fish: most come from Central or South America, the tilapias and the African jewelfish from Africa.",
       photo: { occurrence: "6131364242", caption: "Rio Grande cichlids, Herichthys cyanoguttatus, in Texas, 2026 (iNaturalist observation)." },
       lede: "Thousands of cichlid dots across the southern states, and one question to ask of each: did it come by itself?",
       headline: "One native, and all the rest",
@@ -566,6 +568,7 @@ export const STORY_GROUPS: StoryGroup[] = [
       bar: "The Aral Sea and its sturgeons",
       answer: "The rivers that fed the sea were turned onto cotton fields, and the sea and its fishes went. But not all: shovelnose sturgeons still live in the Amu Darya, and a dam has brought fish back to the northern part.",
       turn: "Your turn: press Layers, choose the satellite background and follow the Amu Darya to its end. Where does the water go?",
+      check: "Into canals. You should see green fields on both sides, and a river that thins out before it reaches the old shore. The water that once filled the sea grows cotton.",
       photo: { occurrence: "6919457474", caption: "An Amu Darya shovelnose sturgeon, Pseudoscaphirhynchus kaufmanni, in Turkmenistan, 2026 (iNaturalist observation)." },
       lede: "One of the largest lakes on Earth dried out within a lifetime. Two of its sturgeons are still in the river.",
       headline: "The sea that went away, and the sturgeons that stayed",
@@ -1096,6 +1099,7 @@ export const STORY_GROUPS: StoryGroup[] = [
       bar: "Above and below the Iguaçu Falls",
       answer: "It makes two rivers of one. The Iguaçu Falls have shut off the river above for millions of years. Most fishes up there live nowhere else, and many common fishes of the river below never got up.",
       turn: "Your turn: click a dot above the falls and one below. Does either species have dots on both sides?",
+      check: "Only the dorado. It has about 1,650 records below the falls and six above them, probably of fishes that people brought. The three small tetras hardly have a record below.",
       photo: { occurrence: "6130965849", caption: "A pike cichlid of the upper river, Crenicichla iguassuensis, photographed at the Iguaçu Falls, Argentina, 2025 (iNaturalist observation)." },
       lede: "Tourists see 80 meters of falling water. A fish at the bottom sees the end of the world.",
       headline: "The wall in the river",
@@ -1273,6 +1277,7 @@ export const STORY_GROUPS: StoryGroup[] = [
       bar: "The bichir of 1799",
       answer: "The bichir, a fish in armor with a row of little fins, and a kind of lungs. Étienne Geoffroy Saint-Hilaire bought it on the market in Cairo, a few each year. Two of his fishes from 1799 are still in the museum in Paris.",
       turn: "Your turn: click a dot in West Africa. Which river is it in, and does that river reach the Nile?",
+      check: "No. The Niger, the Volta, the Gambia and the Senegal all run to the Atlantic, and the rivers of Lake Chad end in that lake.",
       photo: { occurrence: "583618518", whole: true, caption: "The bichir from which the species was described, brought from Egypt by Geoffroy Saint-Hilaire, 1799. Muséum national d'Histoire naturelle, Paris, MNHN 0000-5761." },
       lede: "An army went to Egypt to conquer it, and took scholars along. The army lost. One of the scholars came home with a fish.",
       headline: "The fish at the bottom of the Nile",
@@ -1545,6 +1550,7 @@ export const STORY_GROUPS: StoryGroup[] = [
       bar: "The trout and the Continental Divide",
       answer: "Through a wet meadow. At Two Ocean Pass in Wyoming one creek splits in two: half runs to the Pacific, half to the Atlantic. When the meadow floods in spring, a fish can cross from one side of the continent to the other.",
       turn: "Your turn: press Layers, choose the satellite background, and follow each half of the creek. Which rivers do they reach?",
+      check: "Pacific Creek reaches the Snake, then the Columbia and the Pacific. Atlantic Creek reaches the Yellowstone, then the Missouri, the Mississippi and the Gulf of Mexico.",
       photo: { occurrence: "6333896685", caption: "A Yellowstone cutthroat trout, Oncorhynchus virginalis, held by an angler in Wyoming, 2026 (iNaturalist observation)." },
       lede: "The line that parts a continent has a hole in it. It is wide enough for a fish.",
       headline: "The creek that runs to two oceans",
@@ -1562,6 +1568,7 @@ export const STORY_GROUPS: StoryGroup[] = [
       bar: "The barbel and the drowned rivers",
       answer: "That the two were once joined by land. The barbel cannot cross the sea, yet it is native to a few English rivers, all of them running east. They are what is left of a country that is now under the North Sea.",
       turn: "Your turn: look at Ireland and the west of Scotland. Any barbel there? What would it have taken?",
+      check: "No native ones. It would have taken a river that joined the Rhine before the North Sea rose, as the rivers of eastern England did, or people: in 1956 barbel were moved from the Kennet to the Severn.",
       photo: { occurrence: "6906754636", caption: "A barbel, Barbus barbus, in a landing net in England, November 2026 (iNaturalist observation)." },
       lede: "Some maps are drawn on paper. This one is drawn in fish, and it shows a land that is no longer there.",
       headline: "A fish that remembers dry land",

@@ -80,7 +80,7 @@ function articleHtml(s: Story): string {
   // 2026-12-14: a How do I…? tour plays the whole site (its tools), in a taller frame; it is not an embed
   const full = Boolean(s.full);
   return `<li class="story-slot" hidden><article class="story${full ? " story-how" : ""}" id="${esc(s.id)}" tabindex="-1">
-        <button type="button" class="card-close" aria-label="Close this ${full ? "guide" : "story"}">✕</button>
+        <button type="button" class="card-close" aria-label="Close this ${full ? "guide" : "story"}">×</button>
         <h3>${esc(storyHeadline(s.id))}</h3>
         <p class="lede">${esc(s.lede)}</p>
         ${s.id === "cons-dorado" ? damsHtml() : ""}
@@ -220,7 +220,7 @@ export function setExpanded(frame: HTMLElement, on: boolean): void {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "story-close";
-    b.textContent = "✕";
+    b.textContent = "×";
     b.setAttribute("aria-label", "Close full screen");
     b.title = "Close full screen";
     b.addEventListener("click", () => setExpanded(frame, false));
@@ -430,7 +430,7 @@ if (typeof document !== "undefined") {
     root.addEventListener("click", (e: any) => {
       const b = e.target && e.target.closest ? e.target.closest(".play") : null;
       if (b) play(b.closest(".story-frame"));
-      // pressing the open story's card again shuts it, as does its ✕; the address forgets it
+      // pressing the open story's card again shuts it, as does its ×; the address forgets it
       const link = e.target && e.target.closest ? e.target.closest(".card a[aria-controls]") : null;
       const shut = e.target && e.target.closest ? e.target.closest(".card-close") : null;
       if (shut || (link && link.getAttribute("aria-expanded") === "true")) {
