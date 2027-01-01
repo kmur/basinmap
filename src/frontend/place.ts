@@ -192,7 +192,7 @@ function draw(life: PlaceLife, codes: string[], where: string, failed: string[])
     ${fish.length ? `<section class="rv-sec" id="tree"><h2>Family tree</h2><p class="rv-sub">Only the fishes recorded in ${esc(where)}, with their records there. Open a genus to see its river basins, or choose up to four species or genera to compare.</p><div id="pl-tree"></div></section>` : ""}
     <section class="rv-sec"><h2>By group</h2><p class="rv-sub">Click a group to see its species below, or open its map with only the records from here.</p>
       <ul class="pl-groups">${life.fishes.map((g) => groupRow(g, most)).join("")}</ul>
-      ${life.others.length ? `<h3 class="pl-also">Also in the water</h3><ul class="pl-groups">${life.others.map((g) => groupRow(g, Math.max(most, g.species))).join("")}</ul>` : ""}</section>
+      ${life.others.length ? `<h3 class="pl-also">Also in and beside the water</h3><ul class="pl-groups">${life.others.map((g) => groupRow(g, Math.max(most, g.species))).join("")}</ul>` : ""}</section>
     <section class="rv-sec" id="pl-list-sec"><h2 id="pl-list-title" tabindex="-1">All fishes</h2>
       <div class="col-find"><input id="pl-q" type="search" autocomplete="off" spellcheck="false" placeholder="Find a fish in this list" aria-label="Find a fish in this list" />
         <button type="button" class="btn btn-small" id="pl-csv">Download the list (CSV)</button></div>

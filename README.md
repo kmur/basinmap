@@ -31,6 +31,8 @@ These are on staging since December 24 and 25, 2026. Only the 13 new maps are on
   time**. See [River pages](#river-pages).
 - **Freshwater shrimp and crocodilians.** Two maps that are no fishes: the shrimp family Atyidae, and all crocodiles, alligators,
   caimans and gharials. They count in a river's life, never among its fishes. All crocodilians are listed by CITES, so the map opens no closer than a river basin for them.
+- **Freshwater mammals.** A showcase of 33 chosen species: river dolphins, manatees, otters, beavers, the platypus, hippos and others. Each page says how the animal is tied to fresh water, and which tools do not fit it.
+  Five poached or very rare species have their places rounded to 0.1 degree at the build. The baiji has a page and no dots.
 - **Sampling history.** Each river's page and basin card says when its records were made (before 1950, 1950 to 1999, 2000 on, or
   no year given), which museums and surveys supplied most, and which collectors with a page here fished there.
 - **Clearer labels and cleaner climate profiles.** The word "wild" is gone from the lists: native by a published source and
@@ -662,6 +664,7 @@ download, a title, a theme, and its limits.
 | Fishes | `river-sharks` | Sawfishes, river sharks and Old World river stingrays | family Pristidae; *Glyphis*, bull shark, river Dasyatidae |
 | Amphibians | `dendrobatidae` | Poison dart frogs | family Dendrobatidae |
 | Reptiles | `crocodilians` | Crocodiles, alligators, caimans and gharials | the nine living genera of Crocodylia |
+| Mammals | `freshwater-mammals` | Freshwater mammals (river dolphins, otters, beavers and others) | 33 species, chosen by hand |
 | Invertebrates | `atyidae` | Freshwater shrimp | family Atyidae |
 | Invertebrates | `crayfish` | Freshwater crayfish | families Astacidae, Cambaridae, Parastacidae |
 | Invertebrates | `unionida` | Freshwater mussels | order Unionida |
@@ -1021,7 +1024,7 @@ maximum, 1991-2021).
 
 ## Status (December 2026)
 
-- **On staging:** 65 maps: the twelve of December 26, 2026 (pipefishes, mullets and others, see "The maps") and the two of January 1, 2027 (freshwater shrimp, crocodilians) are there alone.
+- **On staging:** 66 maps: the twelve of December 26, 2026 (pipefishes, mullets and others, see "The maps") and the three of January 1, 2027 (freshwater shrimp, crocodilians, freshwater mammals) are there alone.
 - **Live on basinmap.org:** 51 maps, each built from its own GBIF download, with the reports, layers, embeds and tools
   listed under "Earlier in December 2026" at the top.
 - **On staging, not on basinmap.org yet:** the river pages and everything else in the first list under
