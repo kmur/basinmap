@@ -19,7 +19,7 @@ test("every kind has a word and a source, and the list stays light", () => {
 });
 
 test("filters, collections and names find lakes", () => {
-  assert.deepEqual(found("kind=reservoir"), ["Gatún Lake"]);
+  assert.deepEqual(found("kind=reservoir"), ["Gatún Lake", "Lake Kariba", "Lake Nasser and Lake Nubia", "Lake Volta"]);
   assert.deepEqual(found("group=nicaragua"), ["Lake Apoyo", "Lake Managua", "Lake Nicaragua", "Lake Xiloá"]);
   assert.deepEqual(found("group=nicaragua&formed=crater"), ["Lake Apoyo", "Lake Xiloá"]);
   assert.deepEqual(found("q=malili"), ["Lake Mahalona", "Lake Matano", "Lake Towuti"]);
@@ -32,7 +32,7 @@ test("filters, collections and names find lakes", () => {
 
 test("groups are in the search under the same names", () => {
   assert.deepEqual(LAKE_GROUPS, registry.groups.map((g: any) => [g.slug, g.name, g.names]));
-  assert.ok(lakePageHits("Malili lakes").some((h) => h.url === "/lakes?group=sulawesi"));
+  assert.ok(lakePageHits("Malili lakes").some((h) => h.url === "/lakes?group=malili"));
 });
 
 test("what it writes is safe", () => {

@@ -3,7 +3,7 @@
 Ken, 2027-01-01: "if a fish is exculusively a tanganyika lake fish, highlighting basins doesn't make as much sense as highlighting shorlines".
 Run after lake_life.py build (any new lake, any new list) from the repository's folder:
 
-    python3 data-pipeline/lake_shores.py [WORK]
+    python3 data-pipeline/lake_shores.py [WORK [bl-0033 bl-0034 ...]]   (with numbers: only those lakes)
 
 Needs no package. Reads src/frontend/data/lake-bl-*.json: a species counts as bound to the lake when a published list calls it endemic, or
 when the lake's own page judges so from the records (`only`: 1). Which of its places lie in the lake or at its shore is taken from there too;
@@ -165,7 +165,8 @@ def count(lines: list, spots: set, rows: list) -> tuple:
     return shore, out, vague
 
 
-def main(work: Path | None) -> None:
+def main(work: Path | None, only: list = ()) -> None:
+    """`only`: lakes built anew. The files of the others stay, without the fishes that turn out to live in a new lake too."""
     cache = work / "lake-shore-places.json" if work else None
     known = json.loads(cache.read_text()) if cache and cache.exists() else {}
     docs = {f.stem[5:]: json.loads(f.read_text(encoding="utf-8")) for f in sorted(DATA.glob("lake-bl-*.json"))}
@@ -174,7 +175,7 @@ def main(work: Path | None) -> None:
     for id_, rows in bound.items():
         for s in rows:
             home.setdefault(s["k"], []).append(id_)
-    todo = [k for k, ids in home.items() if len(ids) == 1 and k not in known]
+    todo = [k for k, ids in home.items() if len(ids) == 1 and k not in known and (not only or ids[0] in only)]
     with ThreadPoolExecutor(2) as ex:
         for n, (k, got) in enumerate(zip(todo, ex.map(places, todo))):
             known[k] = got
@@ -188,6 +189,14 @@ def main(work: Path | None) -> None:
     pages = {l["id"]: l for l in json.loads((DATA / "lake-pages.json").read_text(encoding="utf-8"))["lakes"]}
     for id_, d in docs.items():
         rows = [s for s in bound[id_] if len(home[s["k"]]) == 1]
+        old = DATA / f"lake-shore-{id_}.json"
+        if only and id_ not in only and rows and old.exists():
+            doc, mine = json.loads(old.read_text(encoding="utf-8")), {s["k"] for s in rows}
+            fishes.update({k: id_ for k in doc["species"] if k in mine})
+            if set(doc["species"]) - mine:
+                doc["species"] = {k: v for k, v in doc["species"].items() if k in mine}
+                old.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+            continue
         if not rows:
             (DATA / f"lake-shore-{id_}.json").unlink(missing_ok=True)
             continue
@@ -207,4 +216,4 @@ def main(work: Path | None) -> None:
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]) if len(sys.argv) > 1 else None)
+    main(Path(sys.argv[1]) if len(sys.argv) > 1 else None, sys.argv[2:])
