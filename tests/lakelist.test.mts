@@ -19,7 +19,7 @@ test("every kind has a word and a source, and the list stays light", () => {
 });
 
 test("filters, collections and names find lakes", () => {
-  assert.deepEqual(found("kind=reservoir"), ["Gatún Lake", "Itaipu Reservoir", "Lake Kariba", "Lake Nasser and Lake Nubia", "Lake Volta"]);
+  assert.deepEqual(found("kind=reservoir"), ["Cahora Bassa", "Gatún Lake", "Itaipu Reservoir", "Lake Kariba", "Lake Mead", "Lake Nasser and Lake Nubia", "Tucuruí Reservoir", "Lake Volta"]);
   assert.deepEqual(found("group=nicaragua"), ["Lake Apoyo", "Lake Managua", "Lake Nicaragua", "Lake Xiloá"]);
   assert.deepEqual(found("group=nicaragua&formed=crater"), ["Lake Apoyo", "Lake Xiloá"]);
   assert.deepEqual(found("q=malili"), ["Lake Mahalona", "Lake Matano", "Lake Towuti"]);

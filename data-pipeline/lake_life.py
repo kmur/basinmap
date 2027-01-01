@@ -32,7 +32,8 @@ sys.path.insert(0, str(HERE))
 OUT = HERE.parent / "src" / "frontend" / "data"
 COL = "7ddf754f-d193-4cc9-b351-99906754a03b"
 PHILADELPHIA = "de22e531-395a-468b-8830-bd1a8ad04673"
-REGION = {"bl-0048": "eu", "bl-0049": "eu", "bl-0050": "au", "bl-0052": "na", "bl-0053": "na", "bl-0054": "na", "bl-0055": "na", "bl-0006": "na", "bl-0007": "si", "bl-0008": "as", "bl-0010": "as", "bl-0016": "na", "bl-0017": "na", "bl-0018": "na", "bl-0019": "na", "bl-0020": "as", "bl-0021": "as",
+REGION = {"bl-0057": "sa", "bl-0058": "na", "bl-0060": "na", "bl-0061": "na", "bl-0062": "na", "bl-0063": "ar",
+          "bl-0048": "eu", "bl-0049": "eu", "bl-0050": "au", "bl-0052": "na", "bl-0053": "na", "bl-0054": "na", "bl-0055": "na", "bl-0006": "na", "bl-0007": "si", "bl-0008": "as", "bl-0010": "as", "bl-0016": "na", "bl-0017": "na", "bl-0018": "na", "bl-0019": "na", "bl-0020": "as", "bl-0021": "as",
           "bl-0022": "sa", "bl-0023": "au", "bl-0024": "au", "bl-0025": "au", "bl-0026": "eu", "bl-0027": "eu", "bl-0028": "na", "bl-0029": "na", "bl-0030": "na", "bl-0031": "na", "bl-0032": "na",
           "bl-0038": "na", "bl-0039": "na", "bl-0040": "au", "bl-0041": "sa", "bl-0042": "eu", "bl-0043": "au", "bl-0044": "au", "bl-0045": "na", "bl-0046": "na", "bl-0047": "sa"}  # HydroBASINS file; the others: Africa
 NOT_A_LIFE_MAP = {"invasive-watch"}  # repeats other maps' records
@@ -514,7 +515,7 @@ def build(work: Path, only: list) -> None:
             doc["history"] = {"periods": {w: [sum(group[w]), len(group[w]), len(trips[w])] for w in order},
                               "species": [[k, x["n"], x["fam"], x["map"], *(x["c"][w] for w in order)] for k, x in sorted(past.items(), key=lambda kv: kv[1]["n"])]}
             few = min(sum(group["before"]), sum(group["after"]))
-            if few >= RULES["compareRecords"] and min(len(trips["before"]), len(trips["after"])) >= RULES["compareTrips"]:
+            if not l["dam"]["periods"].get("unlike") and few >= RULES["compareRecords"] and min(len(trips["before"]), len(trips["after"])) >= RULES["compareTrips"]:
                 doc["history"]["even"] = [few, round(expected(group["before"], few), 1), round(expected(group["after"], few), 1)]
         if l.get("beyond"):  # an animal no map of ours holds, such as Baikal's seal: only its number of records
             g = shapely.simplify(lake, 0.01).buffer(0.01)

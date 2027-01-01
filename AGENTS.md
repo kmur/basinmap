@@ -1424,6 +1424,9 @@ Steps 3 (map views and links to tools) and 4 (a list of gaps) of the plan are **
 - Later candidates, first eight (same day): Ohrid, Prespa, Lanao, Bangweulu, Petén Itzá, Great Salt Lake, Tahoe, Okeechobee. 55 lakes.
 - `leaveDatasets` skips a GBIF dataset for one lake. Lanao's is a species list entered as 26 records, nearly all dated 2008, which names barbs that a survey of that year did not find; counted, it would make lost fishes look recent.
 - Traps: FishBase files Bangweulu under wetlands, so `fishbase` also takes an ecosystem code named in the registry. Great Salt Lake counts 0 species on purpose: fishes inside its outline come from marshes, springs and river mouths, so all are in `recheck`. GBIF files *Rutilus prespensis* under *Leucos basak*.
+- Later candidates, second eight (same day): Cahora Bassa, Tucuruí, Mead, Kyoga, Izabal, Catemaco, Champlain, Great Slave. 63 lakes. Great Slave lies in HydroBASINS' Arctic file (`hybas_ar`).
+- `periods.unlike` in a dam says why the records before and after it can't be compared although there are enough: Tucuruí's from before come from museum collections of many kinds of fishes, those from after mostly from one source and four species. The page gives the reason and no expected numbers.
+- A lake without a list says "Recorded" instead of "Recorded, not on the list". `recheck.sure` lets a lake's list win over the list for the whole river (Champlain's freshwater drum). Humpback chub "in" Lake Mead stand where the Colorado runs in.
 - Next: the later candidates of the plan.
 
 ## 2027-01-01: Lakes in the top header (owner: "lakes page is difficult to find. remove killifish from the top header and replace with lakes instead"; staging)
