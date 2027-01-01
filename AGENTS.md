@@ -1364,3 +1364,12 @@ Steps 3 (map views and links to tools) and 4 (a list of gaps) of the plan are **
   recorded in it, never `unseen`, `elsewhere` or "needs checking", and `ev`, `st` and `said` are not passed on, since they can rest on FishBase's lists (CC BY-NC).
 - `pageUnder` in people.ts: /collector?who=poll leads to /ichthyologists?who=poll. Ids are one per page, except `day`, a person and a group of artists.
 - The foot of each page names the source code, its license and the list of maps with their GBIF downloads.
+
+## 2027-01-01: freshwater shrimp (Atyidae) and crocodilians (owner: "add two sets"; staging)
+
+- Two maps, `atyidae` and `crocodilians`. Crocodilians are cut to the nine living genera, since GBIF files hundreds of fossil genera under the order. A new menu theme, "Reptiles", in `datasets.py` and `explore.ts`.
+- Neither is a fish. Groups "shrimp" and "croc" in `riverlife.ts` are counted apart (`NOT_FISH_GROUPS`, `notFishWords`), and the same families are left out of fish counts in `nativity.py`, `nativity_more.py`, `basin_richness.py`, `collector_rivers.py`, `lake_life.py` and `far_from_home.mts`. A next group of other animals needs all of these places.
+- River prawns (*Macrobrachium*, Palaemonidae) are another family and not on the map; the search says so (`outside.ts`).
+- Every crocodilian is in a CITES appendix, by name or through the order, so `sensitive_taxa.json` holds all of them and the maps open no closer than a river basin, the common American alligator included. Species with populations in two appendices carry a note in `cites.ts`.
+- Countries come from SeaLifeBase (CC BY-NC, never in an embed or a download): `nativity_more.py --data ... --work WORK --only atyidae,crocodilians --out ...` adds the countries of chosen maps to the lists there are, and needs only the `slb_*.parquet` files in `WORK/fb`.
+- Native ranges by hand, each with a source in `riverlife.ts`: *Neocaridina davidi* (introduced in Japan, Hawaii, Europe and the Americas), *Atyaephyra desmarestii* (came to the Rhine, Ems, Weser, Elbe and Danube by canal), *Caiman crocodilus* (introduced in Florida).
