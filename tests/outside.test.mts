@@ -41,6 +41,9 @@ test("what the animals of a map are called", () => {
   assert.equal(animalOf("default", "Aromobatidae").many, "frogs");
   assert.equal(animalOf("crayfish", "Cambaridae").one, "crayfish");
   assert.equal(animalOf("unionida", "Unionidae").many, "mussels");
+  assert.equal(animalOf("atyidae", "Atyidae").many, "shrimp");
+  assert.equal(animalOf("crocodilians", "Gavialidae").one, "crocodilian");
+  assert.equal(animalOf("default", "Alligatoridae").many, "crocodilians");
   assert.equal(animalOf("cichlidae", "Cichlidae").one, "fish");
   assert.equal(animalOf(undefined).one, "fish");
 });
@@ -56,4 +59,6 @@ test("Catalog of Fishes: by genus, for fishes only", () => {
   assert.ok(labels("Actinopterygii").includes("Catalog of Fishes: Copeina"));
   assert.ok(!labels("Amphibia").some((l: string) => /Catalog of Fishes/.test(l)));
   assert.ok(!labels("").some((l: string) => /Catalog of Fishes/.test(l)));
+  const croc = speciesLinks({ key: "X2", name: "Crocodylus acutus" }, "col", "Reptilia").map((l: any) => l.label);
+  assert.ok(croc.includes("Reptile Database") && !croc.includes("FishBase"));
 });

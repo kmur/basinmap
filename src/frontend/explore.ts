@@ -94,7 +94,7 @@ export interface DatasetEntry {
 }
 
 /** Stage 16: selector groups in a fixed order; anything else after them, by name. */
-export const THEME_ORDER = ["Fishes", "Amphibians", "Invertebrates", "Invasive species", "Regional", "Other"];
+export const THEME_ORDER = ["Fishes", "Amphibians", "Reptiles", "Invertebrates", "Invasive species", "Regional", "Other"];
 
 /**
  * Entries grouped by theme for the dataset selector: [[theme, entries], ...]. A catalog without themes
@@ -451,7 +451,7 @@ export const FISH_ROOTS = ["Actinopterygii", "Chondrichthyes", "Dipnoi", "Actini
 
 /**
  * External reference links for one species row. Catalogue of Life releases link by COL ID; Backbone
- * releases by GBIF key. FishBase only for fishes and AmphibiaWeb only for amphibians, both by name.
+ * releases by GBIF key. FishBase only for fishes, AmphibiaWeb only for amphibians and the Reptile Database only for reptiles, by name.
  */
 export function speciesLinks(row: any, keyType: string, group: string): any[] {
   if (!row) return [];
@@ -471,6 +471,8 @@ export function speciesLinks(row: any, keyType: string, group: string): any[] {
       links.push({ label: "FishBase", url: `https://www.fishbase.se/summary/${enc(binomial[1])}-${enc(binomial[2])}.html` });
     } else if (group === "Amphibia") {
       links.push({ label: "AmphibiaWeb", url: `https://amphibiaweb.org/cgi/amphib_query?where-genus=${enc(binomial[1])}&where-species=${enc(binomial[2])}` });
+    } else if (group === "Reptilia") {
+      links.push({ label: "Reptile Database", url: `https://reptile-database.reptarium.cz/species?genus=${enc(binomial[1])}&species=${enc(binomial[2])}` });
     }
   }
   if (row.inat_taxon_id && /^[1-9][0-9]*$/.test(String(row.inat_taxon_id))) {
@@ -512,7 +514,7 @@ export function environmentLabels(env: any): string[] {
 export function indexGroup(index: any): string {
   if (index && typeof index.group === "string" && index.group) return index.group;
   const name = index && index.taxon ? String(index.taxon.name || "") : "";
-  return name === "Cyprinodontiformes" ? "Actinopterygii" : "";
+  return name === "Cyprinodontiformes" ? "Actinopterygii" : /\bCrocodylus\b/.test(name) ? "Reptilia" : ""; // the taxonomy pack names no branch for reptiles
 }
 
 // ---------------------------------------------------------------------------------------------

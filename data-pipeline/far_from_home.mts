@@ -15,7 +15,7 @@ import { judgeBasins } from "../src/frontend/profilesets.ts";
 const FAR_KM = 1500;
 /** Mussels and crayfishes have lists for the United States and Europe alone, so a gap elsewhere says less. */
 const FAR_KM_SHELL = 3000;
-const SHELL = new Set(["unionida", "crayfish"]);
+const SHELL = new Set(["unionida", "crayfish", "atyidae"]);
 /** They swim from river to river through the sea (ROVERS in species_lite.py). */
 const ROVERS = new Set(["Mugilidae", "Kuhliidae", "Megalopidae", "Centropomidae", "Syngnathidae", "Pristidae", "Carcharhinidae"]);
 const FEW = 10;

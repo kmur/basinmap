@@ -1,0 +1,17 @@
+{
+  "id": "atyidae",
+  "title": "Freshwater shrimp (Atyidae)",
+  "theme": "Invertebrates",
+  "description": "The shrimp family that lives almost wholly in fresh water: cherry and bee shrimp (Neocaridina, Caridina), fan shrimp (Atya, Atyopsis), New Zealand's Paratya, and blind shrimp of caves. River prawns (Macrobrachium) belong to another family and are not on this map.",
+  "taxa": [
+    {
+      "key": "8V4VW",
+      "name": "Atyidae",
+      "rank": "family"
+    }
+  ],
+  "coastal_snap_km": 0,
+  "land_snap_km": 2,
+  "offshore_max_km": 10,
+  "offshore_note": "Rough coastal coordinates, and pools near the shore of small islands. Limit chosen before the first build (2027-01-01); check the at-sea counts in its run summary."
+}

@@ -27,7 +27,7 @@ export interface GsItem {
 
 export const GROUP_TITLES: Record<string, string> = {
   best: "Best match",
-  filtered: "Fishes of a place", species: "Species, genera and families", pages: "Collectors and pages", maps: "Maps", places: "Countries and states", basins: "River basins", watersheds: "US watersheds (HUC-8)", stories: "Map stories",
+  filtered: "Species of a place", species: "Species, genera and families", pages: "Collectors and pages", maps: "Maps", places: "Countries and states", basins: "River basins", watersheds: "US watersheds (HUC-8)", stories: "Map stories",
   localities: "Places in this map's records",
 };
 /** Test copies of another map, which no page and no search offers; their own address still opens them. */

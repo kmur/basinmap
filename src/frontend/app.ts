@@ -13826,7 +13826,7 @@ function envChipsFor(entry: TaxonEntry): string {
 /** `of`: the species' own group in a list over every map: a crayfish on the carp map's list has no FishBase page. */
 function referenceLinksHtml(key: any, name: string, max: number, of?: LifeSpecies): string {
   const row = speciesRowFor(key) || { key, name: String(name || "").split(" ").slice(0, 2).join(" ") };
-  const links = speciesLinks(row, state.keyType, !of ? state.speciesGroup : of.group === "frog" ? "Amphibia" : NOT_FISH_GROUPS.has(of.group) ? "" : "Actinopterygii").slice(0, max);
+  const links = speciesLinks(row, state.keyType, !of ? state.speciesGroup : of.group === "frog" ? "Amphibia" : of.group === "croc" ? "Reptilia" : NOT_FISH_GROUPS.has(of.group) ? "" : "Actinopterygii").slice(0, max);
   return links
     .map((l: any) => `<a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHtml(l.label)} page for ${escapeHtml(row.name || name)}">${escapeHtml(l.label === "Catalogue of Life" ? "CoL" : l.label)}</a>`)
     .join(" · ");
