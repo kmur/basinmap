@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { addWorldNames, addSmallRivers, parseBasinNames } from "../src/frontend/basinnames.ts";
 import { usePlaces } from "../src/frontend/labelplaces.ts";
-import { basinRecords, WITHHELD, agreed, areaOf, areasHtml, countriesIn, foldState, groupAreas, leftOutLine, meet, noPoint, otherFish, placesOf, riversNamed, riversOf, statesOf, shadeOf, strayCountries, townKey, townsIn, townsOf, twoPlaces, withoutPoint, writtenPoint, type Lookups } from "../src/frontend/unmapped.ts";
+import { basinRecords, heartOf, largestRing, WITHHELD, agreed, areaOf, areasHtml, countriesIn, foldState, groupAreas, leftOutLine, meet, noPoint, otherFish, placesOf, riversNamed, riversOf, statesOf, shadeOf, strayCountries, townKey, townsIn, townsOf, twoPlaces, withoutPoint, writtenPoint, type Lookups } from "../src/frontend/unmapped.ts";
 
 const read = (f: string) => JSON.parse(fs.readFileSync(new URL(`../src/frontend/data/${f}`, import.meta.url), "utf8"));
 const states = read("state-names.json"), names = parseBasinNames(read("basin-names.json"));
@@ -179,6 +179,14 @@ test("a town's basin outside the river system of its label is not taken", async 
   const p = () => rec({ countryCode: "TZ", locality: "78 km nordwestlich Kahama bei Bukombe, Malagarasi-System" }), at = (id: string) => async (ps: any[]) => ps.map(() => ({ id, name: id }));
   assert.deepEqual((await areaOf(p(), look({ ask, rivers, basins: at("8") }), o))?.ids, ["7"]);
   assert.deepEqual((await areaOf(p(), look({ ask, rivers, basins: at("9") }), o))?.ids, ["9"]);
+});
+
+test("the name of a state stands inside its largest part", () => {
+  const bent: any = [[0, 0], [10, 0], [10, 10], [8, 10], [8, 2], [0, 2]], isle: any = [[20, 20], [21, 20], [21, 21], [20, 21]];
+  assert.equal(largestRing([isle, bent]), bent);
+  const [x, y] = heartOf(bent);
+  assert.ok((y > 0 && y < 2) || (x > 8 && x < 10), "not in the hollow");
+  assert.equal(largestRing([]), null);
 });
 
 test("one shade for a basin with dots that a label names too", () => {

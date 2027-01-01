@@ -165,6 +165,20 @@ export function riversNamed(text: string, rivers: Rivers, bodyOfWater = ""): { r
 
 type Ring = [number, number][];
 const inside = (p: [number, number], r: Ring): boolean => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) if (r[i][1] > p[1] !== r[j][1] > p[1] && p[0] < ((r[j][0] - r[i][0]) * (p[1] - r[i][1])) / (r[j][1] - r[i][1]) + r[i][0]) c = !c; return c; };
+const areaOfRing = (r: Ring): number => Math.abs(r.reduce((n, [x, y], i) => { const [u, v] = r[(i + 1) % r.length]; return n + x * v - u * y; }, 0)) / 2;
+export const largestRing = (rings: Ring[]): Ring | null => rings.reduce<Ring | null>((a, r) => (a && areaOfRing(a) >= areaOfRing(r) ? a : r), null);
+/** A point well inside a shape, for its name: of a grid over it, the one farthest from the border. */
+export function heartOf(r: Ring, steps = 16): [number, number] {
+  const xs = r.map((p) => p[0]), ys = r.map((p) => p[1]), [w, e, so, n] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)], narrow = Math.cos((((so + n) / 2) * Math.PI) / 180);
+  let best: [number, number] = [(w + e) / 2, (so + n) / 2], far = -1;
+  for (let i = 1; i < steps; i++) for (let j = 1; j < steps; j++) {
+    const p: [number, number] = [w + ((e - w) * i) / steps, so + ((n - so) * j) / steps];
+    if (!inside(p, r)) continue;
+    const d = r.reduce((m, q) => Math.min(m, ((q[0] - p[0]) * narrow) ** 2 + (q[1] - p[1]) ** 2), Infinity);
+    if (d > far) { far = d; best = p; }
+  }
+  return best;
+}
 /** Do two areas meet? Told by their corners, enough for shapes drawn this coarse. */
 export const meet = (a: Ring[], b: Ring[]): boolean => a.some((x) => b.some((y) => x.some((p) => inside(p, y)) || y.some((p) => inside(p, x))));
 
@@ -445,7 +459,7 @@ const WHAT: Record<Tier, string> = { basin: "River basin", river: "River named o
 
 /** The list of areas. `id` of a button is its place in `groups`. */
 export function areasHtml(groups: AreaGroup[], esc: (v: any) => string): string {
-  return `<ul class="np-list">${groups.map((g, i) => `<li><span class="np-swatch np-${g.area.tier} ${g.area.tier === "country" ? "np-open" : `np-n${shadeOf(g.records)}`}" aria-hidden="true"></span><div><button type="button" class="link-btn" data-np-area="${i}">${esc(g.area.label)}</button>
+  return `<ul class="np-list">${groups.map((g, i) => `<li><span class="np-swatch np-${g.area.tier} ${g.area.tier === "country" || g.area.tier === "state" ? "np-open" : `np-n${shadeOf(g.records)}`}" aria-hidden="true"></span><div><button type="button" class="link-btn" data-np-area="${i}">${esc(g.area.label)}</button>
       <span class="muted">${esc(WHAT[g.area.tier])} · ${esc(many(g.records, "record"))}</span>
       ${g.quotes.length || g.area.how ? `<div class="muted-note">${g.quotes.length ? `“${g.quotes.slice(0, 3).map(esc).join("”, “")}”${g.quotes.length > 3 ? ` and ${g.quotes.length - 3} more` : ""}. ` : ""}${g.quotes.length > 1 ? "" : esc(g.area.how)}</div>` : ""}</div></li>`).join("")}</ul>`;
 }
