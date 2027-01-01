@@ -2715,6 +2715,7 @@ a.country-row { text-decoration: none; }
 .np-swatch { flex: none; display: inline-block; width: 0.9rem; height: 0.7rem; border: 1.5px dashed #701a75; border-radius: 2px; vertical-align: -1px; margin-right: 0.3rem; }
 .np-swatch.np-basin { border-style: solid; }
 .np-swatch.np-country { border-style: dotted; }
+.np-swatch.np-state { border-color: #15803d; }
 .np-swatch.np-plain { border: 0; }
 .np-n0 { background: rgba(162, 28, 175, 0.1); }
 .np-n1 { background: rgba(162, 28, 175, 0.22); }

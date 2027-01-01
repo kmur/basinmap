@@ -207,7 +207,7 @@ import { busiestGenus, demoButtonOff, demoIsStory, demoSteps, scriptStepMs, dotF
 import type { TourDot } from "./demo.js";
 import { MAX_OVERLAYS, overlayColour, overlayCredit, overlayExampleOf, overlayExamplesHtml, overlayPopupHtml, overlaySwatch, parseOverlayIds, recordsInView } from "./overlays.js";
 import { fillCoverage, reasonOf, unmapped } from "./coverage.js"; // 2026-12-31
-import { AREAS_NOTE, CAREFUL_NOTE, basinRecords, SHADES, WITHHELD, WITHHELD_NOTE, otherFish, otherFishHtml, shadeOf, areaOf, areasHtml, gap, groupAreas, leftOutLine, meet, noPoint, riversOf, placesOf, strayCountries, strayHtml, townKey, townsOf, withoutPoint, type Area, type AreaGroup, type Care, type Lookups, type NoPoint, type Rivers } from "./unmapped.js"; // 2027-01-01
+import { AREAS_NOTE, CAREFUL_NOTE, basinRecords, heartOf, largestRing, SHADES, WITHHELD, WITHHELD_NOTE, otherFish, otherFishHtml, shadeOf, areaOf, areasHtml, gap, groupAreas, leftOutLine, meet, noPoint, riversOf, placesOf, strayCountries, strayHtml, townKey, townsOf, withoutPoint, type Area, type AreaGroup, type Care, type Lookups, type NoPoint, type Rivers } from "./unmapped.js"; // 2027-01-01
 import { placeShapes, shapesById, viewOf as viewOfShapes, type Ring } from "./minimap.js";
 import { usePlaces } from "./labelplaces.js";
 import { basinsWithout, colorsWithout, entryWithout, guessedBinsClause, guessedClause, guessedNoteHtml, guessedNow, guessedPlaces, isGuessedPlace, propsWithout, rowsWithout, GUESSED_FROM } from "./guessedplaces.js"; // 2026-12-31
@@ -1285,6 +1285,7 @@ async function placeKeptBack(row: any): Promise<Care> {
   return !u || listed(u[3]) ? "basin" : "";
 }
 
+const STATE_LINE = "#15803d"; // owner, 2027-01-01: states "should get similar treatment to country (outline) but maybe in a different color"; styles.css .np-state
 let drawAreas: () => void = () => {}; // once more, when the shades of the basins with dots have changed
 /** Shade the areas, the exact ones over the broad ones, under the dots. They go with the species. */
 async function showAreas(key: string, groups: AreaGroup[], move: boolean, dots: Ring[] = []): Promise<void> {
@@ -1292,21 +1293,32 @@ async function showAreas(key: string, groups: AreaGroup[], move: boolean, dots: 
   if (!map || !state.usingMapLibre) return;
   const mine = { key, groups };
   areasShown = mine;
-  const shapes = await Promise.all(groups.map(async ({ area }) => (area.tier === "basin" || area.tier === "river" ? [...(await shapesById(area.ids)).values()] : await placeShapes(area.ids)).flat() as Ring[]));
+  const ids: string[][] = groups.map(() => []); // the basin of each ring
+  const shapes = await Promise.all(groups.map(async ({ area }, i) => {
+    if (area.tier === "state" || area.tier === "country") return (await placeShapes(area.ids)).flat() as Ring[];
+    const by = [...(await shapesById(area.ids))] as [any, Ring[]][];
+    ids[i] = by.flatMap(([id, rings]) => rings.map(() => String(id)));
+    return by.flatMap(([, rings]) => rings);
+  }));
   if (areasShown !== mine) return;
   drawAreas = () => {
-  const features = groups.flatMap((g, i) => shapes[i].map((ring) => ({ type: "Feature", properties: { tier: g.area.tier, own: own.within.has(g), shade: shadeOf(g.records), rank: { country: 0, state: 1, river: 2, basin: 3 }[g.area.tier] },
+  // Each basin takes one shade, that of the most exact area (the groups come in that order), or it would be darker than the key says
+  const shaded = new Set<string>(own.key === key ? own.records.keys() : []), full = groups.map((g, i) => { const was = ids[i].map((id) => shaded.has(id)); for (const id of ids[i]) shaded.add(id); return was; });
+  const names = groups.flatMap((g, i) => { const big = largestRing(shapes[i]); return g.area.tier !== "state" && (g.area.tier !== "country" || g.area.ids.length > 1) || !big ? [] : [{ type: "Feature", properties: { tier: "name", of: g.area.tier, label: `${g.area.label.split(",")[0]}\n${g.records.toLocaleString("en-US")} record${g.records === 1 ? "" : "s"}` }, geometry: { type: "Point", coordinates: heartOf(big) } }]; });
+  const features: any[] = groups.flatMap((g, i) => shapes[i].map((ring, j) => ({ type: "Feature", properties: { tier: g.area.tier, own: Boolean(full[i][j]), shade: shadeOf(g.records), rank: { country: 0, state: 1, river: 2, basin: 3 }[g.area.tier] },
     geometry: { type: "Polygon", coordinates: [ring[0][0] === ring[ring.length - 1][0] && ring[0][1] === ring[ring.length - 1][1] ? ring : [...ring, ring[0]]] } })));
-  const data = { type: "FeatureCollection", features };
+  const data = { type: "FeatureCollection", features: [...features, ...names] };
   const src = map.getSource("no-point");
   if (src) src.setData(data);
   else if (features.length) {
     map.addSource("no-point", { type: "geojson", data });
     const ids: any = state.mapLayerIds, dots = [...(ids.speciesBins || []), ...(ids.groupBins || []), ...(ids.bins || []), ...(ids.occurrences || [])];
     const before = map.getStyle().layers.find((l: any) => dots.includes(l.id))?.id;
-    map.addLayer({ id: "no-point-fill", type: "fill", source: "no-point", filter: ["all", ["!=", ["get", "tier"], "country"], ["!", ["get", "own"]]], layout: { "fill-sort-key": ["get", "rank"] }, paint: { "fill-color": "#a21caf", "fill-opacity": ["match", ["get", "shade"], ...SHADES.slice(1).flatMap(([, , o], i) => [i + 1, o]), SHADES[0][2]] as any } }, before);
-    for (const [id, tiers, width, dash] of [["country", ["country"], 2.4, [0.01, 2]], ["river", ["river", "state"], 1.6, [3, 1.5]], ["basin", ["basin"], 2, null]] as [string, string[], number, number[] | null][]) // the outline: how exact
-      map.addLayer({ id: `no-point-line-${id}`, type: "line", source: "no-point", filter: ["in", ["get", "tier"], ["literal", tiers]], layout: { "line-join": "round", "line-cap": id === "country" ? "round" : "butt" }, paint: { "line-color": "#701a75", "line-width": width, ...(dash ? { "line-dasharray": dash } : {}) } }, before);
+    map.addLayer({ id: "no-point-fill", type: "fill", source: "no-point", filter: ["all", ["in", ["get", "tier"], ["literal", ["river", "basin"]]], ["!", ["get", "own"]]], layout: { "fill-sort-key": ["get", "rank"] }, paint: { "fill-color": "#a21caf", "fill-opacity": ["match", ["get", "shade"], ...SHADES.slice(1).flatMap(([, , o], i) => [i + 1, o]), SHADES[0][2]] as any } }, before);
+    for (const [id, tiers, width, dash] of [["country", ["country"], 2.4, [0.01, 2]], ["state", ["state"], 2.2, [3, 1.5]], ["river", ["river"], 1.6, [3, 1.5]], ["basin", ["basin"], 2, null]] as [string, string[], number, number[] | null][]) // the outline: how exact
+      map.addLayer({ id: `no-point-line-${id}`, type: "line", source: "no-point", filter: ["in", ["get", "tier"], ["literal", tiers]], layout: { "line-join": "round", "line-cap": id === "country" ? "round" : "butt" }, paint: { "line-color": id === "state" ? STATE_LINE : "#701a75", "line-width": width, ...(dash ? { "line-dasharray": dash } : {}) } }, before);
+    map.addLayer({ id: "no-point-name", type: "symbol", source: "no-point", filter: ["==", ["get", "tier"], "name"], layout: { "text-field": ["get", "label"], "text-size": 12, "text-font": LETTER_FONT, "text-max-width": 12 },
+      paint: { "text-color": ["case", ["==", ["get", "of"], "state"], STATE_LINE, "#701a75"], "text-halo-color": "#ffffff", "text-halo-width": 1.6 } }, before);
   }
   };
   drawAreas();
@@ -1373,11 +1385,11 @@ async function syncOwnBasins(attempt = 0): Promise<void> {
 function areasKeyHtml(): string {
   const groups = areasShown?.groups || [];
   if (!areasShown && !own.key) return own.off && state.selection?.speciesKeys?.length === 1 && !embedMode ? `<div class="mk-areas"><button type="button" class="link-btn" data-np-show>Shade its river basins</button></div>` : "";
-  const n = areaRecords(), tiers = new Set<string>(groups.map((g) => g.area.tier)), shades = new Set([...groups.filter((g) => g.area.tier !== "country" && !own.within.has(g)).map((g) => g.records), ...(own.key ? own.records.values() : [])].map(shadeOf));
+  const n = areaRecords(), tiers = new Set<string>(groups.map((g) => g.area.tier)), shades = new Set([...groups.filter((g) => (g.area.tier === "basin" || g.area.tier === "river") && !own.within.has(g)).map((g) => g.records), ...(own.key ? own.records.values() : [])].map(shadeOf));
   const item = (t: string, words: string) => (tiers.has(t) ? `<div><span class="np-swatch np-${t}" aria-hidden="true"></span>${words}</div>` : "");
   return `<div class="mk-areas"><div><strong>${own.key ? "Records per area" : "Areas, not points"}</strong> <button type="button" class="link-btn" data-np-hide>Hide</button></div>
     ${shades.size ? `<div class="np-shades">${own.key ? "" : "Records: "}${SHADES.map(([, words], i) => (shades.has(i) ? `<span><span class="np-swatch np-plain np-n${i}" aria-hidden="true"></span>${words}</span>` : "")).join(" ")}</div>` : ""}
-    ${own.key ? `<div><span class="np-swatch np-dots" aria-hidden="true"></span>River basin of its dots</div>` : ""}${item("basin", own.key ? "River basin read from labels" : "River basin")}${item("river", "River named on the label")}${item("state", "State or province")}${item("country", "Country only, not shaded")}${n ? `<small>${own.key ? "With " : ""}${escapeHtml(n.toLocaleString("en-US"))} record${n === 1 ? "" : "s"} without coordinates</small>` : ""}</div>`;
+    ${own.key ? `<div><span class="np-swatch np-dots" aria-hidden="true"></span>River basin of its dots</div>` : ""}${item("basin", own.key ? "River basin read from labels" : "River basin")}${item("river", "River named on the label")}${item("state", "State or province: records placed no closer")}${item("country", "Country: records placed no closer")}${n ? `<small>${own.key ? "With " : ""}${escapeHtml(n.toLocaleString("en-US"))} record${n === 1 ? "" : "s"} without coordinates</small>` : ""}</div>`;
 }
 
 const FEW_POINTS = 25; // a species with no more mapped records than this shows its areas by itself (owner: "the default view with specimens with light records"); half of all species
