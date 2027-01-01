@@ -17,7 +17,7 @@ import { familyOf, mountTree } from "./treemap.ts";
 /** The last one: all its records on GBIF, where those are more than the mapped ones (gbif-totals.json). */
 export type GenusSpecies = [string, string, string, number, string, string, number, number?];
 /** f families; s species on our maps; m maps and species recorded there; x species on none (key, name, 1 = extinct); o once here (key, today's name, names here); d drawings (illustrator, name, how many); e whom the genus honors (person, page, its author, others) */
-export interface Genus { f?: string[]; s?: GenusSpecies[]; m?: [string, number][]; x?: [string, string, number][]; o?: [string, string, string[]][]; d?: [string, string, number][]; k?: number; /** its author, where the author has a page here */ a?: string; e?: [string, string, string, string][] }
+export interface Genus { f?: string[]; s?: GenusSpecies[]; m?: [string, number][]; x?: [string, string, number][]; /** countries with records: code, species, records, map where it is not the first of m */ c?: [string, number, number, string?][]; o?: [string, string, string[]][]; d?: [string, string, number][]; k?: number; /** its author, where the author has a page here */ a?: string; e?: [string, string, string, string][] }
 
 const esc = (s: any) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const many = (n: number, one: string, more = `${one}s`) => `${n.toLocaleString("en-US")} ${n === 1 ? one : more}`;
@@ -40,6 +40,16 @@ export function findGenera(names: GenusNames, typed: string, limit = 12): string
 
 /** 2026-12-31: whom the genus honors. Its species may honor somebody else, and their authors may be others. */
 export const honorsHtml = (name: string, g: Genus): string => (g.e?.length ? `<em>${esc(name)}</em>${g.e[0][2] ? ` (${authorHtml(g.e[0][2], esc, { name })})` : ""} is named after ${g.e.map(([who, url, , whom]) => (whom ? `${esc(whom)}: see <a href="${esc(url)}">${esc(who)}</a>` : `<a href="${esc(url)}">${esc(who)}</a>`)).join(" and ")}.` : "");
+
+/** 2027-01-01: the countries where its species were recorded, each with the map's own report of it, narrowed to the genus. */
+export function countriesHtml(name: string, g: Genus): string {
+  const rows = g.c || [], FIRST = 16;
+  if (!rows.length) return "";
+  const chip = ([code, n, records, map]: [string, number, number, string?]) => `<a class="life-chip" href="/?dataset=${encodeURIComponent(map || g.m?.[0]?.[0] || "")}&amp;taxon=genus:${encodeURIComponent(name)}&amp;report=country&amp;country=${esc(code)}">${esc(countryName(code).replace(/^the /, ""))} <span>${many(n, "species", "species")}, ${many(records, "record")}</span></a>`;
+  const more = rows.slice(FIRST).sort((a, b) => countryName(a[0]).replace(/^the /, "").localeCompare(countryName(b[0]).replace(/^the /, "")));
+  return `<section class="rv-sec" id="countries"><h2>Countries with records <span class="rv-care">(${rows.length})</span></h2><p class="rv-sub">${rows.length > 1 ? "The most species first. Choose a country" : "Choose it"} to see which species were recorded there. Introduced fishes count too. A country that is not here has no mapped record, which does not prove that the genus is absent.</p>
+      <p class="life-chips">${rows.slice(0, FIRST).map(chip).join(" ")}</p>${more.length ? `<details class="gn-more"><summary>${many(more.length, "more country", "more countries")}, by name</summary><p class="life-chips">${more.map(chip).join(" ")}</p></details>` : ""}</section>`;
+}
 
 /** One sentence on what the page has; settled names only are counted. 2026-12-31: with `m` (coverage.ts) the living species, and
  *  how many of them have a record on a map; until then the genus page called every name of the list "on our maps". */
@@ -65,7 +75,7 @@ export function pageHtml(name: string, g: Genus, maps: Record<string, string>, w
   const more = [...(g.d || []).map(([id, who, n]) => `<a href="/illustrators?who=${esc(id)}&amp;q=${encodeURIComponent(name)}">${many(n, "drawing")} by ${esc(who)}</a>`),
     animalOf(...(g.f || [])).one === "fish" ? `<a href="${esc(catalogOfFishesUrl(name))}" target="_blank" rel="noopener noreferrer">Look up ${esc(name)} in Eschmeyer’s Catalog of Fishes ↗</a> (its names can differ from ours, which follow the Catalogue of Life)` : "",
     g.k ? `<a href="/killi-names?q=${encodeURIComponent(name)}">Its story among the old killifish names</a>` : ""].filter(Boolean);
-  return `${all.some((s) => s[3]) ? `<section class="rv-sec" id="tree"><h2>Choose species for the map</h2><p class="rv-sub">Up to four at once, each in its own color. With two or three of them, “Compare selected” sets them side by side. Other genera of the family can be opened too.</p><div id="gn-tree"></div></section>` : ""}
+  return `${countriesHtml(name, g)}${all.some((s) => s[3]) ? `<section class="rv-sec" id="tree"><h2>Choose species for the map</h2><p class="rv-sub">Up to four at once, each in its own color. With two or three of them, “Compare selected” sets them side by side. Other genera of the family can be opened too.</p><div id="gn-tree"></div></section>` : ""}
     ${reached.length ? `<p class="gn-maps">${reached.map(([id, n]) => `<a class="btn btn-primary" href="/?dataset=${encodeURIComponent(id)}&amp;taxon=genus:${encodeURIComponent(name)}">See ${reached.length > 1 ? `${n} of them` : all.length === 1 ? "it" : n === all.length ? `all ${n}` : `the ${n} with records`} on the map: ${esc(short(id))}</a>`).join(" ")}</p>` : ""}
     ${more.length ? `<p>${more.join(" · ")}</p>` : ""}
     ${reach.length ? `<section class="rv-sec" id="species"><h2>Species with mapped records</h2><p class="rv-sub">Choose one to open its report. Records are those of its map.</p>${onMaps(reach)}</section>` : ""}

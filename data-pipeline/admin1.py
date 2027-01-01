@@ -97,6 +97,10 @@ def _read_pair(source: Path) -> Tuple[bytes, bytes]:
     return p.read_bytes(), p.with_suffix(".dbf").read_bytes()
 
 
+# 2027-01-01: divisions Natural Earth 5.1.2 files under the name of the larger region they lie in (src/frontend/countrymulti.ts, STATE_NAMES)
+RENAMED = {"VN-39": ("Đồng Nai", "Province"), "VN-53": ("Bắc Kạn", "Province"), "VN-66": ("Hưng Yên", "Province"), "IT-GE": ("Genoa", "Province")}
+
+
 def load_regions(source: Path) -> Tuple[List[Dict[str, str]], Dict[int, List[List[Tuple[float, float]]]]]:
     """Divisions (key, iso, name, type, country) and their rings by division index."""
     shp, dbf = _read_pair(source)
@@ -111,8 +115,8 @@ def load_regions(source: Path) -> Tuple[List[Dict[str, str]], Dict[int, List[Lis
         regions.append({
             "key": key if STATE_KEY.match(key or "") else "",
             "iso": iso if STATE_KEY.match(iso) else "",
-            "name": r.get("name_en") or r.get("name") or key,
-            "type": r.get("type_en", ""),
+            "name": RENAMED.get(iso, ("",))[0] or r.get("name_en") or r.get("name") or key,
+            "type": RENAMED[iso][1] if iso in RENAMED else r.get("type_en", ""),
             "country": cc if re.match(r"^[A-Z]{2}$", cc or "") else "",
         })
     rings = {idx: rs for idx, rs in shp_polygons(shp)}

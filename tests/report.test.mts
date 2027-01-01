@@ -153,6 +153,14 @@ test("checklist filter, sort and CSV", () => {
   ];
   assert.deepEqual(filterChecklist(sp, "", "threatened").map((s) => s.taxonKey), [2]);
   assert.deepEqual(filterChecklist(sp, "cyprino", "").map((s) => s.taxonKey), [2, 3]);
+  // 2027-01-01: a genus typed in full is that genus, not another fish's second word; anything else is looked for everywhere
+  const gobies = [{ name: "Periophthalmus gracilis", family: "Oxudercidae", key: 1 }, { name: "Amblyeleotris periophthalmus", family: "Gobiidae", key: 2 }, { name: "Periophthalmodon schlosseri", family: "Oxudercidae", key: 3 }];
+  const keys = (q: string, isGenus = (w: string) => w === "periophthalmus") => filterChecklist(gobies, q, "", isGenus).map((s) => s.key);
+  assert.deepEqual(keys(" Periophthalmus "), [1]);
+  assert.deepEqual(keys("periophthalm"), [1, 2, 3]);
+  assert.deepEqual(keys("amblyeleotris perio"), [2]);
+  assert.deepEqual(keys("periophthalmus", () => false), [1, 2]);
+  assert.deepEqual(keys("oxudercidae"), [1, 3]);
   assert.deepEqual(sortChecklist(sp, "name").map((s) => s.taxonKey), [2, 3, 1]);
   assert.deepEqual(sortChecklist(sp, "iucn").map((s) => s.taxonKey), [2, 1, 3]);
   assert.deepEqual(sortChecklist(sp, "count").map((s) => s.taxonKey), [1, 3, 2]);

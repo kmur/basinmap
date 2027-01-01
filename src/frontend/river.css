@@ -517,6 +517,7 @@
 .col-card > img.tall { object-position: 50% 14%; } /* a frog's or a fish's head, not its legs */
 
 /* 2026-12-27: /genus, and links on genus names (genuslinks.ts) */
+.gn-more > summary { cursor: pointer; margin: 0.3rem 0 0.5rem; }
 .gn-maps { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .gn-cols { columns: 20rem; column-gap: 2rem; }
 .gn-cols li { break-inside: avoid; margin-top: 0; }
