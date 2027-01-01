@@ -245,6 +245,14 @@ export const SCI_EXAMPLES: StoryExample[] = [
         view: "/?dataset=cyprinidae&taxon=species:Hybopsis%20amblops&m=none&controls=layers&v=-89.2,40.35,5&caption=The%20bigeye%20chub%20in%20Illinois",
         name: "The bigeye chub in Illinois", text: "Records of the bigeye chub, a small fish of clear streams, in Illinois and around it. Played as a story, the map lays the dots of a printed atlas of 1908 over today's records: one fish vanished and came back, another has spread north.",
         wp: '[basinmap view="https://basinmap.org/?dataset=cyprinidae&taxon=species:Hybopsis%20amblops&m=none&controls=layers&v=-89.2,40.35,5&caption=The%20bigeye%20chub%20in%20Illinois" layout="responsive" title="The bigeye chub in Illinois"]' },
+      { id: "hist-gatun", title: "A cichlid that crossed the Panama Canal", tags: "Fill the width · taxon=…",
+        view: "/?dataset=cichlidae&taxon=species:Vieja%20maculicauda&m=none&controls=layers&v=-79.72,9.1,9&caption=The%20chogorro%20in%20Panama",
+        name: "The chogorro in Panama", text: "Records of the chogorro, Vieja maculicauda, a cichlid of the Atlantic side of Central America, around the Panama Canal. Played as a story, the map lays a survey of 1911 and 1912 under the lake and the locks that came after it.",
+        wp: '[basinmap view="https://basinmap.org/?dataset=cichlidae&taxon=species:Vieja%20maculicauda&m=none&controls=layers&v=-79.72,9.1,9&caption=The%20chogorro%20in%20Panama" layout="responsive" title="The chogorro in Panama"]' },
+      { id: "ich-cameroon", title: "Cichlids in three small lakes of Cameroon", tags: "Fill the width · taxon=…",
+        view: "/?dataset=cichlidae&taxon=genus:Coptodon&m=none&controls=layers&v=9.3,5.2,7&caption=Three%20small%20lakes%20in%20Cameroon",
+        name: "Three small lakes in Cameroon", text: "Cichlids of western Cameroon, where three small lakes hold fishes found nowhere else: Coptodon in Bermin and Ejagham; Stomatepia, Konia, Pungu, Myaka and Sarotherodon in Barombi Mbo.",
+        wp: '[basinmap view="https://basinmap.org/?dataset=cichlidae&taxon=genus:Coptodon&m=none&controls=layers&v=9.3,5.2,7&caption=Three%20small%20lakes%20in%20Cameroon" layout="responsive" title="Three small lakes in Cameroon"]' },
       { id: "map-divide", title: "Trout on both sides of the Continental Divide", tags: "Fill the width · taxon=…",
         view: "/?dataset=salmonidae&taxon=species:Oncorhynchus%20virginalis&m=none&controls=layers&v=-110.5,43.8,6.3&caption=The%20creek%20that%20runs%20to%20two%20oceans",
         name: "The creek that runs to two oceans", text: "The Yellowstone cutthroat trout, Oncorhynchus virginalis, on both sides of the Continental Divide. Played as a story, the map goes to Two Ocean Pass, where a creek splits and runs to two oceans.",
@@ -412,6 +420,14 @@ export const STORY_SHAPES: Record<string, { url: string; dots?: boolean; color?:
   djaBasin: { url: "/stories-media/dja/basin.json", color: "#0d9488" },
   djaSince: { url: "/stories-media/dja/since-bates.json", dots: true },
   djaBoumba: { url: "/stories-media/dja/dja-and-boumba.json", dots: true }, // the same, with the Boumba basin (HydroBASINS 1061093980) and its records
+  // Panama (2027-01-01): river fishes of 25 families taken by Meek and Hildebrand in 1911 and 1912, and their chogorros; the
+  // chogorro from 1928 to 1937 (GBIF; CC0, one record CC BY); Gatún Lake (HydroLAKES, simplified)
+  gatunSurvey: { url: "/stories-media/gatun/survey-1911.json", dots: true, color: "#7c3aed" },
+  gatunLake: { url: "/stories-media/gatun/lake.json", color: "#0369a1" },
+  chogorroOld: { url: "/stories-media/gatun/chogorro-1911.json", dots: true, color: "#7c3aed" },
+  chogorroNew: { url: "/stories-media/gatun/chogorro-1930s.json", dots: true },
+  // Bermin, Barombi Mbo and Ejagham (HydroLAKES): on satellite pictures the lakes lie under haze
+  cameroonLakes: { url: "/stories-media/cameroon/lakes.json", color: "#0369a1" },
   // The atlas of Illinois fishes, 1908 (2026-12-26): dots read from the scans (data-pipeline/atlas_1908.py), and GBIF
   // records of the same fishes from 2000 on, CC0 and CC BY (n records a place)
   ilLooked: { url: "/stories-media/illinois/map-4.json", dots: true, color: "#dc2626" },
@@ -1005,6 +1021,7 @@ export const STORY_GROUPS: StoryGroup[] = [
     // 2026-12-25: Barluenga and others 2006 (Apoyo); Elmer and others 2010 (Apoyeque, about 100 years)
     { id: "ich-crater", ask: "Can one small lake make its own species?",
       bar: "Midas cichlids in the crater lakes",
+      go: { href: "/lake?id=bl-0030", label: "See the crater of Lake Apoyo cut open" },
       answer: "Yes. In Lake Apoyo, a flooded volcano in Nicaragua, one kind of cichlid arrived, and in less than about 10,000 years it had given rise to a second one. Next door, a younger crater shows how such a story may begin.",
       turn: "Your turn: click a name in the key to show one species alone. In how many lakes do you find it?",
       photo: { occurrence: "6352784513", caption: "A Midas cichlid, Amphilophus citrinellus, in Nicaragua, 2026 (iNaturalist observation)." },
@@ -1017,6 +1034,30 @@ export const STORY_GROUPS: StoryGroup[] = [
         { at: [-86.033, 11.92, 11.6], ground: true, only: ["Amphilophus zaliosus"], say: "And from it came this one, the arrow cichlid, slender and at home in open water. It took less than about 10,000 years, and it lives nowhere else." },
         { at: [-86.33, 12.23, 11.6], ground: true, say: "Two more craters near Managua. In Xiloá, the lower one, it seems to have happened again: a slender species of its own, Amphilophus sagittae." },
         { at: [-86.342, 12.247, 13], ground: true, say: "The upper one, Apoyeque, is reached only over a steep rim. The cichlids came about 100 years ago. Some have thick lips, some thin, and they feed differently. Not two species. Perhaps not yet." },
+      ] },
+    // 2027-01-01: Martin and others 2015 (Evolution 69: 1406; sizes, species, gene flow into all the lakes); Poelstra and others 2018
+    // (Molecular Ecology; Ejagham's age, splits and catfish); Ramsar sheet 1643 (Barombi Mbo); IUCN categories as in lake_registry's pages
+    { id: "ich-cameroon", ask: "How did a lake 700 meters wide get nine fishes of its own?",
+      bar: "Three small lakes in Cameroon",
+      answer: "River cichlids got in, and their descendants grew apart inside the lake. DNA adds a twist: now and then more fishes came in from the rivers, and their genes may have helped.",
+      go: { href: "/lake?id=bl-0005", label: "See the crater of Barombi Mbo cut open" },
+      turn: "Your turn: click a dot outside the lakes. Which cichlids live in the rivers around them?",
+      photo: { occurrence: "1457588346", caption: "Pungu maclareni from Barombi Mbo, Cameroon, 2015 (iNaturalist observation). It lives in this one lake." },
+      lede: "You can walk around each of these lakes in a morning. Together they hold more than twenty cichlids that live nowhere else.",
+      headline: "Twenty-six cichlids in three small lakes",
+      reader: "In the forest of western Cameroon lie three small round lakes. Bermin, in an old crater, is about 700 meters wide and has nine cichlids of its own, all of them Coptodon. Barombi Mbo, a larger crater near the town of Kumba, is 2.3 kilometers wide and up to 111 meters deep. Eleven cichlids live there and nowhere else, in five genera, and so does a catfish. Lake Ejagham, farther north, is not in a volcano; its hollow may have been made by a meteorite. It has Coptodon and Sarotherodon of its own. The lakes are bowls without bays or islands that could keep fishes apart. So for a long time they were the best example that one species can become several in one place, where all can meet. Then, in 2015, Christopher Martin and others compared the DNA of the fishes of all three lakes with that of the cichlids in the rivers around. In every lake, river fishes had added their genes again after the first arrival. The species may still have split inside the lakes, but the lakes were never quite closed. Ejagham shows how it may have gone. The lake is about 9,000 years old, and its Coptodon arrived when it was new. For some 8,000 years they seem to have stayed one species. About 2,500 years ago genes came in from a river fish, among them genes for smelling. About 1,200 years ago came the first split, and then another. Whether the new genes helped the fishes to choose their mates by smell is a good guess, not yet a proof. Compare Lake Apoyo in Nicaragua, on the other side of the Atlantic: another crater, other cichlids, and much the same result. A lake this small is also easily harmed. All of Barombi Mbo's own cichlids are listed as Critically Endangered, and in Ejagham a river catfish, brought in around the year 2000, now lives in large numbers.",
+      route: { loose: true, stops: [
+        { at: [9.6345, 5.159], label: "Lake Bermin" },
+        { at: [9.4025, 4.662], label: "Barombi Mbo" },
+        { at: [8.9865, 5.75], label: "Lake Ejagham" },
+      ] },
+      script: [
+        { at: [9.3, 5.2, 7], stops: [1, 2, 3], say: "Western Cameroon. At the numbers are three lakes so small that you hardly see them at this scale. More than twenty cichlids live in them and nowhere else." },
+        { at: [9.6345, 5.159, 13], bare: true, shade: "cameroonLakes", say: "Lake Bermin, in an old crater, is about 700 meters wide. Nine kinds of Coptodon live here, and only here. No bay, no island, nothing that could keep them apart." },
+        { at: [9.4025, 4.662, 12.4], bare: true, shade: "cameroonLakes", say: "Barombi Mbo, a crater 2.3 km wide and up to 111 m deep. Eleven cichlids of its own, of five genera." },
+        { at: [9.3, 5.2, 7], only: ["Coptodon", "Sarotherodon"], stops: [1, 2, 3], say: "Did they all come from one arrival? In 2015 their DNA was compared with that of the river cichlids around. In every lake, river fishes had added genes again later. The lakes were never quite closed." },
+        { at: [8.9865, 5.75, 13], bare: true, shade: "cameroonLakes", say: "Lake Ejagham, about 9,000 years old. Its Coptodon came early and seem to have stayed one species for some 8,000 years. Then genes came in from a river fish, and the split into several began." },
+        { at: [-86.033, 11.92, 11.6], ground: true, bare: true, say: "Another continent: Lake Apoyo in Nicaragua. Another crater, other cichlids, and again several species that live only here. Small lakes like these are where we can watch how species begin." },
       ] },
     { id: "club-riftlakes", ask: "Which lakes hold hundreds of fishes found nowhere else?",
       answer: "Lakes Tanganyika, Malawi and Victoria in East Africa. Most of their cichlids live in one lake and nowhere else, so a species lost there is lost everywhere.",
@@ -1183,6 +1224,32 @@ export const STORY_GROUPS: StoryGroup[] = [
         { at: [12.35, 3.35, 8], bare: true, shade: "batesFishes", stops: [2], say: "152 of Bates's records are from the Dja. Only 43 can be mapped, most of them under the 2, and only by the village on the label. So these dots are approximate. Most labels just say “Ja River”." },
         { at: [13.2, 2.95, 7.1], bare: true, shade: "djaSince", say: "Who drew today's map, then? 1,815 freely shared records after Bates, 1,040 of them by one collector, I. Forbin, in the mid-1990s. Of the 57 species that Bates sent from the Dja, 47 are here again." },
         { at: [13.7, 2.95, 6.9], bare: true, shade: "djaBoumba", say: "Next door, colored: the basin of the Boumba, about four fifths as large. It has 131 records, from six places. That does not mean fewer fishes: as far as the records tell, nobody has collected there for long." },
+      ] },
+    // 2027-01-01: Hildebrand 1939 (Zoologica 24: 15-45; the locks, the chogorro, the tarpon, Roeboides); Smith, Bell & Bermingham 2004
+    // (Proc. R. Soc. B 271: 1889; the numbers of species: Smithsonian release of August 2004); IGB 2025 on the sea fishes; Sharpe
+    // and others on the peacock bass; the dam's dates: Isthmian Canal Commission (lake_registry.json, bl-0032)
+    { id: "hist-gatun", ask: "How did a fish cross from the Atlantic side to the Pacific?",
+      bar: "The fish in the locks",
+      answer: "Through the Panama Canal. Before it was built, two scientists listed the fishes of the rivers on both sides. So when a cichlid of the Atlantic side turned up in a drained lock on the Pacific side in 1937, one of them knew what it meant.",
+      go: { href: "/lake?id=bl-0032", label: "See all fishes of Gatún Lake" },
+      turn: "Your turn: click the dots around the lake. Which are older than 1914, when the canal opened?",
+      photo: { occurrence: "6479980806", caption: "A chogorro, Vieja maculicauda, in Costa Rica, 2024 (iNaturalist observation). It lives in rivers of the Atlantic side, from Mexico to Panama." },
+      lede: "A river valley became a lake, and the lake became a door between two sides of a continent. Somebody had counted the fishes first.",
+      headline: "The fish in the locks",
+      reader: "In January 1911 Seth Meek and Samuel Hildebrand began to collect fishes in Panama. The canal was still being dug, and the Chagres still ran to the Caribbean. They fished the rivers on both sides of the low divide, and the jars went to the museum in Chicago. Of the river fishes of 25 families, 837 records from 1911 and 1912 are on GBIF with a place, and anyone may use them. Then the dam at Gatún was closed. The water rose over the valley, and in October 1913 it joined the long cut through the divide. The canal opened in August 1914, and from then on a fish could swim from the rivers of one side to those of the other. Did any? Hildebrand came back to find out. The locks are emptied now and then for repairs, and in 1935 and 1937 Hildebrand was there and listed what was left in them. In the uppermost chamber of the Miraflores Locks, on the Pacific side, lay six chogorros, Vieja maculicauda, a cichlid that the first survey had met only on the Atlantic side. It was already common in the small lake above. In the lower chamber were four tarpon, big fish of the Atlantic, one gate away from the Pacific. Not every fish went. Two kinds of Roeboides, one from each side, had stayed on their own sides, although both were common in the lakes at either end of the cut. In 2002 researchers of the Smithsonian fished the same two rivers again. Three species had settled in the Chagres from the other side, and five in the Rio Grande on the Pacific side. None of the first species was missing. That is the surprise of this story, but it is not the end. People brought peacock bass to Panama for sport in the 1960s, and it got into the lake. In one arm of the lake, where 12 native fishes were recorded in 1972, much netting some 45 years later brought up only 3 of them. And since larger locks opened in 2016, the lake has filled with fishes of the sea: they were 26 percent of the catch by weight before, and 76 percent in the years 2019 to 2023. We know all this because someone made a list before the water came.",
+      route: { loose: true, stops: [
+        { at: [-79.922, 9.264], label: "Gatún Dam", date: "closed 1913" },
+        { at: [-79.648, 9.048], label: "The cut through the divide" },
+        { at: [-79.5919, 8.9969], label: "Miraflores Locks", date: "emptied 1937" },
+      ] },
+      script: [
+        { at: [-79.72, 9.1, 9], bare: true, shade: "gatunSurvey", say: "Panama, 1911. The canal is not finished. Seth Meek and Samuel Hildebrand catch fishes in the rivers on both sides of the divide: 837 records of river fishes, from 44 places. It is a list from before." },
+        { at: [-79.85, 9.18, 9.3], bare: true, shade: "gatunLake", stops: [1], say: "1, the dam at Gatún. In 1913 it holds back the Chagres for good, and a river valley turns into a lake of more than 300 square kilometers." },
+        { at: [-79.65, 9.05, 11], ground: true, bare: true, stops: [2], say: "2, the cut through the continental divide. In October 1913 the lake's water runs into it. Rivers from two sides of a continent now share their water. Will the fishes use the door?" },
+        { at: [-79.72, 9.1, 9], bare: true, shade: "chogorroOld", say: "Take one fish, the chogorro, Vieja maculicauda. These are its places in the survey of 1911 and 1912. All of them lie on the Atlantic side." },
+        { at: [-79.72, 9.08, 9.2], bare: true, shade: "chogorroNew", stops: [3], say: "From 1928 to 1937: the chogorro in the new lake, and at 3, on the Pacific side. Hildebrand had come back. When the Miraflores Locks were emptied in 1937, six chogorros lay on the floor of the uppermost chamber." },
+        { at: [-79.5919, 8.9969, 13], ground: true, bare: true, stops: [3], say: "In the lowest chamber, the last one before the Pacific, were four tarpon from the Atlantic. Other fishes stayed: two kinds of Roeboides, one from each side, had not crossed." },
+        { at: [-79.72, 9.1, 9], bare: true, shade: "gatunLake", say: "By 2002, three river fishes had settled in the Chagres from the other side, and five in the Rio Grande. None had died out. Then came larger locks, in 2016. Sea fishes went from 26 to 76 percent of the catch in the lake, by weight." },
       ] },
     // 2026-12-25: dates, mailing and the vote: ICZN Opinion 485 (1957); the place: Catalog of Fishes (stream near Tomar) and Seriously Fish
     { id: "hist-day", ask: "How did one day decide the name of a fish?",

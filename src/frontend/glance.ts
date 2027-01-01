@@ -9,7 +9,8 @@ const many = (n: number, one: string, more = `${one}s`) => `${n.toLocaleString("
 /** "in the United States", "in Brazil": English names of countries that take the article. */
 const inLand = (name: string) => (/^(United|Netherlands|Philippines|Democratic Republic|Central African|Dominican Republic|Czech Republic|Bahamas|Gambia|Maldives|Solomon Islands|Cayman Islands)/.test(name) ? `the ${name}` : name);
 
-export interface SpeciesFacts { records: number; basins: number; first?: number; last?: number; countries: { name: string; count: number }[]; common?: string; extinct?: boolean }
+export interface SpeciesFacts { records: number; basins: number; first?: number; last?: number; countries: { name: string; count: number }[]; common?: string; extinct?: boolean;
+  lake?: { name: string; mostly: boolean } } // a fish of one lake (lakeshore.ts): its basins say little
 
 /** "Recorded in 142 river basins of 9 countries, most of all in Brazil (77% of its records), between 1953 and 2025." */
 export function speciesSentence(f: SpeciesFacts): string {
@@ -20,6 +21,7 @@ export function speciesSentence(f: SpeciesFacts): string {
   const share = top && all ? top.count / all : 0;
   const most = f.countries.length > 1 && share >= 0.3 ? `, most of all in ${inLand(top.name)} (${Math.min(99, Math.round(share * 100))}% of its records)` : "";
   const when = f.first ? (f.last && f.last !== f.first ? `, between ${f.first} and ${f.last}` : `, in ${f.first}`) : "";
+  if (f.lake) return `${f.extinct ? "Known only from" : f.lake.mostly ? "Nearly all its records are from" : "Lives only in"} ${f.lake.name}. Recorded ${f.countries.length ? `in ${f.countries.length === 1 ? inLand(f.countries[0].name) : many(f.countries.length, "country", "countries")}` : many(f.records, "time")}${most}${when}.`;
   return `Recorded in ${where}${most}${when}.`;
 }
 

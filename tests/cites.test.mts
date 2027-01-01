@@ -16,6 +16,9 @@ test("listings: a species' own before its genus's and family's", () => {
   assert.equal(a("Acipenser sturio", "Acipenseridae"), "I");
   assert.equal(a("Huso huso", "Acipenseridae"), "II");
   assert.equal(citesOf("Oophaga nova", "", [])!.appendix, "II");
+  assert.equal(a("Alligator mississippiensis"), "II");
+  assert.match(citesText(citesOf("Crocodylus porosus")!), /Appendix I: .*Australia.*Appendix II/);
+  assert.equal(a("Crocodylus johnstoni"), "II");
   assert.equal(a("Danio rerio", "Danionidae"), "");
   assert.equal(citesBadgeHtml(null, String), "");
 });

@@ -7,6 +7,7 @@ import { parseView } from "../src/frontend/viewstate.ts";
 
 const read = (f: string) => JSON.parse(readFileSync(new URL(`../src/frontend/data/${f}`, import.meta.url), "utf8"));
 const pages = read("lake-pages.json"), docs = new Map<string, any>(pages.lakes.map((l: any) => [l.id, read(`lake-${l.id}.json`)]));
+for (const l of pages.lakes) Object.assign(l, docs.get(l.id).about.lake);
 const malawi = pages.lakes.find((l: any) => l.id === "bl-0002");
 
 test("islands are holes in the lake, and the basins carry which way the water runs", () => {

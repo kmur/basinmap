@@ -213,6 +213,7 @@
   {"entity": "bm-0142", "name": "C. Hartt", "identity": "confirmed", "museums": ["USNM"], "years": [1865, 1865], "countries": ["BR"], "basis": "one initial; 1 of 1 dated specimens fit the person’s years; 1 of 1 are on the person’s page already", "by": "owner", "on": "2026-12-31"},
   {"entity": "bm-0143", "name": "W. James", "identity": "confirmed", "museums": ["USNM", "MCZ"], "countries": ["BR"], "basis": "one initial; 2 of 2 are on the person’s page already", "by": "owner", "on": "2026-12-31"},
   {"entity": "bm-0147", "name": "Ternetz", "identity": "confirmed", "museums": ["NHMUK"], "countries": ["PY"], "basis": "the surname only; 1 of 1 are on the person’s page already", "by": "owner", "on": "2026-12-31"},
-  {"entity": "bm-0147", "name": "C. Ternetz", "identity": "confirmed", "museums": ["NHMUK"], "countries": ["PY"], "basis": "one initial; 1 of 1 are on the person’s page already", "by": "owner", "on": "2026-12-31"}
+  {"entity": "bm-0147", "name": "C. Ternetz", "identity": "confirmed", "museums": ["NHMUK"], "countries": ["PY"], "basis": "one initial; 1 of 1 are on the person’s page already", "by": "owner", "on": "2026-12-31"},
+  {"entity": "bm-0066", "name": "Poll Max (Dr.)", "identity": "confirmed", "museums": ["RMCA"], "years": [1946, 1956], "basis": "the full name with the first name last, in Tervuren, Poll’s own museum", "by": "owner", "on": "2027-01-01"}
  ]
 }

@@ -48,7 +48,7 @@ export function countriesHtml(name: string, g: Genus): string {
   if (!rows.length) return "";
   const chip = ([code, n, records, map]: [string, number, number, string?]) => `<a class="life-chip" href="/?dataset=${encodeURIComponent(map || g.m?.[0]?.[0] || "")}&amp;taxon=genus:${encodeURIComponent(name)}&amp;report=country&amp;country=${esc(code)}">${esc(countryName(code).replace(/^the /, ""))} <span>${many(n, "species", "species")}, ${many(records, "record")}</span></a>`;
   const more = rows.slice(FIRST).sort((a, b) => countryName(a[0]).replace(/^the /, "").localeCompare(countryName(b[0]).replace(/^the /, "")));
-  return `<section class="rv-sec" id="countries"><h2>Countries with records <span class="rv-care">(${rows.length})</span></h2><p class="rv-sub">${rows.length > 1 ? "The most species first. Choose a country" : "Choose it"} to see which species were recorded there. Introduced fishes count too. A country that is not here has no mapped record, which does not prove that the genus is absent.</p>
+  return `<section class="rv-sec" id="countries"><h2>Countries with records <span class="rv-care">(${rows.length})</span></h2><p class="rv-sub">${rows.length > 1 ? "The most species first. Choose a country" : "Choose it"} to see which species were recorded there. Introduced species count too. A country that is not here has no mapped record, which does not prove that the genus is absent.</p>
       <p class="life-chips">${rows.slice(0, FIRST).map(chip).join(" ")}</p>${more.length ? `<details class="gn-more"><summary>${many(more.length, "more country", "more countries")}, by name</summary><p class="life-chips">${more.map(chip).join(" ")}</p></details>` : ""}</section>`;
 }
 

@@ -8,6 +8,8 @@ test("the finding in one sentence", () => {
   const f = { records: 296, basins: 41, first: 1972, last: 2026, countries: [{ name: "Colombia", count: 98 }, { name: "Brazil", count: 198 }] };
   assert.equal(speciesSentence(f), "Recorded in 41 river basins of 2 countries, most of all in Brazil (67% of its records), between 1972 and 2026.");
   assert.equal(speciesSentence({ records: 1, basins: 1, first: 1990, last: 1990, countries: [{ name: "United States", count: 1 }] }), "Recorded in 1 river basin of the United States, in 1990.");
+  assert.equal(speciesSentence({ ...f, lake: { name: "Lake Test", mostly: false } }), "Lives only in Lake Test. Recorded in 2 countries, most of all in Brazil (67% of its records), between 1972 and 2026.");
+  assert.match(speciesSentence({ ...f, lake: { name: "Lake Test", mostly: true } }), /^Nearly all its records are from Lake Test\. /);
   assert.equal(speciesSentence({ records: 0, basins: 0, countries: [] }), "No record of it on this map.");
   assert.ok(!speciesSentence({ ...f, countries: ["A", "B", "C", "D"].map((name) => ({ name, count: 1 })) }).includes("most of all"), "no country stands out");
 });

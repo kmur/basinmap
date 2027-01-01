@@ -11,7 +11,7 @@ import { drawMini, placeShapes, viewOf } from "./minimap.ts";
 import { namedInHtml, readNamedAfter } from "./namedafter.ts";
 import { doubtfulInPlace } from "./placedoubt.ts";
 import { readJson } from "./riverdata.ts";
-import { GROUP_ABOUT, LIFE_SKIP, THREATENED, groupName, groupOf, liteOf } from "./riverlife.ts";
+import { GROUP_ABOUT, LIFE_SKIP, NOT_FISH_GROUPS, THREATENED, groupName, groupOf, liteOf } from "./riverlife.ts";
 import { treeOf } from "./taxotree.ts";
 import { mountTree } from "./treemap.ts";
 
@@ -21,8 +21,7 @@ export interface PlaceMap { id: string; title: string; codes: string[]; species:
 export interface PlaceGroup { id: string; name: string; species: number; records: number; threatened: number; maps: PlaceMap[] }
 export interface PlaceLife { fishes: PlaceGroup[]; others: PlaceGroup[]; species: PlaceFish[]; sea: PlaceFish[]; doubtful: (PlaceFish & { why: string })[] }
 
-const NOT_FISH = new Set(["crayfish", "mussel", "frog"]);
-export const isFish = (group: string) => !NOT_FISH.has(group);
+export const isFish = (group: string) => !NOT_FISH_GROUPS.has(group);
 const WATCH = "invasive-watch"; // it repeats other maps' species: used for those that no other map has
 
 /** Every species of the places, once, from all maps together. Strays and fishes of the sea are listed apart, not counted. */

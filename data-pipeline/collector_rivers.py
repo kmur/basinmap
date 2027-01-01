@@ -25,7 +25,7 @@ from pmtiles_writer import decode_mvt_tile, iter_directory_entries, lat_to_tile_
 from species_lite import SKIP
 
 MANY, PART, MOST = 20, 0.1, 6
-NOT_FISHES = {"unionida", "crayfish", "dendrobatidae"}
+NOT_FISHES = {"unionida", "crayfish", "dendrobatidae", "atyidae", "crocodilians"}
 PEOPLE = Path(__file__).parents[1] / "src/frontend/data/collectors.json"
 
 

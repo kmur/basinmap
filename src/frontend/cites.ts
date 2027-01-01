@@ -21,8 +21,19 @@ const SPECIES: Row[] = [
   ...["constellata", "magdalenae", "motoro", "orbignyi", "schroederi", "scobina", "yepezi"].map((e): Row => [`Potamotrygon ${e}`, "III", "Brazil and Colombia"]),
   ["Paratrygon aiereba", "III", "Colombia"],
   ...["Hyloxalus azureiventris", "Allobates femoralis", "Allobates hodli", "Allobates myersi", "Allobates zaparo", "Anomaloglossus rufulus"].map((n): Row => [n, "II"]),
+  // crocodilians (2027-01-01): a species with populations in both appendices is given as I, and the note names those in II
+  ...["Alligator sinensis", "Crocodylus intermedius", "Crocodylus mindorensis", "Crocodylus palustris", "Crocodylus rhombifer", "Crocodylus siamensis", "Mecistops cataphractus", "Osteolaemus tetraspis", "Osteolaemus osborni", "Tomistoma schlegelii", "Gavialis gangeticus"].map((n): Row => [n, "I"]),
+  ["Mecistops leptorhynchus", "I", "", "The appendix names it under Mecistops cataphractus, from which it was split."],
+  ["Crocodylus suchus", "I", "", "The appendix names it under the Nile crocodile, from which it was split."],
+  ["Caiman latirostris", "I", "", "Populations of Argentina and Brazil are in Appendix II: trade needs a permit, and Brazil exports no wild ones commercially."],
+  ["Melanosuchus niger", "I", "", "Populations of Brazil and Ecuador are in Appendix II: trade needs a permit."],
+  ["Crocodylus acutus", "I", "", "Populations of Cuba, Mexico and a part of Córdoba in Colombia are in Appendix II: trade needs a permit."],
+  ["Crocodylus moreletii", "I", "", "Populations of Belize and Mexico are in Appendix II: trade needs a permit."],
+  ["Crocodylus niloticus", "I", "", "Populations of several countries of eastern and southern Africa, and of Egypt, are in Appendix II: trade needs a permit."],
+  ["Crocodylus porosus", "I", "", "Populations of Australia, Indonesia, Malaysia, Papua New Guinea and the Palawan islands of the Philippines are in Appendix II: trade needs a permit."],
+  ["Caiman crocodilus", "II", "", "One subspecies, apaporiensis of Colombia, is in Appendix I."],
 ];
-const GENERA: Row[] = [["Potamotrygon", "III", "Brazil"], ["Hippocampus", "II"],
+const GENERA: Row[] = [["Potamotrygon", "III", "Brazil"], ["Hippocampus", "II"], ...["Crocodylus", "Mecistops", "Osteolaemus", "Alligator", "Caiman", "Melanosuchus", "Paleosuchus", "Gavialis", "Tomistoma"].map((n): Row => [n, "II"]),
   ...["Adelphobates", "Ameerega", "Andinobates", "Dendrobates", "Epipedobates", "Excidobates", "Minyobates", "Oophaga", "Phyllobates", "Ranitomeya"].map((n): Row => [n, "II"])];
 const FAMILIES: Row[] = [["Acipenseridae", "II"], ["Polyodontidae", "II"], ["Pristidae", "I"], ["Carcharhinidae", "II"]];
 

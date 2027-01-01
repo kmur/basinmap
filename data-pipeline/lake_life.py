@@ -1,8 +1,9 @@
 """The lakes of basinmap.org: outline, catchment, shore and species of each lake in lake_registry.json.
 
-    python3 data-pipeline/lake_life.py shapes  WORK            # outlines (HydroLAKES) and catchments (HydroBASINS level 8)
+    python3 data-pipeline/lake_life.py shapes  WORK [bl-0004]  # outlines (HydroLAKES) and catchments (HydroBASINS level 8)
     python3 data-pipeline/lake_life.py records WORK [bl-0004]  # every record in and around each lake, from GBIF
     python3 data-pipeline/lake_life.py build   WORK [bl-0004]  # src/frontend/data/lake-<id>.json and lake-pages.json
+    python3 data-pipeline/lake_life.py index                   # after a change of words, sources or classes in the registry only
     node --experimental-strip-types data-pipeline/lake_counts.mts   # the numbers on /lakes, by the page's own rules
 
 WORK holds LakeATLAS_v10.gdb (figshare 19312001), hybas_<region>_lev08_v1c.zip (data.hydrosheds.org), the FishBase tables
@@ -23,6 +24,7 @@ import urllib.request
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
+from math import exp, lgamma
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -30,11 +32,16 @@ sys.path.insert(0, str(HERE))
 OUT = HERE.parent / "src" / "frontend" / "data"
 COL = "7ddf754f-d193-4cc9-b351-99906754a03b"
 PHILADELPHIA = "de22e531-395a-468b-8830-bd1a8ad04673"
-REGION = {"bl-0006": "na", "bl-0007": "si", "bl-0008": "as", "bl-0010": "as", "bl-0016": "na", "bl-0017": "na", "bl-0018": "na", "bl-0019": "na", "bl-0020": "as", "bl-0021": "as",
-          "bl-0022": "sa", "bl-0023": "au", "bl-0024": "au", "bl-0025": "au", "bl-0026": "eu", "bl-0027": "eu"}  # HydroBASINS file; the others: Africa
+REGION = {"bl-0064": "au", "bl-0065": "na", "bl-0066": "na", "bl-0068": "sa", "bl-0069": "au", "bl-0070": "as", "bl-0071": "sa",
+          "bl-0057": "sa", "bl-0058": "na", "bl-0060": "na", "bl-0061": "na", "bl-0062": "na", "bl-0063": "ar",
+          "bl-0048": "eu", "bl-0049": "eu", "bl-0050": "au", "bl-0052": "na", "bl-0053": "na", "bl-0054": "na", "bl-0055": "na", "bl-0006": "na", "bl-0007": "si", "bl-0008": "as", "bl-0010": "as", "bl-0016": "na", "bl-0017": "na", "bl-0018": "na", "bl-0019": "na", "bl-0020": "as", "bl-0021": "as",
+          "bl-0022": "sa", "bl-0023": "au", "bl-0024": "au", "bl-0025": "au", "bl-0026": "eu", "bl-0027": "eu", "bl-0028": "na", "bl-0029": "na", "bl-0030": "na", "bl-0031": "na", "bl-0032": "na",
+          "bl-0038": "na", "bl-0039": "na", "bl-0040": "au", "bl-0041": "sa", "bl-0042": "eu", "bl-0043": "au", "bl-0044": "au", "bl-0045": "na", "bl-0046": "na", "bl-0047": "sa"}  # HydroBASINS file; the others: Africa
 NOT_A_LIFE_MAP = {"invasive-watch"}  # repeats other maps' records
+NO_POINTS = {"Crocodylidae", "Alligatoridae", "Gavialidae"}  # all in CITES: counted, but their places are not marked
+ON_LAND = {"Dendrobatidae"}  # poison frogs of the forest floor: on an island in a lake, not in it
 
-RULES = {"shoreKm": 0.5, "statedKm": 2.0, "labelKm": 5.0, "tooVagueKm": 5.0, "stretchKm": 10, "besideShoreKm": 2.0, "mostlyShare": 0.8, "mostlyMin": 5}
+RULES = {"shoreKm": 0.5, "statedKm": 2.0, "labelKm": 5.0, "tooVagueKm": 5.0, "stretchKm": 10, "besideShoreKm": 2.0, "mostlyShare": 0.8, "mostlyMin": 5, "compareRecords": 50, "compareTrips": 10}
 
 # a label that speaks of running water, and not of the lake
 RIVER = re.compile(r"\b(river|stream|creek|brook|rivi[eè]re|ruisseau|fleuve|rio|fiume|ditch|canal|pond|swamp|spring|marsh|reservoir|waterfalls?|rapids)\b|\b(r\.|riv\.|cr\.|trib\.?)(?=\s|$|,)", re.I)
@@ -57,6 +64,20 @@ def zone_of(km: float, inside_catchment: bool, label: str, names_lake: bool, uns
         if km <= max(RULES["shoreKm"], min(unsure_km, RULES["statedKm"])):
             return "shore"
     return "catchment" if inside_catchment else "out"
+
+
+def period_of(year: int | None, periods: dict) -> str:
+    """Of a reservoir's life: the river before, the years it filled, the lake. What has no year stays undated."""
+    return "undated" if not year else "before" if year <= periods["before"] else "after" if year >= periods["after"] else "filling"
+
+
+def expected(counts: list, n: int) -> float:
+    """How many species n records would show, drawn from these (Hurlbert's rarefaction): the fair way to set 90 records beside 400."""
+    total = sum(counts)
+    if n >= total:
+        return float(len(counts))
+    none = lambda k: lgamma(total - k + 1) - lgamma(total - k - n + 1) - lgamma(total + 1) + lgamma(total - n + 1) if total - k >= n else None
+    return sum(1 - (exp(none(k)) if none(k) is not None else 0) for k in counts)
 
 
 def evidence_of(listed: str, zones: dict, listed_group: bool = False) -> str:
@@ -127,14 +148,15 @@ def taxa() -> dict:
 
 # --- shapes ----------------------------------------------------------------------------------------------------------
 
-def shapes(work: Path) -> None:
+def shapes(work: Path, only: list = ()) -> None:
     import pyogrio
     import shapely
-    lakes = registry()["lakes"]
+    lakes = [l for l in registry()["lakes"] if not only or l["id"] in only]
     gdb, layer = work / "LakeATLAS_v10.gdb", "LakeATLAS_v10_pol"
-    ids = ",".join(str(h) for l in lakes for h in l["hylak"])
+    ids = ",".join(str(h) for l in lakes for h in l["hylak"]) or "0"
     drawn = pyogrio.read_dataframe(gdb, layer=layer, columns=["Hylak_id"], where=f"Hylak_id IN ({ids})").set_index("Hylak_id").geometry
-    out = {}
+    held = work / "lake-shapes.json"
+    out = json.loads(held.read_text()) if only and held.exists() else {}
     for region in sorted({REGION.get(l["id"], "af") for l in lakes}):
         b = pyogrio.read_dataframe(f"/vsizip/{work}/hb_{region}.zip/hybas_{region}_lev08_v1c.shp", columns=["HYBAS_ID", "NEXT_DOWN", "PFAF_ID", "UP_AREA"])
         by = b.set_index("HYBAS_ID")
@@ -152,9 +174,10 @@ def shapes(work: Path) -> None:
 
         def touched(g):
             t = b.iloc[b.sindex.query(g, predicate="intersects")]
-            return t[(shapely.area(shapely.intersection(t.geometry.values, g)) / g.area > 0.0005) | (len(t) == 1)]
+            share = shapely.area(shapely.intersection(t.geometry.values, g)) / g.area
+            return t if share.sum() < 0.1 else t[(share > 0.0005) | (len(t) == 1)]  # the Caspian is no part of any basin: those at its shore
         for l in [x for x in lakes if REGION.get(x["id"], "af") == region]:
-            g = shapely.make_valid(shapely.union_all([drawn[h] for h in l["hylak"]]))
+            g = shapely.make_valid(shapely.union_all([drawn[h] for h in l["hylak"]] or [shapely.from_wkt((HERE / "lake-outlines" / f"{l['id']}.wkt").read_text())]))
             held = work / f"seasons-{l['id']}.json"  # lake_seasons.py: what floods belongs to the lake
             if held.exists():
                 g = shapely.make_valid(shapely.union(g, shapely.from_wkb(json.loads(held.read_text())["reach"])))
@@ -164,6 +187,8 @@ def shapes(work: Path) -> None:
             for h in l.get("above", ()):  # a great lake upstream: its water passes through, its land is not this lake's own
                 higher = pyogrio.read_dataframe(gdb, layer=layer, columns=["Hylak_id"], where=f"Hylak_id = {h}").geometry.iloc[0]
                 seen -= upstream(touched(higher).HYBAS_ID) - set(t.HYBAS_ID)
+            if l.get("within"):  # on a great river, such as the Nile: only the land up to so many km from the lake
+                seen = {h for h, d in zip(list(seen), shapely.distance(by.loc[list(seen)].geometry.values, g)) if d * 111 <= l["within"]}
             # the way out: the basin the river leaves from, and those it runs through down to the sea
             way = [max(t.HYBAS_ID, key=lambda h: by.UP_AREA[h])]
             while by.NEXT_DOWN[way[-1]]:
@@ -180,7 +205,7 @@ def shapes(work: Path) -> None:
 
 # --- records ---------------------------------------------------------------------------------------------------------
 
-KEEP = ("gbifID", "datasetKey", "decimalLatitude", "decimalLongitude", "coordinateUncertaintyInMeters", "year", "locality", "waterBody", "verbatimLocality",
+KEEP = ("gbifID", "datasetKey", "eventDate", "decimalLatitude", "decimalLongitude", "coordinateUncertaintyInMeters", "year", "locality", "waterBody", "verbatimLocality",
         "establishmentMeans", "basisOfRecord", "countryCode", "family", "scientificName", "genus")
 
 
@@ -277,7 +302,7 @@ def fishbase(work: Path):
     code.update({stem(f"{g} {s}"): c for g, s, c in zip(sp.Genus, sp.Species, sp.SpecCode)})
     eco = pd.read_parquet(work / "ecosystem.parquet", columns=["E_CODE", "Speccode", "Status"])
     ref = pd.read_parquet(work / "ecosystemref.parquet", columns=["E_CODE", "EcosystemName", "EcosystemType"])
-    lakes = set(ref[ref.EcosystemType.astype(str).str.contains("ake")].E_CODE)
+    lakes = set(ref[ref.EcosystemType.astype(str).str.contains("ake")].E_CODE) | {e for l in registry()["lakes"] for e in l.get("fishbase", [])}  # Bangweulu stands there as a wetland
     of = defaultdict(dict)
     for e, s, st in zip(eco.E_CODE, eco.Speccode, eco.Status):
         if e in lakes:
@@ -328,6 +353,7 @@ def build(work: Path, only: list) -> None:
     shape_of = json.loads((work / "lake-shapes.json").read_text())
     code, fb_name, eco, eco_name = fishbase(work)
     world6 = {str(r[1]): r for r in json.loads((OUT / "basin-names-world.json").read_text("utf-8"))["basins"]}
+    endemic_in = {code.get(stem(n), stem(n)): l["name"] for l in reg["lakes"] for n in reg["lists"].get(l.get("list", ""), {}).get("endemic", [])}
     endemic_of = {s: e for l in reg["lakes"] for e in l.get("fishbase", []) for s, st in eco[e].items() if st == "endemic"}
     today = date.today().isoformat()
     for l in reg["lakes"]:
@@ -364,13 +390,28 @@ def build(work: Path, only: list) -> None:
             listed[code.get(stem(n), stem(n))] = ("native", n)
         for n in l.get("recheck", {}).get("left", []):
             listed.pop(code.get(stem(n), stem(n)), None)
+        not_river = re.compile(l.get("notRiver", "(?!)"), re.I)  # the Canal Zone is no canal
+        periods, past, trips = (l.get("dam") or {}).get("periods"), {}, defaultdict(set)
+        doubt = {code.get(stem(n), stem(n)) for n in l.get("recheck", {}).get("doubt", [])}
         species, zones, elsewhere, years, basis, sets, countries, unnamed = {}, Counter(), {}, Counter(), Counter(), Counter(), Counter(), Counter()
         for i, r in enumerate(rows):
+            if r["datasetKey"] in l.get("leaveDatasets", ()):  # a species list given as records; the lake's notes say why
+                continue
             label = " · ".join(str(r.get(k, "")) for k in ("locality", "verbatimLocality", "waterBody"))
             if captive_text(label):
                 z = "vague"
             else:
-                z = zone_of(float(km[i]), bool(inside[i]), label, bool(names_lake.search(label)) or r["datasetKey"] in l.get("datasets", ()), float(r.get("coordinateUncertaintyInMeters") or 0) / 1000, only_country(r["datasetKey"], r["decimalLongitude"], r["decimalLatitude"]))
+                z = zone_of(float(km[i]), bool(inside[i]), not_river.sub("", label), bool(names_lake.search(label)) or r["datasetKey"] in l.get("datasets", ()), float(r.get("coordinateUncertaintyInMeters") or 0) / 1000, only_country(r["datasetKey"], r["decimalLongitude"], r["decimalLatitude"]))
+            if r.get("fam", r.get("family")) in ON_LAND:
+                continue
+            if periods and z != "vague" and (km[i] <= RULES["shoreKm"] or z in ("shore", "label")):  # the land under the lake, whatever ran there
+                when = period_of(r.get("year"), periods)
+                trips[when].add((r.get("eventDate") or r.get("year"), round(r["decimalLongitude"], 2), round(r["decimalLatitude"], 2)))
+                if "sk" in r and not withheld([r["sp"]]):
+                    past.setdefault(r["sk"], {"n": r["sp"], "fam": r.get("fam", r.get("family", "")), "map": next((maps[k] for k in reversed(r["cls"]) if k in maps), "default"), "c": Counter()})["c"][when] += 1
+                if when != "after":  # a fish of the river, or nobody knows: not counted for the lake
+                    zones["river" if when in ("before", "filling") else "undated"] += 1
+                    continue
             zones[z] += 1
             if z in ("vague", "out"):
                 continue
@@ -395,7 +436,8 @@ def build(work: Path, only: list) -> None:
                 e = r["establishmentMeans"]
                 s["est"][str(e.get("concept", e) if isinstance(e, dict) else e).lower()] += 1
             if at:
-                s["at"].append(i)
+                if s["fam"] not in NO_POINTS:
+                    s["at"].append(i)
         # the lake's list, by today's name or an older one
         found, genera = set(), reg["alsoNamed"]["genera"]
 
@@ -410,9 +452,13 @@ def build(work: Path, only: list) -> None:
             s["st"] = st if st in ("endemic", "native", "introduced") else ""
             s["said"] = st if st and not s["st"] else ""  # questionable, misidentification, error, extirpated
             other = endemic_of.get(key)
-            if other and other not in l.get("fishbase", []) and not s["st"]:
+            if not s["st"] and endemic_in.get(key, l["name"]) != l["name"]:
+                s["home"] = endemic_in[key]
+            elif other and other not in l.get("fishbase", []) and not s["st"]:
                 s["home"] = f"{'' if 'ake' in eco_name[other] else 'Lake '}{eco_name[other]}"
-            s["ev"] = evidence_of(s["st"], s["z"], bool(l.get("fullList")) and s["map"] not in ("unionida", "crayfish"))
+            s["ev"] = evidence_of(s["st"], s["z"], bool(l.get("fullList")) and s["map"] not in ("unionida", "crayfish", "atyidae", "crocodilians"))
+            if key in doubt:
+                s["ev"] = "uncertain"
         ask_world = [k for k, s in species.items() if l.get("shore") and not s["st"] == "endemic" and sum(s["z"].values()) >= RULES["mostlyMin"]]
         wcache = work / f"world-{l['id']}.json"
         known = json.loads(wcache.read_text()) if wcache.exists() else {}
@@ -464,6 +510,18 @@ def build(work: Path, only: list) -> None:
                "datasets": [[k, titles[k], n] for k, n in sets.most_common(12)], "sets": len(sets),
                "species": [row(s) for s in ordered], "elsewhere": [row(s, True) for s in rest],
                "unseen": sorted([n, st, *([1] if key in near_by else [])] for key, (st, n) in listed.items() if key not in found and st in ("endemic", "native", "introduced") and n)}
+        if periods:
+            order = ("before", "filling", "after", "undated")
+            group = {w: [x["c"][w] for x in past.values() if x["c"][w]] for w in order}
+            doc["history"] = {"periods": {w: [sum(group[w]), len(group[w]), len(trips[w])] for w in order},
+                              "species": [[k, x["n"], x["fam"], x["map"], *(x["c"][w] for w in order)] for k, x in sorted(past.items(), key=lambda kv: kv[1]["n"])]}
+            few = min(sum(group["before"]), sum(group["after"]))
+            if not l["dam"]["periods"].get("unlike") and few >= RULES["compareRecords"] and min(len(trips["before"]), len(trips["after"])) >= RULES["compareTrips"]:
+                doc["history"]["even"] = [few, round(expected(group["before"], few), 1), round(expected(group["after"], few), 1)]
+        if l.get("beyond"):  # an animal no map of ours holds, such as Baikal's seal: only its number of records
+            g = shapely.simplify(lake, 0.01).buffer(0.01)
+            wkt = shapely.to_wkt(shapely.geometry.polygon.orient(shapely.Polygon(max(getattr(g, "geoms", [g]), key=lambda p: p.area).exterior), 1.0), rounding_precision=3)
+            doc["beyond"] = [[b["name"], ask(wkt, [b["col"]], [])["count"]] for b in l["beyond"]]
         doc["points"] = [v for p in points for v in p]
         extra = work / f"shoals-{l['id']}.json"
         if extra.exists():
@@ -480,28 +538,37 @@ def build(work: Path, only: list) -> None:
     write_index(reg)
 
 
+HERE_ONLY = ("leaveDatasets", "label", "fishbase", "shore", "datasets", "fullList", "seasons", "above", "within", "recheck", "notRiver")  # for this script alone
+
+
 def write_index(reg: dict) -> None:
-    """lake-pages.json: the registry without what only this script needs, and the counts of each page."""
+    """lake-pages.json, the light list that /lakes, the main map and every lake's page read; and `about` in the file of each lake: its
+    row of the registry with the sources it names."""
     lakes = []
+    had = OUT / "lake-pages.json"  # the counts are the page's own: data-pipeline/lake_counts.mts, to be run after this
+    counted = {x["id"]: x.get("counts") for x in json.loads(had.read_text("utf-8"))["lakes"]} if had.exists() else {}
     for l in reg["lakes"]:
         f = OUT / f"lake-{l['id']}.json"
         if not f.exists():
             continue
         d = json.loads(f.read_text("utf-8"))
-        row = {k: v for k, v in l.items() if k not in ("label", "fishbase", "shore", "datasets", "fullList", "area", "seasons", "above", "recheck")}
+        row = {k: v for k, v in l.items() if k not in HERE_ONLY and k != "area"}
         if l.get("list"):
             row["listSource"], row["listAbout"] = reg["lists"][l["list"]]["source"], reg["lists"][l["list"]]["about"]
         elif l.get("fishbase"):
             row["listSource"], row["listAbout"] = "fishbase", ""
+        row["listFull"] = bool(l.get("fishbase") or l.get("list") and not reg["lists"][l["list"]].get("partial"))
+        text = json.dumps(row, ensure_ascii=False)
+        about = {"lake": row, "sources": {k: v for k, v in reg["sources"].items() if f'"{k}"' in text or k == "gsw" and "seasons" in d}}
+        if d.get("about") != about:
+            d["about"] = about
+            f.write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
         size = max(d["box"][2] - d["box"][0], d["box"][3] - d["box"][1])
-        row.update(box=d["box"], basins=d["basins"], outline=d["outline"] if len(d["outline"]) < 6000 else smaller(d["outline"], size / 150))
-        row["drawn"] = l["area"]  # km² in HydroLAKES, by which a click on the map knows the lake
-        lakes.append(row)
-    had = OUT / "lake-pages.json"  # the counts are the page's own: data-pipeline/lake_counts.mts, to be run after this
-    counted = {x["id"]: x.get("counts") for x in json.loads(had.read_text("utf-8"))["lakes"]} if had.exists() else {}
-    for row in lakes:
-        row["counts"] = counted.get(row["id"]) or {"species": 0, "endemic": 0, "more": 0}
-    (OUT / "lake-pages.json").write_text(json.dumps({"schema": "basinmap-lake-pages/1", "sources": reg["sources"], "lakes": lakes}, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+        fact = {x["what"]: x for x in l["facts"]}
+        lakes.append({**{k: l[k] for k in ("id", "name", "names", "type", "countries", "region", "catchment") if l.get(k)}, "class": {k: v["v"] for k, v in l["class"].items()},
+                      "facts": [fact[k] for k in ("area", "maximum depth") if k in fact], "box": d["box"], "basins": d["basins"], "drawn": l["area"],  # km² in HydroLAKES, by which a click on the map knows the lake
+                      "thumb": smaller(d["outline"], size / 60), "counts": counted.get(l["id"]) or {"species": 0, "endemic": 0, "more": 0, "threatened": 0, "data": "few"}})
+    had.write_text(json.dumps({"schema": "basinmap-lake-pages/2", "groups": reg["groups"], "lakes": lakes}, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
 
 
 def smaller(text: str, tol: float) -> str:
@@ -534,8 +601,11 @@ def smaller(text: str, tol: float) -> str:
 
 
 if __name__ == "__main__":
-    todo, where, *ids = sys.argv[1:]
-    if todo == "shapes":
-        shapes(Path(where))
+    todo, *rest = sys.argv[1:]
+    where, ids = (rest or [""])[0], rest[1:]
+    if todo == "index":  # after a change of words or classes in the registry
+        write_index(registry())
+    elif todo == "shapes":
+        shapes(Path(where), ids)
     else:
         {"records": records, "build": build}[todo](Path(where), ids)

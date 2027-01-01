@@ -116,7 +116,7 @@ class Rules(unittest.TestCase):
         next(r for r in rows if r["rule"] == "honored")["answer"] = "no"
         new = d.accept(rows, found, reg, "A. Curator", ["A"], "2026-12-31")
         self.assertEqual({(r["type"], r["from"], r["to"]) for r in new}, {("named-from", BRUNO, ADA), ("genus-after", DORA, CLEO), ("taught", BRUNO, ADA)})  # A as a whole, but "no" stands
-        self.assertEqual(g.problems({**reg, "relations": new, "attributions": []}), [])
+        self.assertEqual(g.problems({**reg, "relations": new, "attributions": [], "publications": [], "specimens": [], "waters": {}}), [])
         self.assertEqual([r.get("certainty") for r in new if r["type"] == "taught"], ["probable"])  # our own sentence is no source
         self.assertEqual(d.accept(rows, found, {**reg, "relations": new}, "A. Curator"), [])  # once is enough
 

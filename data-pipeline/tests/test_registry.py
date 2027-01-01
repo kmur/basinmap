@@ -11,6 +11,7 @@ import registry as g
 import registry_attribute  # noqa: E402
 import registry_site as site  # noqa: E402
 import registry_match as m  # noqa: E402
+import publications  # noqa: E402
 
 REAL = g.load()
 YES = {"by": "A. Curator", "on": "2026-12-31"}
@@ -20,7 +21,7 @@ def fictional(**more):
     """An invented registry: a collector, an author, an artist, a group and a survey."""
     who = [("bm-9001", "person", "Ada Quillfeather"), ("bm-9002", "person", "Bruno Tarnwater"), ("bm-9003", "person", "Cleo Inkwell"),
            ("bm-9004", "group", "Quillfeather and Tarnwater"), ("bm-9005", "expedition", "Lake Nowhere Expedition"), ("bm-9006", "program", "Nowhere Survey")]
-    reg = {**copy.deepcopy(REAL), "entities": [{"id": i, "type": t, "name": n} for i, t, n in who], "names": [], "relations": [], "rules": [], "attributions": [], "eponyms": []}
+    reg = {**copy.deepcopy(REAL), "entities": [{"id": i, "type": t, "name": n} for i, t, n in who], "names": [], "relations": [], "rules": [], "attributions": [], "eponyms": [], "publications": [], "specimens": [], "waters": {}}
     reg["entities"][3]["members"] = ["bm-9001", "bm-9002"]
     reg.update(more)
     return reg
@@ -380,6 +381,65 @@ class Classes(unittest.TestCase):
             es = json.loads((home / "entities.json").read_text())["entities"]
             self.assertEqual((es[0]["id"], es[1]["id"]), ("bm-0007", "bm-0008"))
             self.assertEqual(g.sync(home), 0)
+
+
+class MuseumsAndPublications(unittest.TestCase):
+    """Invented, but for the types of link."""
+
+    def setUp(self):
+        g1, g2 = "2784e794-f70f-4455-854d-110f8ab37d19", "2406d0ea-4647-4181-903d-b523057b208c"
+        self.reg = fictional(publications=[{"id": "bp-9001", "title": "On the fishes of Lake Nowhere", "year": 1950, "authors": [{"name": "Ada Quillfeather", "entity": "bm-9001"}, {"name": "Some Body"}], "cited": ["Quillfeather, A. (1950). On the fishes of"], "of": "bm-9005", **YES}],
+                             specimens=[{"id": "jar:bm-9011/12", "what": "Holotype", "name": "Aa bb", "taxon": "taxon:ABC", "species": "Aa bb", "records": ["gbif:1", "gbif:2"], "publication": "bp-9001", "sensitive": False, **YES}])
+        self.reg["entities"] += [{"id": "bm-9010", "type": "institution", "name": "Nowhere Museum", "city": "Nowhere", "country": "BE", "codes": ["NOW"], "read": "2026-12-31", "same": {"grscicoll": g1}}, {"id": "bm-9011", "type": "collection", "name": "Fishes", "of": "bm-9010", "read": "2026-12-31", "same": {"grscicoll": g2}}]
+
+    def wrong(self, change, words):
+        reg = copy.deepcopy(self.reg)
+        change(reg)
+        self.assertTrue([p for p in g.problems(reg) if words in p], (words, g.problems(reg)))
+
+    def test_sound_and_linked_both_ways_without_a_row(self):
+        self.assertEqual(g.problems(self.reg), [])
+        ways = g.both_ways(self.reg)
+        kinds = lambda i: {(r["label"], r["other"]) for r in ways[i]}  # noqa: E731
+        self.assertEqual(kinds("bm-9001"), {("wrote", "bp-9001")})
+        self.assertEqual(kinds("bp-9001"), {("written by", "bm-9001"), ("reports results of", "bm-9005"), ("first described", "jar:bm-9011/12")})
+        self.assertEqual(kinds("bm-9005"), {("results published in", "bp-9001")})  # the author did not "take part"
+        self.assertEqual(kinds("bm-9010"), {("includes", "bm-9011")})
+        self.assertIn(("is kept in", "bm-9011"), kinds("jar:bm-9011/12"))
+
+    def test_what_is_refused(self):
+        pub, jar = lambda r: r["publications"][0], lambda r: r["specimens"][0]  # noqa: E731
+        self.wrong(lambda r: r["entities"][-1].update(of="bm-9001"), "a collection belongs to a museum")
+        self.wrong(lambda r: r["entities"][-1]["same"].update(grscicoll="2784e794-f70f-4455-854d-110f8ab37d19"), "is already bm-9010")
+        self.wrong(lambda r: pub(r)["authors"][0].update(entity="bm-9002"), "is not bm-9002")
+        self.wrong(lambda r: pub(r).update(cited=["Quillfeather, A."]), "too short")
+        self.wrong(lambda r: pub(r).update(same={"doi": "doi.org/10.1/x"}), "is not a doi number")
+        self.wrong(lambda r: r["publications"].append({**pub(r), "id": "bp-9002"}), "also finds bp-9001")
+        self.wrong(lambda r: pub(r).update(of="bm-9001"), "results of an expedition")
+        self.wrong(lambda r: jar(r).update(sensitive=True), "none of a sensitive species")
+        self.wrong(lambda r: jar(r).update(species="Betta mulyadii"), "none of a sensitive species")
+        self.wrong(lambda r: jar(r).update(id="jar:bm-9010/12"), "with the number of a collection")
+        self.wrong(lambda r: r["specimens"].append({**jar(r), "id": "jar:bm-9011/13"}), "stands twice")
+        self.wrong(lambda r: r["relations"].append(link("r-9001", "wrote", "bm-9001", "jar:bm-9011/99")), "is unknown")
+        self.wrong(lambda r: r["relations"].append(link("r-9001", "held-in", "bm-9001", "bm-9011")), "does not go from a person")
+
+    def test_nobody_writes_after_death_without_a_reason(self):
+        late = {"bm-9001": {"of": "life", "from": 1850, "to": 1930}}
+        self.assertTrue(g.time_problems(self.reg, late))
+        self.reg["publications"][0]["exception"] = {"why": "printed late", "url": "https://example.org"}
+        self.assertEqual(g.time_problems(self.reg, late), [])
+
+    def test_species_are_found_by_the_citation_alone(self):
+        names = {"ABC": "Aa bb", "ABD": "Aa cc", "ABE": "Aa dd"}
+        cites = {"ABC": "Quillfeather, A. 1950. On the fishes of Lake Nowhere. J. 1: 2", "ABD": "Quillfeather, A. (1950). Another paper", "ABE": "Quillfeather, A. (1950). On the Fishes of Lake Nowhere"}
+        self.assertEqual(publications.described(self.reg["publications"], cites, names), {"bp-9001": [["ABC", "Aa bb"], ["ABE", "Aa dd"]]})
+
+    def test_no_single_specimen_of_a_species_whose_places_we_leave_out(self):
+        first = json.loads((g.DATA / "first-specimens.json").read_text(encoding="utf-8"))["species"]
+        self.assertEqual([s["id"] for s in REAL["specimens"] if first.get(s["taxon"][6:], {}).get("x")], [])
+
+    def test_the_files_of_the_site_are_up_to_date(self):
+        self.assertEqual(site.RECORDS.read_text(encoding="utf-8"), site.made_records(), "run registry_site.py")
 
 
 if __name__ == "__main__":

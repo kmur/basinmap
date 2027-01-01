@@ -58,16 +58,27 @@ class Zones(unittest.TestCase):
         reg = lk.registry()
         for l in reg["lakes"]:
             self.assertRegex(l["id"], r"^bl-\d{4}$")
-            self.assertTrue(l["hylak"] and l["facts"] and l["label"], l["name"])
+            self.assertTrue((l["hylak"] or l.get("drawn")) and l["facts"] and l["label"], l["name"])
             for f in l["facts"]:
                 self.assertIn(f["source"], reg["sources"])
         self.assertNotIn("invasive-watch", lk.taxa().values())
 
 
+class Dammed(unittest.TestCase):
+    def test_the_time_of_a_record(self):
+        p = {"before": 1911, "after": 1915}
+        self.assertEqual([lk.period_of(y, p) for y in (1911, 1912, 1914, 1915, None)], ["before", "filling", "filling", "after", "undated"])
+
+    def test_equal_numbers_of_records(self):
+        self.assertAlmostEqual(lk.expected([5, 5], 1), 1)
+        self.assertEqual(lk.expected([5, 5], 10), 2)
+        self.assertLess(lk.expected([97, 1, 1, 1], 50), 3)  # rare ones are easily missed
+
+
 class Files(unittest.TestCase):
     def test_every_lake_says_where_its_water_goes(self):
         lakes = {l["id"]: l for l in json.loads((Path(lk.__file__).parent / "lake_registry.json").read_text(encoding="utf-8"))["lakes"]}
-        small = {"bl-0004", "bl-0005", "bl-0015", "bl-0023", "bl-0024"}  # their own land is smaller than one level 8 basin
+        small = {"bl-0004", "bl-0005", "bl-0015", "bl-0023", "bl-0024", "bl-0030", "bl-0031", "bl-0040", "bl-0043", "bl-0044", "bl-0048", "bl-0050", "bl-0061", "bl-0069"}  # their own land is smaller than one level 8 basin
         for f in lk.OUT.glob("lake-bl-*.json"):
             flow, lake = json.loads(f.read_text(encoding="utf-8"))["flow"], lakes[f.stem[5:]]
             self.assertEqual(bool(flow.get("out") and flow["way"]), not lake.get("outflowNote"), f.name)  # closed lakes have no way out

@@ -17,6 +17,7 @@ Albino cory: Corydoras aeneus
 Alligator gar: Atractosteus spatula
 Altum angel: Pterophyllum altum
 Altum angelfish: Pterophyllum altum
+Amano shrimp: Caridina multidentata
 American flagfish: Jordanella floridae
 American paddlefish: Polyodon spathula
 Angelfish: Pterophyllum
@@ -31,6 +32,7 @@ Auratus cichlid: Melanochromis auratus
 Australian rainbowfish: Melanotaenia fluviatilis, Melanotaenia splendida
 Axelrod's rasbora: Sundadanio axelrodi
 Bala shark: Balantiocheilos melanopterus
+Bamboo shrimp: Atyopsis moluccensis
 Banded panchax: Epiplatys annulatus
 Banded rainbowfish: Melanotaenia trifasciata
 Bandit cory: Corydoras metae
@@ -38,6 +40,7 @@ Banjo catfish: Bunocephalus coracoideus
 Barbel: Barbus barbus
 Barramundi: Lates calcarifer
 Beacon tetra: Hemigrammus ocellifer
+Bee shrimp: Caridina logemanni
 Betta fish: Betta splendens
 Betta: Betta splendens
 Black arowana: Osteoglossum ferreirai
@@ -100,6 +103,7 @@ Butterfly splitfin: Ameca splendens
 Calvus: Altolamprologus calvus
 Candiru: Vandellia cirrhosa
 Cape lopez lyretail: Aphyosemion australe
+Cardinal shrimp: Caridina dennerli
 Cardinal tetra: Paracheirodon axelrodi
 Carp: Cyprinus carpio
 Celebes halfbeak: Nomorhamphus liemi
@@ -110,6 +114,7 @@ Channel cat: Ictalurus punctatus
 Checker barb: Oliotius oligolepis
 Cherry barb: Puntius titteya
 Cherry salmon: Oncorhynchus masou
+Cherry shrimp: Neocaridina davidi
 Chili rasbora: Boraras brigittae
 Chinese algae eater: Gyrinocheilus aymonieri
 Chinese high fin banded shark: Myxocyprinus asiaticus
@@ -140,6 +145,7 @@ Coral red pencilfish: Nannostomus mortenthaleri
 Cory: Corydoras
 Crappie: Pomoxis annularis, Pomoxis nigromaculatus
 Croaking gourami: Trichopsis vittata
+Crystal red shrimp: Caridina logemanni
 Cuckoo catfish: Synodontis multipunctatus, Synodontis grandiops
 Cutthroat trout: Oncorhynchus clarkii
 Cutthroat: Oncorhynchus clarkii
@@ -328,6 +334,7 @@ Norman's lampeye: Poropanchax normani
 Northern pike: Esox lucius
 Northern snakehead: Channa argus
 Odessa barb: Pethia padamya
+Opae ula: Halocaridina rubra
 Opaline gourami: Trichopodus trichopterus
 Orange chromide: Pseudetroplus maculatus
 Ornate bichir: Polypterus ornatipinnis
@@ -380,6 +387,7 @@ Rainbow shark: Epalzeorhynchos frenatum
 Rainbow snakehead: Channa bleheri
 Rainbow trout: Oncorhynchus mykiss
 Ram cichlid: Mikrogeophagus ramirezi
+Red cherry shrimp: Neocaridina davidi
 Red devil cichlid: Amphilophus labiatus
 Red eye tetra: Moenkhausia sanctaefilomenae
 Red hook silver dollar: Myloplus rubripinnis
@@ -488,6 +496,7 @@ Tiger barb: Puntigrus tetrazona
 Tiger fish: Hydrocynus vittatus
 Tiger oscar: Astronotus ocellatus
 Tiger shovelnose catfish: Pseudoplatystoma fasciatum, Pseudoplatystoma tigrinum
+Tiger shrimp: Caridina mariae
 Tire track eel: Mastacembelus armatus, Mastacembelus favus
 Tucunaré: Cichla
 Turquoise killifish: Nothobranchius furzeri
@@ -496,6 +505,7 @@ Twig catfish: Farlowella acus, Farlowella vittata
 Umbrella cichlid: Apistogramma borellii
 Upside down catfish: Synodontis nigriventris
 Vampire pleco: Leporacanthicus galaxias
+Vampire shrimp: Atya gabonensis
 Variatus platy: Xiphophorus variatus
 Venustus: Nimbochromis venustus
 Vietnamese cardinal minnow: Tanichthys micagemmae

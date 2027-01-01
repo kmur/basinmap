@@ -10,6 +10,7 @@ import { COL_XR_CHECKLIST, gbifSearchPage, searchUrl, taxonParams } from "./gbif
 import { basinTiles, HABITAT_NOTE, habitatSentence, habitatTiles, speciesSentence, tilesHtml } from "./glance.ts";
 import { fold } from "./globalsearch.ts";
 import { groupChipsHtml, type LifeFilter } from "./lifeview.ts";
+import { lakesOf, onShore } from "./lakefish.ts";
 import { basinShapes, drawMini, type Ring } from "./minimap.ts";
 import { dataAt, lite, maps, nativity, which } from "./pagedata.ts";
 import { gbifImageCacheUrl, heroPhoto, photosFromSearch } from "./photos.ts";
@@ -90,8 +91,9 @@ function drawHome(h: Home, basin: string): void {
       <div><dt>${badge("basin")}</dt><dd>One river with its land, often larger than a county. Two species recorded here may live in different streams, one in rapids, one in a swamp.</dd></div>
       <div><dt>${badge("place")}</dt><dd>A single record: the place, the day, and what its collector wrote. The closest these data come to a microhabitat, and only as good as the label.</dd></div></dl>
       <p class="rv-sub">None of it measures the water. For temperature, acidity and hardness of a stream you need someone who measured it there: look for the paper or trip report behind the record.</p></section>`;
-  void basinShapes(h.used.slice(0, 60).map((b) => [String(h.env.get(b.id)?.[0] || ""), b.id])).then((shapes) => {
-    if (home === h) drawMini($("hb-mini"), shapes.length ? { shapes, href: report.replace("report=species&", ""), label: `Small map: the river basins of ${title}. Open the map.`, maxZoom: 7 } : null);
+  void lakesOf([h.key]).then(async (lakes) => {
+    const on = onShore(h.key, h.used.map((b) => [b.id, 0, b.records, 0]), lakes.get(h.key)), shapes = await basinShapes(on.basins.slice(0, 60).map((id) => [String(h.env.get(id)?.[0] || ""), id])), lake = lakes.get(h.key);
+    if (home === h) drawMini($("hb-mini"), shapes.length || on.shores.length ? { shapes, shores: on.shores, href: report.replace("report=species&", ""), label: `Small map: ${lake ? lake.name : "the river basins"}${lake ? ", the home" : ""} of ${title}. Open the map.`, maxZoom: 7 } : null);
   });
   void once("/fish-water.json").then((doc) => { if (home === h && $("hb-water")) $("hb-water").innerHTML = waterHtml(waterOf(doc, h.key), esc); });
   void gbif(searchUrl([...taxonParams(h.key, h.keyType), ["mediaType", "StillImage"], ["limit", "24"]])).then((json) => {

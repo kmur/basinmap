@@ -127,7 +127,7 @@ import { CONFIDENCE_ABOUT, confidenceBadgeHtml, confidenceOf } from "./confidenc
 import { revealPanel, roomForReport, setupPanels } from "./panels.js";
 import { ATLAS } from "./atlasnumbers.js";
 import { dayInWords, roughly } from "./frontcards.js";
-import { HABITAT_NOTE, basinTiles, compositionHtml, habitatSentence, habitatTiles, speciesSentence, tilesHtml, togetherHtml } from "./glance.js"; // 2026-12-26
+import { HABITAT_NOTE, basinTiles, compositionHtml, habitatSentence, habitatTiles, speciesSentence, tilesHtml, togetherHtml, type SpeciesFacts } from "./glance.js"; // 2026-12-26
 import { askTaxa } from "./asktaxa.js"; // 2026-12-26
 import { EXTENSION_URL, SCREEN_EXAMPLE, SPECIES_EXAMPLE, TOOL_KEY, asksForMenu, toolOfAddress, toolStep, waitingText, waitingTool, type ToolId } from "./tools.js";
 import { drawTools, showTools } from "./toolsmenu.js"; // 2026-12-28
@@ -221,13 +221,16 @@ import { CONNECTED_NOTE, NEAR_HOPS, NearHit, UpstreamHit, connectedCalloutHtml, 
 import { freeLabelSide, WELCOME_FISHES, WELCOME_TEXT, basinHeading, basinSize, basinSummary, dotMargin, hoverHint, mapsButtonText, recordCountries, roughPlace, welcomeLead } from "./firstvisit.js"; // 2026-12-22
 import { nearNames, nameOfBasin, basinItems, basinPlaces, addHucNames, addSmallRivers, addWorldNames, nameBasinInfo, parseBasinNames, withBasinName, type BasinNames } from "./basinnames.js"; // 2026-12-24
 import { publishedLists } from "./nativity.js";
+import { decodeShape } from "./minimap.js";
 import { fillLakes } from "./lakeways.ts"; // 2027-01-01
+import { SHORE_COLORS, shoreFeatures, shoreRecords, toShore, type LakeShore, type ShoreFish, type ShoreShades } from "./lakeshore.js"; // 2027-01-01
 import { namedAfterHtml, readNamedAfter } from "./namedafter.ts"; // 2026-12-31
 import { asideHtml, authorHtml, labelHtml, nameHtml, peopleIndex, watchPeople } from "./people.ts";
 import { drewHtml } from "./drawings.ts";
 import { beginningsFile, reachedHtml } from "./reached.ts";
 import { speciesId } from "./taxotree.ts";
 import { fillAbout } from "./descriptions.ts";
+import { offLand } from "./lakefish.ts";
 import { familyOf, mountTree, readGenus } from "./treemap.ts";
 import { genusNames, genusUrl, watchGenera, type GenusNames } from "./genuslinks.ts";
 import { LIFE_SKIP, NATIVE_SHORT, labelName, NOT_FISH_GROUPS, groupsHere, notFishWords, threatSplit, threatText, unsure, liteOf, counts, counts as livesHere, lifeSummary, mergeLife, splitNameNote, STANDINGS, type LifeSpecies, type RiverLife } from "./riverlife.js"; // 2026-12-24
@@ -1225,7 +1228,7 @@ function renderGbifRecords(row: any, r: any): void {
     if (!x || !x.place) return;
     b.disabled = true;
     if (said) said.textContent = " Looking…";
-    const area = await areaOf(x.place, areaLookups, { careful: await placeKeptBack(row), country: (c) => countryName(c, "en") }).catch(() => null);
+    const area = await areaFor(String(row.key), x.place, { careful: await placeKeptBack(row), country: (c) => countryName(c, "en") }).catch(() => null);
     b.disabled = false;
     if (state.report !== r) return;
     if (said) said.textContent = area ? ` ${area.tier === "country" ? "" : "Probably "}${area.label}` : " No area could be found.";
@@ -1296,6 +1299,7 @@ async function showAreas(key: string, groups: AreaGroup[], move: boolean, dots: 
   areasShown = mine;
   const ids: string[][] = groups.map(() => []); // the basin of each ring
   const shapes = await Promise.all(groups.map(async ({ area }, i) => {
+    if (area.tier === "shore" || area.tier === "lake") { const home = await lakeHome(key); return !home ? [] : area.tier === "lake" ? home.lake.outline : [home.lake.lines[Number(area.ids[0].split(" ")[1])]].filter(Boolean); } // drawn by syncOwnBasins
     if (area.tier === "state" || area.tier === "country") return (await placeShapes(area.ids)).flat() as Ring[];
     const by = [...(await shapesById(area.ids))] as [any, Ring[]][];
     ids[i] = by.flatMap(([id, rings]) => rings.map(() => String(id)));
@@ -1305,13 +1309,13 @@ async function showAreas(key: string, groups: AreaGroup[], move: boolean, dots: 
   drawAreas = () => {
   // Each basin takes one shade, that of the most exact area (the groups come in that order), or it would be darker than the key says
   const shaded = new Set<string>(own.key === key ? own.records.keys() : []), full = groups.map((g, i) => { const was = ids[i].map((id) => shaded.has(id)); for (const id of ids[i]) shaded.add(id); return was; });
-  const names = groups.flatMap((g, i) => { const big = largestRing(shapes[i]); return g.area.tier !== "state" && (g.area.tier !== "country" || g.area.ids.length > 1) || !big ? [] : [{ type: "Feature", properties: { tier: "name", of: g.area.tier, label: `${g.area.label.split(",")[0]}\n${g.records.toLocaleString("en-US")} record${g.records === 1 ? "" : "s"}` }, geometry: { type: "Point", coordinates: heartOf(big) } }]; });
-  const features: any[] = groups.flatMap((g, i) => shapes[i].map((ring, j) => ({ type: "Feature", properties: { tier: g.area.tier, own: Boolean(full[i][j]), shade: shadeOf(g.records), rank: { country: 0, state: 1, river: 2, basin: 3 }[g.area.tier] },
+  const names = groups.flatMap((g, i) => { const big = g.area.tier === "lake" && own.shore?.whole ? null : largestRing(shapes[i]); return g.area.tier !== "state" && g.area.tier !== "lake" && (g.area.tier !== "country" || g.area.ids.length > 1) || !big ? [] : [{ type: "Feature", properties: { tier: "name", of: g.area.tier, label: `${g.area.label.split(",")[0]}\n${g.records.toLocaleString("en-US")} record${g.records === 1 ? "" : "s"}` }, geometry: { type: "Point", coordinates: heartOf(big) } }]; });
+  const features: any[] = groups.flatMap((g, i) => g.area.tier === "shore" || g.area.tier === "lake" ? [] : shapes[i].map((ring, j) => ({ type: "Feature", properties: { tier: g.area.tier, own: Boolean(full[i][j]), shade: shadeOf(g.records), rank: ({ country: 0, state: 1, river: 2, basin: 3 } as Record<string, number>)[g.area.tier] },
     geometry: { type: "Polygon", coordinates: [ring[0][0] === ring[ring.length - 1][0] && ring[0][1] === ring[ring.length - 1][1] ? ring : [...ring, ring[0]]] } })));
   const data = { type: "FeatureCollection", features: [...features, ...names] };
   const src = map.getSource("no-point");
   if (src) src.setData(data);
-  else if (features.length) {
+  else if (data.features.length) {
     map.addSource("no-point", { type: "geojson", data });
     const ids: any = state.mapLayerIds, dots = [...(ids.speciesBins || []), ...(ids.groupBins || []), ...(ids.bins || []), ...(ids.occurrences || [])];
     const before = map.getStyle().layers.find((l: any) => dots.includes(l.id))?.id;
@@ -1350,24 +1354,60 @@ const areaRecords = (): number => (areasShown ? areasShown.groups.reduce((n, g) 
 // 2026-12-31 in Ken's time, owner: "a species view would benefit from highlighting basins in addition to points. maybe by density color, esp for
 // records that predate gps". One species on the map: its basins take the same shades as the areas read from labels, one scale for both. Another
 // coloring of the basins, a traced river, the spread through time and the record filters (the numbers count all records) go first.
-const own = { key: "", off: false, put: null as { key: string; groups: AreaGroup[] } | null, sig: "", records: new Map<string, number>(), within: new Set<AreaGroup>(), ids: [] as string[] };
+const own = { key: "", off: false, put: null as { key: string; groups: AreaGroup[] } | null, sig: "", records: new Map<string, number>(), within: new Set<AreaGroup>(), ids: [] as string[], shore: null as (ShoreShades & { lake: LakeShore; fish: ShoreFish }) | null };
+// A fish of one lake: its shore in place of the basins (lakeshore.ts)
+let lakeFishes: Promise<Record<string, string>> | null = null;
+const lakeShores = new Map<string, Promise<LakeShore | null>>();
+async function lakeHome(key: string): Promise<{ lake: LakeShore; fish: ShoreFish } | null> {
+  const id = (await (lakeFishes ??= fetchJsonWithTimeout("/lake-fishes.json", 10000).then((d: any) => d.species || {}).catch(() => { lakeFishes = null; return {}; })))[key];
+  if (!id) return null;
+  if (!lakeShores.has(id)) lakeShores.set(id, fetchJsonWithTimeout(`/lake-shore-${id}.json`, 15000).then((d: any) => ({ ...d, outline: decodeShape(d.outline), lines: d.lines.map((l: string) => decodeShape(l)[0] || []) })).catch(() => { lakeShores.delete(id); return null; }));
+  const lake = await lakeShores.get(id)!, known = lake?.species[key], fish = embedMode && known ? (known.seen ? { ...known, mostly: 1 } : undefined) : known; // embeds: what the records alone say
+  return lake && fish ? { lake, fish } : null;
+}
+/** areaOf, and for a fish of one lake the shore or the lake in place of a basin, a state or a country. */
+async function areaFor(key: string, p: NoPoint, o: { careful: Care; country: (code: string) => string; far?: boolean }): Promise<Area | null> {
+  const home = await lakeHome(key);
+  return home ? toShore(await areaOf(p, { ...areaLookups, town: undefined }, o), home.lake, home.fish, [p.locality, p.water].join(" ")) : areaOf(p, areaLookups, o); // the table of towns has no points
+}
+function drawOwnShore(map: any, key: string, home: { lake: LakeShore; fish: ShoreFish }): void {
+  const now = shoreRecords(home.lake, home.fish, areasShown && areasShown.key === key ? areasShown.groups : []), sig = JSON.stringify(["shore", key, [...now.stretches], now.whole, now.rest]);
+  if (sig === own.sig && own.ids.every((id) => map.getLayer(id))) return;
+  for (const id of own.ids) if (map.getLayer(id)) map.removeLayer(id);
+  const data = shoreFeatures(home.lake, now), src = map.getSource("own-shore");
+  if (src) src.setData(data); else map.addSource("own-shore", { type: "geojson", data });
+  const before = styleLayers(map).find((l: any) => l.type === "circle" || l.type === "symbol")?.id, wide = (a: number, b: number) => ["interpolate", ["linear"], ["zoom"], 5, a, 10, b];
+  const color = ["match", ["get", "shade"], ...SHORE_COLORS.slice(1).flatMap((c, i) => [i + 1, c]), SHORE_COLORS[0]], lines = ["==", ["geometry-type"], "LineString"], round = { "line-cap": "round", "line-join": "round" };
+  map.addLayer({ id: "own-lake", type: "fill", source: "own-shore", filter: ["==", ["geometry-type"], "Polygon"], paint: { "fill-color": "#a21caf", "fill-opacity": ["case", ["==", ["get", "whole"], 1], 0.35, 0] } }, before);
+  map.addLayer({ id: "own-lake-edge", type: "line", source: "own-shore", filter: ["==", ["geometry-type"], "Polygon"], paint: { "line-color": "#701a75", "line-width": 1.5 } }, before);
+  map.addLayer({ id: "own-shore-edge", type: "line", source: "own-shore", filter: lines, layout: round, paint: { "line-color": "#701a75", "line-width": wide(7, 11) } }, before);
+  map.addLayer({ id: "own-shore", type: "line", source: "own-shore", filter: lines, layout: round, paint: { "line-color": color, "line-width": wide(5, 9) } }, before);
+  Object.assign(own, { key, sig, ids: ["own-lake", "own-lake-edge", "own-shore-edge", "own-shore"], records: new Map(), within: new Set(), shore: { ...now, ...home } });
+  drawAreas();
+  renderChoroplethLegend();
+  renderMapKey();
+}
 function ownBasinsFor(): string {
   const keys = state.selection?.speciesKeys || [];
-  const free = state.usingMapLibre && !embedMode && !own.off && state.showBasins && displayMetric().kind === "none" && !state.spread.on && !state.trace.kind && !storyGround && !state.placeFilter && !recordsFiltered();
+  const free = state.usingMapLibre && !embedMode && !own.off && !state.spread.on && !storyGround && !state.placeFilter && !recordsFiltered();
   return free && keys.length === 1 && (state.manifest?.layers as any)?.species_basins ? String(keys[0]) : "";
 }
 async function syncOwnBasins(attempt = 0): Promise<void> {
-  const map = state.mapInstance, key = ownBasinsFor();
-  if (!map || (!key && !own.key)) return;
+  const map = state.mapInstance, fish = ownBasinsFor();
+  if (!map || (!fish && !own.key)) return;
+  const home = fish ? await lakeHome(fish) : null;
+  if (fish !== ownBasinsFor()) return;
+  if (home) { if (map.getStyle()) drawOwnShore(map, fish, home); else if (attempt < 30) setTimeout(() => void syncOwnBasins(attempt + 1), 500); return; } // lines go with any coloring of the basins
+  const free = () => state.showBasins && displayMetric().kind === "none" && !state.trace.kind, key = free() ? fish : "";
   const doc: any = key ? await ensureSpeciesBasins().catch(() => null) : null;
-  if (key !== ownBasinsFor()) return; // the reader went on; the later call draws
+  if (fish !== ownBasinsFor() || Boolean(key) !== (Boolean(fish) && free())) return; // the reader went on; the later call draws
   const level = String(doc?.level || 6).padStart(2, "0"), fills: string[] = (state.levelLayers[level]?.fill || []).filter((id: string) => map.getLayer(id)), rows = doc?.species?.[key] || [];
   if (key && rows.length && !fills.length) { if (attempt < 30) setTimeout(() => void syncOwnBasins(attempt + 1), 500); return; }
   const now = basinRecords(rows, areasShown && areasShown.key === key ? areasShown.groups : []);
   const sig = key && now.records.size ? JSON.stringify([state.dataset?.id, key, [...now.records], fills, Boolean(state.baseExclude?.[level])]) : "";
   if (sig === own.sig && own.ids.every((id) => map.getLayer(id))) return;
   for (const id of own.ids) if (map.getLayer(id)) map.removeLayer(id);
-  Object.assign(own, { key: sig ? key : "", sig, ids: [], ...now });
+  Object.assign(own, { key: sig ? key : "", sig, ids: [], shore: null, ...now });
   if (sig) {
     const id = ["to-string", ["get", "hybas_id"]], shade = ["match", id, ...[...now.records].flatMap(([b, n]) => [b, SHADES[shadeOf(n)][2]]), 0];
     const layers = styleLayers(map), before = (layers.find((l: any) => l.id === "no-point-fill") || layers.find((l: any) => l.type === "circle" || l.type === "symbol"))?.id;
@@ -1385,7 +1425,14 @@ async function syncOwnBasins(attempt = 0): Promise<void> {
 
 function areasKeyHtml(): string {
   const groups = areasShown?.groups || [];
-  if (!areasShown && !own.key) return own.off && state.selection?.speciesKeys?.length === 1 && !embedMode ? `<div class="mk-areas"><button type="button" class="link-btn" data-np-show>Shade its river basins</button></div>` : "";
+  if (!areasShown && !own.key) return own.off && state.selection?.speciesKeys?.length === 1 && !embedMode ? `<div class="mk-areas"><button type="button" class="link-btn" data-np-show>Shade where it is recorded</button></div>` : "";
+  const at = own.shore;
+  if (at) {
+    const num = (v: number) => escapeHtml(v.toLocaleString("en-US")), used = new Set([...at.stretches.values()].map(shadeOf)), name = escapeHtml(at.lake.name), others = groups.filter((g) => g.area.tier !== "shore" && g.area.tier !== "lake").reduce((a, g) => a + g.records, 0);
+    return `<div class="mk-areas"><div><strong>${at.whole ? `${num(at.whole)} records in ${name}` : used.size ? "Records per stretch of shore" : `Lives in ${name}`}</strong> <button type="button" class="link-btn" data-np-hide>Hide</button></div>
+      <div class="np-shades">${SHADES.map(([, words], i) => (used.has(i) ? `<span><span class="np-swatch np-shore" style="background:${SHORE_COLORS[i]}" aria-hidden="true"></span>${words}</span>` : "")).join(" ")}</div>
+      <small>${at.whole ? "A fish of open or deep water, so the lake is shaded as a whole and not its shore." : `${at.fish.mostly ? "Nearly all its records are from" : "It lives only in"} ${name}. ${used.size ? "Unshaded shore: no record, which is not proof that none live there." : "None of its records lies within 2 km of the shore, so no shore is shaded."}`}${!at.whole && at.fish.off ? ` ${num(at.fish.off)} farther out on the lake, as dots only.` : ""}${at.rest ? ` ${num(at.rest)} more record${at.rest === 1 ? " names" : "s name"} no closer place than the lake.` : ""}${others ? ` ${num(others)} without coordinates from elsewhere.` : ""}</small></div>`;
+  }
   const n = areaRecords(), tiers = new Set<string>(groups.map((g) => g.area.tier)), shades = new Set([...groups.filter((g) => (g.area.tier === "basin" || g.area.tier === "river") && !own.within.has(g)).map((g) => g.records), ...(own.key ? own.records.values() : [])].map(shadeOf));
   const item = (t: string, words: string) => (tiers.has(t) ? `<div><span class="np-swatch np-${t}" aria-hidden="true"></span>${words}</div>` : "");
   return `<div class="mk-areas"><div><strong>${own.key ? "Records per area" : "Areas, not points"}</strong> <button type="button" class="link-btn" data-np-hide>Hide</button></div>
@@ -1423,9 +1470,9 @@ async function fillAreas(row: any, r: any, bare: boolean): Promise<void> {
   const look = async (upTo: number) => {
     const todo = places.slice(asked, upTo);
     asked = Math.min(places.length, Math.max(asked, upTo));
-    const one = async () => { for (let p = todo.shift(); p; p = todo.shift()) found.set(p, await areaOf(p[0], areaLookups, { careful, country }).catch(() => null)); };
+    const one = async () => { for (let p = todo.shift(); p; p = todo.shift()) found.set(p, await areaFor(key, p[0], { careful, country }).catch(() => null)); };
     await Promise.all([one(), one()]);
-    for (const p of places) if (!found.has(p)) found.set(p, await areaOf(p[0], areaLookups, { careful, country, far: false }).catch(() => null));
+    for (const p of places) if (!found.has(p)) found.set(p, await areaFor(key, p[0], { careful, country, far: false }).catch(() => null));
   };
   const beyond = total - raw.length;
   const points = Number(row.occurrence_count) || 0, light = !bare && (points <= FEW_POINTS || (points <= SOME_POINTS && total > points));
@@ -6424,11 +6471,12 @@ function renderSpeciesReport(body: any, title: any, r: any): void {
   const years = row.first_year ? `${row.first_year}–${row.last_year || row.first_year}` : "undated";
   const farOff = farCountFor(state.manifest, String(row.name));
   // 2026-12-26: the finding first (what, where, in what habitat, with what), then the tables, then names and sources
+  const finding: SpeciesFacts = { records: Number(row.occurrence_count || 0), basins: Number(row.basin_count || 0), first: Number(row.first_year) || 0, last: Number(row.last_year) || 0, countries };
   const has = (layer: string) => Boolean((state.manifest?.layers as any)?.[layer]);
   body.innerHTML = `
     <div id="sr-hero" aria-live="polite"></div>
     <p class="sr-lead">${commonNames(row, namesRanked).main ? `<strong>${escapeHtml(commonNames(row, namesRanked).main)}</strong>, <em>${escapeHtml(row.name)}</em>` : `<strong><em>${escapeHtml(row.name)}</em></strong>`}
-      ${row.iucn ? `<span class="iucn-badge iucn-${escapeHtml(row.iucn)}">${escapeHtml(row.iucn)}</span>` : ""} ${citesBadgeHtml(citesFor(row), escapeHtml)}${row.authorship ? ` <span class="muted">${authorHtml(String(row.authorship), escapeHtml, { key: String(row.key), name: String(row.name) })}</span>` : ""}<br />${escapeHtml(speciesSentence({ records: Number(row.occurrence_count || 0), basins: Number(row.basin_count || 0), first: Number(row.first_year) || 0, last: Number(row.last_year) || 0, countries }))}</p>
+      ${row.iucn ? `<span class="iucn-badge iucn-${escapeHtml(row.iucn)}">${escapeHtml(row.iucn)}</span>` : ""} ${citesBadgeHtml(citesFor(row), escapeHtml)}${row.authorship ? ` <span class="muted">${authorHtml(String(row.authorship), escapeHtml, { key: String(row.key), name: String(row.name) })}</span>` : ""}<br /><span id="sr-finding">${escapeHtml(speciesSentence(finding))}</span></p>
     ${hasHabitatPage(row) ? `<a class="sr-explore" id="sr-explore" href="${escapeHtml(habitatPageUrl(row.key))}"><strong>Habitat and Biotope Explorer</strong><span>Its home on one page: seasons, land, satellite pictures and its neighbors</span></a>` : ""}
     <div id="sr-about"></div>
     <p id="sr-after"></p>
@@ -6436,7 +6484,7 @@ function renderSpeciesReport(body: any, title: any, r: any): void {
     <div class="metric-grid">
       <div class="metric-tile"><div class="metric-label">Records mapped</div><div class="metric-value">${escapeHtml(Number(row.occurrence_count || 0).toLocaleString("en-US"))}</div></div>
       <div class="metric-tile hidden" title="All records of the species on GBIF today, those without coordinates too"><div class="metric-label">Records on GBIF</div><div class="metric-value" id="sr-gbif-total" data-key="${escapeHtml(String(row.key))}"></div></div>
-      <div class="metric-tile"><div class="metric-label">Basins</div><div class="metric-value">${escapeHtml(Number(row.basin_count || 0).toLocaleString("en-US"))}</div></div>
+      <div class="metric-tile" id="sr-basins-tile"><div class="metric-label">Basins</div><div class="metric-value">${escapeHtml(Number(row.basin_count || 0).toLocaleString("en-US"))}</div></div>
       <div class="metric-tile"><div class="metric-label">Countries</div><div class="metric-value">${countries.length || "–"}</div></div>
       <div class="metric-tile"><div class="metric-label">Years</div><div class="metric-value">${escapeHtml(years)}</div></div>
     </div>
@@ -6489,7 +6537,14 @@ function renderSpeciesReport(body: any, title: any, r: any): void {
     const el = getEl("sr-after"), said = embedMode ? "" : namedAfterHtml(doc, String(row.key), (code) => placeInSentence(countryName(code, "en")), escapeHtml);
     if (el && said) el.innerHTML = said; else el?.remove();
   });
-  void fillLakes(getEl("sr-lakes"), "species", String(row.key), escapeHtml);
+  void lakeHome(String(row.key)).then((home) => { // a fish of one lake: the lake, not "10 river basins"
+    if (state.report !== r) return;
+    if (!home) { if (!embedMode) void fillLakes(getEl("sr-lakes"), "species", String(row.key), escapeHtml); return; }
+    const { lake, fish } = home, say = getEl("sr-finding"), tile = getEl("sr-basins-tile"), line = getEl("sr-lakes");
+    if (say) say.textContent = speciesSentence({ ...finding, lake: { name: lake.name, mostly: Boolean(fish.mostly) } });
+    if (tile) tile.innerHTML = `<div class="metric-label">Lake</div><div class="metric-value">${escapeHtml(lake.name.replace(/^Lake | Lake$/, ""))}</div>`;
+    if (line && !embedMode) line.innerHTML = `More on this fish in its lake: <a href="/lake?id=${escapeHtml(lake.id)}&amp;species=${escapeHtml(String(row.key))}">${escapeHtml(lake.name)}</a>.`;
+  });
   void fillWater(row, "sr-water");
   void renderProfileBox(row, "sr-profile").then(() => { // no heading over nothing
     const part = getEl("sr-profile-section");
@@ -11418,7 +11473,7 @@ function bindStage10Controls(): void {
     else revealPanel("left");
     setTimeout(() => getEl("provenance-card")?.scrollIntoView({ block: "start", behavior: "smooth" }), 350);
   }); // 2026-12-24
-  document.addEventListener("pointerdown", (e: any) => { for (const id of ["data-status", "killi-menu"]) { const box: any = getEl(id); if (box?.open && !box.contains(e.target)) box.open = false; } });
+  document.addEventListener("pointerdown", (e: any) => { const box: any = getEl("data-status"); if (box?.open && !box.contains(e.target)) box.open = false; });
   initGlobalSearch(); // 2026-12-15
   getEl("btn-species-view")?.addEventListener("click", () => void openViewSpecies()); // 2026-12-13
   getEl("records-away")?.addEventListener("click", () => fitRecords());
@@ -11738,17 +11793,18 @@ async function renderSimpleMap(container: any): Promise<void> {
     const own: any = state.selection ? (state.selection as any).bbox : null;
     const box = places.length && state.placeFilter?.bbox ? state.placeFilter.bbox : state.selection ? speciesFitBox(rows, own) || wholeMapBox() : wholeMapBox();
     const centre = (id: string): [number, number] | null => { const b = net?.byId?.get(id); return b ? [Number(b.lon), Number(b.lat)] : null; };
-    const found = level === "06" ? simple.basinsWith(doc, keys) : [];
+    const wet = level === "06" && !alone ? await offLand(doc, keys, embedMode) : { doc, shores: [] }; // 2027-01-01: lake fishes by their shore
+    const found = level === "06" ? simple.basinsWith(wet.doc, keys) : [];
     const basins = alone && found.length ? await simple.basinsIn(found, doc, places, centre) : found; // 2027-01-01: "Malaysia only" still had the basins of the whole world
     if (sig !== simpleDrawn) return;
-    await simple.drawSimpleMap(container, { box, places, basins, width: size[0], height: size[1],
+    await simple.drawSimpleMap(container, { box, places, basins, shores: wet.shores, width: size[0], height: size[1],
       centre,
       name: (id: string) => (basinNames ? nameOfBasin(basinNames, { hybas_id: id, pfaf_id: basinNames.world.get(id)?.pfaf || "" } as any)?.name || "" : "") }, () => sig === simpleDrawn);
     if (sig !== simpleDrawn) return;
     const what = state.selection ? state.selection.label : state.dataset?.title || "this map";
     const placeNames = regionInSentence(regionNamed(places, placesDoc())) || countriesTitle(places.map((c) => placeInSentence(placeName(c))), 3);
     const hud = getEl("hud-engine");
-    if (hud) hud.innerHTML = `<strong>Simplified map: ${escapeHtml(what)}.</strong> ${basins.length ? `${basins.length.toLocaleString("en-US")} river basin${basins.length === 1 ? "" : "s"}${alone ? ` mostly in ${escapeHtml(placeNames)}` : ""} with records; choose one to open its river page. ` : alone ? `No river basin mostly in ${escapeHtml(placeNames)} has records of it. ` : ""}The full map needs WebGL graphics, which this browser has switched off or lacks.`;
+    if (hud) hud.innerHTML = `<strong>Simplified map: ${escapeHtml(what)}.</strong> ${basins.length ? `${basins.length.toLocaleString("en-US")} river basin${basins.length === 1 ? "" : "s"}${alone ? ` mostly in ${escapeHtml(placeNames)}` : ""} with records${wet.shores.length ? ", and the shores of the lakes that some of these fishes never leave" : ""}; choose one to open its page. ` : alone ? `No river basin mostly in ${escapeHtml(placeNames)} has records of it. ` : ""}The full map needs WebGL graphics, which this browser has switched off or lacks.`;
   } catch (_err) {
     if (sig === simpleDrawn) simpleDrawn = ""; // tried again at the next change
   }
@@ -13826,7 +13882,7 @@ function envChipsFor(entry: TaxonEntry): string {
 /** `of`: the species' own group in a list over every map: a crayfish on the carp map's list has no FishBase page. */
 function referenceLinksHtml(key: any, name: string, max: number, of?: LifeSpecies): string {
   const row = speciesRowFor(key) || { key, name: String(name || "").split(" ").slice(0, 2).join(" ") };
-  const links = speciesLinks(row, state.keyType, !of ? state.speciesGroup : of.group === "frog" ? "Amphibia" : NOT_FISH_GROUPS.has(of.group) ? "" : "Actinopterygii").slice(0, max);
+  const links = speciesLinks(row, state.keyType, !of ? state.speciesGroup : of.group === "frog" ? "Amphibia" : of.group === "croc" ? "Reptilia" : NOT_FISH_GROUPS.has(of.group) ? "" : "Actinopterygii").slice(0, max);
   return links
     .map((l: any) => `<a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer" aria-label="${escapeHtml(l.label)} page for ${escapeHtml(row.name || name)}">${escapeHtml(l.label === "Catalogue of Life" ? "CoL" : l.label)}</a>`)
     .join(" · ");
@@ -16258,7 +16314,7 @@ function toolAvailable(id: ToolId): boolean {
   if (id === "gaps") return option("select-metric", "sparse_records") && Boolean(state.manifest && (state.manifest.layers as any).species_basins);
   if (id === "satellite") return option("select-basemap", "gibs");
   if (id === "together") return state.datasets.length > 1;
-  if (id === "story" || id === "habitat" || id === "compare" || id === "bag" || id === "collectors" || id === "names" || id === "genus") return window.parent === window; // not inside the story maker
+  if (id === "story" || id === "habitat" || id === "compare" || id === "bag" || id === "collectors" || id === "killicollectors" || id === "names" || id === "genus") return window.parent === window; // not inside the story maker
   return true;
 }
 
@@ -16320,6 +16376,7 @@ async function runTool(id: ToolId): Promise<void> {
     window.location.href = rows.length && rows.length <= MOST ? comparePageUrl(rows.map((x: any) => x.key)) : "/compare";
   } else if (id === "bag") window.location.href = "/bag";
   else if (id === "collectors") window.location.href = "/collector";
+  else if (id === "killicollectors") window.location.href = "/collector?group=killifishes";
   else if (id === "names") window.location.href = "/killi-names";
   else if (id === "genus") window.location.href = "/genus";
   else if (id === "story") { // 2026-12-25: the maker opens on this view

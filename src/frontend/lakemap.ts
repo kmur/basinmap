@@ -3,7 +3,7 @@
 // lake's page knows on top: its shaded shores, shoals, records, and the basins that run in and lead out. lakepage.ts shows its
 // drawn map first and keeps it where this one cannot be made. The sums are pure, unit-tested in tests/lakemap.test.mts.
 import { BASEMAPS } from "./explore.ts";
-import { lakeOfTile, lakeUrl, type Lake, type LakePages } from "./lakedata.ts";
+import { lakeOfTile, lakeUrl, type Lake, type LakeList } from "./lakedata.ts";
 import { LAKES_ATTRIBUTION, lakePopupHtml, lakesTilesPath } from "./lakes.ts";
 import { basinShapes, decodeShape, type Ring } from "./minimap.ts";
 import { readJson } from "./riverdata.ts";
@@ -101,7 +101,7 @@ function libraries(): Promise<any> {
 }
 
 export interface LiveOptions {
-  lake: Lake; pages: LakePages; outline: string; flow?: Flow; topo?: Topo; seasons?: Seasons; basins: [number, string][]; at: (path: string) => string;
+  lake: Lake; pages: LakeList; outline: string; flow?: Flow; topo?: Topo; seasons?: Seasons; basins: [number, string][]; at: (path: string) => string;
   nameOf: (id: string, pfaf: string) => string; esc: (s: any) => string;
   tell: (kind: "stretch" | "shoal" | "place", i: number) => string; // what a click says; "" where the page says it itself
 }
@@ -150,6 +150,7 @@ export async function liveMap(el: HTMLElement, o: LiveOptions): Promise<LiveMap>
     return new lib.Marker({ element: el }).setLngLat(line[Math.floor(line.length / 3)]).addTo(map);
   });
   const heightsSeen = (on: boolean) => marks.forEach((m: any) => { m.getElement().hidden = !on; });
+  if (o.lake.dam) { const mark = document.createElement("span"); mark.className = "lk-dam-mark"; mark.textContent = o.lake.dam.name; new lib.Marker({ element: mark, anchor: "bottom" }).setLngLat(o.lake.dam.at).addTo(map); }
   let lines = true;
   map.on("zoom", () => heightsSeen(lines && map.getZoom() > 11.5));
   const around: [string, string][] = o.topo ? [] : [...o.basins, ...(o.flow?.way || []).slice(0, 12)].filter(([id], i, all) => all.findIndex((x) => x[0] === id) === i).map(([id, pfaf]) => [pfaf, String(id)]);

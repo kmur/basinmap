@@ -75,5 +75,5 @@ export function atlasHtml(a: typeof ATLAS = ATLAS): string {
       <div><dt>published records</dt><dd>${roughly(a.records)}</dd></div>
       <div><dt>river basins with records</dt><dd>${num(a.basins)}</dd></div>
       <div><dt>maps, one for each group</dt><dd>${num(a.maps)}</dd></div></dl>
-    <p class="atlas-note">${num(a.fishes)} fishes; ${num(others)} crayfishes, mussels and poison frogs. Records from GBIF, downloaded up to ${esc(dayInWords(a.newest))}, each species counted once over all maps. River basins from HydroSHEDS.</p>`;
+    <p class="atlas-note">${num(a.fishes)} fishes; ${num(others)} crayfishes, mussels, shrimp, poison frogs and crocodilians. Records from GBIF, downloaded up to ${esc(dayInWords(a.newest))}, each species counted once over all maps. River basins from HydroSHEDS.</p>`;
 }

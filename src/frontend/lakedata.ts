@@ -4,23 +4,41 @@ import { bareLake } from "./lakenames.ts";
 import { decodeShape, type Ring } from "./minimap.ts";
 
 export interface LakeFact { what: string; value: number | string; unit: string; kind: "measured" | "published" | "modeled"; source: string; note?: string }
-export interface Lake {
-  id: string; name: string; names: string[]; hylak: number[]; countries: string[]; intro: string; facts: LakeFact[]; type?: string; system?: string;
-  inflows?: string[]; inflowsNote?: string; outflow?: string; inflowSource?: string; outflowSource?: string; catchment: "basins" | "crater"; catchmentNote?: string; outflowNote?: string; seasonNote?: string; reverses?: boolean; hollow?: boolean; missing?: string;
-  notes?: { t: string; s: string }[]; list?: string; listSource?: string; listAbout?: string; shoalSource?: string; towns?: [string, number, number][]; box: number[]; drawn: number; basins: [number, string][];
-  outline: string; counts: { endemic: number; species: number; more: number };
+export interface Claim { kind: "records" | "documented" | "inferred" | "unverified"; t: string; s: string }
+/** The dam that made a lake. Its dates stay apart: a river is closed, a lake fills and a dam opens in different years. */
+export interface Dam {
+  id: string; name: string; grand?: number; gdw?: number; at: [number, number]; river: string; height?: number; heightSource?: string; purpose?: string; purposeSource?: string;
+  periods: { before: number; after: number; why: string; /** why the two times were sampled too differently to compare */ unlike?: string }; dates: { when: string; what: string; s: string }[]; passage?: string; passageSource?: string; claims: Claim[];
 }
-export interface LakePages { sources: Record<string, { n: string; u: string; s?: string }>; lakes: Lake[] }
+/** What kind of lake, as far as a source says: several values may hold at once. `s` is the source, `n` a note. */
+export type Kinds = Partial<Record<"origin" | "formed" | "water" | "flow" | "time", { v: string[]; s: string; n?: string }>>;
+export interface LakeGroup { id: string; name: string; slug: string; names: string[]; members: string[]; note: string; s?: string }
+/** A lake in lake-pages.json: what a list, a filter and a click on the map need. The rest is `about` in the lake's own file. */
+export interface LakeCard {
+  id: string; name: string; names: string[]; type?: string; countries: string[]; region: string[]; catchment: "basins" | "crater"; class: Partial<Record<keyof Kinds, string[]>>; facts: LakeFact[];
+  box: number[]; drawn: number; basins: [number, string][]; thumb: string; counts: { species: number; endemic: number; more: number; threatened: number; data: "good" | "partial" | "few" };
+}
+export interface Lake {
+  id: string; name: string; names: string[]; hylak: number[]; drawn?: string; countries: string[]; intro: string; facts: LakeFact[]; type?: string; class: Kinds; dam?: Dam; beyond?: { name: string; common: string; gbif: number; t: string; s: string }[]; listFull?: boolean;
+  inflows?: string[]; inflowsNote?: string; outflow?: string; inflowSource?: string; outflowSource?: string; catchment: "basins" | "crater"; catchmentNote?: string; outflowNote?: string; seasonNote?: string; reverses?: boolean; hollow?: boolean; missing?: string;
+  notes?: { t: string; s: string }[]; list?: string; listSource?: string; listAbout?: string; shoalSource?: string; towns?: [string, number, number][]; box: number[];
+}
+export type Sources = Record<string, { n: string; u: string; s?: string }>;
+export interface LakeList { groups: LakeGroup[]; lakes: LakeCard[] }
+export interface LakePages extends LakeList { sources: Sources } // with the sources of the lake being shown
+
+/** The whole lake: its line in the list and what its own file says about it. */
+export const wholeLake = (card: LakeCard, doc: { about: { lake: any } }): Lake => ({ ...doc.about.lake, box: card.box });
 
 /** A lake by its number, or by any of its names with or without the word lake. */
-export function findLake(doc: LakePages | null, asked: string): Lake | null {
+export function findLake(doc: LakeList | null, asked: string): LakeCard | null {
   const q = asked.trim(), want = bareLake(q);
   return doc?.lakes?.find((l) => l.id === q.toLowerCase()) || (want ? doc?.lakes?.find((l) => [l.name, ...l.names].some((n) => bareLake(n) === want)) : null) || null;
 }
 
 /** The lake a map tile stands for. The tiles carry no HydroLAKES number, so the place clicked, the area (rounded to two
  * digits in the tiles, rivers_trial.py) and the name, where there is one, decide. */
-export function lakeOfTile(doc: LakePages | null, p: Record<string, any>, at: [number, number]): Lake | null {
+export function lakeOfTile(doc: LakeList | null, p: Record<string, any>, at: [number, number]): LakeCard | null {
   const named = bareLake(String(p.Lake_name || "")), [lon, lat] = at;
   return doc?.lakes?.find((l) => Math.abs(Number(p.Lake_area) - Number(l.drawn.toPrecision(2))) <= l.drawn * 0.005 && lon >= l.box[0] - 0.02 && lon <= l.box[2] + 0.02 && lat >= l.box[1] - 0.02 && lat <= l.box[3] + 0.02
     && (!named || [l.name, ...l.names].some((n) => bareLake(n) === named))) || null;
@@ -44,7 +62,7 @@ export function scaleKm(v: View): number {
 }
 
 /** The outline alone, for a list of lakes. */
-export function lakeThumb(l: Lake): string {
+export function lakeThumb(l: LakeCard): string {
   const v = viewOf(l.box, 120, 8);
-  return `<svg class="lk-thumb" viewBox="0 0 ${v.w} ${v.h}" aria-hidden="true"><path fill-rule="evenodd" d="${pathOf(decodeShape(l.outline), v)}"/></svg>`;
+  return `<svg class="lk-thumb" viewBox="0 0 ${v.w} ${v.h}" aria-hidden="true"><path fill-rule="evenodd" d="${pathOf(decodeShape(l.thumb), v)}"/></svg>`;
 }

@@ -565,7 +565,7 @@ basinmap.org covers **freshwater biodiversity**, not only killifish. Killifish (
 
 ## 2026-12-25: the killifish pages in the menu and the search (owner; staging)
 
-- `#killi-menu` in the top bar of the map (behind the three lines on phones) links to `/collector`, `/killi-names` and `/bag`; the other pages link to the collectors in their top bar.
+- (Until 2027-01-01, see "Lakes in the top header".) `#killi-menu` in the top bar of the map (behind the three lines on phones) links to `/collector`, `/killi-names` and `/bag`; the other pages link to the collectors in their top bar.
 - `sitepages.ts` puts the 30 collectors and the site's own pages in both search boxes (`globalsearch.ts`, `pagesearch.ts`). It holds the names itself, since collectors.json is about 1 MB; a test compares the two, so a new collector goes in both. A result with `lead` (the name typed in full) puts its group first.
 
 
@@ -1364,3 +1364,76 @@ Steps 3 (map views and links to tools) and 4 (a list of gaps) of the plan are **
   recorded in it, never `unseen`, `elsewhere` or "needs checking", and `ev`, `st` and `said` are not passed on, since they can rest on FishBase's lists (CC BY-NC).
 - `pageUnder` in people.ts: /collector?who=poll leads to /ichthyologists?who=poll. Ids are one per page, except `day`, a person and a group of artists.
 - The foot of each page names the source code, its license and the list of maps with their GBIF downloads.
+
+## 2027-01-01: freshwater shrimp (Atyidae) and crocodilians (owner: "add two sets"; staging)
+
+- Two maps, `atyidae` and `crocodilians`. Crocodilians are cut to the nine living genera, since GBIF files hundreds of fossil genera under the order. A new menu theme, "Reptiles", in `datasets.py` and `explore.ts`.
+- Neither is a fish. Groups "shrimp" and "croc" in `riverlife.ts` are counted apart (`NOT_FISH_GROUPS`, `notFishWords`), and the same families are left out of fish counts in `nativity.py`, `nativity_more.py`, `basin_richness.py`, `collector_rivers.py`, `lake_life.py` and `far_from_home.mts`. A next group of other animals needs all of these places.
+- River prawns (*Macrobrachium*, Palaemonidae) are another family and not on the map; the search says so (`outside.ts`).
+- Every crocodilian is in a CITES appendix, by name or through the order, so `sensitive_taxa.json` holds all of them and the maps open no closer than a river basin, the common American alligator included. Species with populations in two appendices carry a note in `cites.ts`.
+- Countries come from SeaLifeBase (CC BY-NC, never in an embed or a download): `nativity_more.py --data ... --work WORK --only atyidae,crocodilians --out ...` adds the countries of chosen maps to the lists there are, and needs only the `slb_*.parquet` files in `WORK/fb`.
+- Native ranges by hand, each with a source in `riverlife.ts`: *Neocaridina davidi* (introduced in Japan, Hawaii, Europe and the Americas), *Atyaephyra desmarestii* (came to the Rhine, Ems, Weser, Elbe and Danube by canal), *Caiman crocodilus* (introduced in Florida, Cuba and Puerto Rico).
+
+## 2027-01-01: museums and publications in the registry (knowledge graph, phase 1)
+
+- The registry has four new kinds of thing: museums (`institution`), their `collection`s, publications (`bp-0001`, publications.json) and single specimens (`jar:`, specimens.json). Rules 14 to 16 of data-pipeline/registry/README.md.
+- `/museum` and `/publication` (museum.html, publication.html, `registrypages.ts`): a list without `id`, a page with it. Data: `registry-pages.json` and `connections.json`, both written by `registry_site.py`, split by `registry_pages()` in build_dist.py. The build stops when one page would read more than 60 KB.
+- Links come from one row and stand on both pages. `implied()` in registry.py makes them; never add them by hand on a page.
+- Which species a publication described comes from the Catalogue of Life's citations (`publications.py`). Many species have none, *Neolamprologus toae* among them, so the lists are not complete and say so.
+- The counts on a museum's page are of the one first specimen we show per species, not of its collection.
+- Not built: `reports` and `mentions` links, a public schema.
+
+## 2027-01-01: the Belgian Lake Tanganyika expedition, 1946-47 (/collector?who=tanganyika; knowledge graph, phase 3; staging)
+
+- Two museums. Brussels (RBINS) names the expedition as collector; Tervuren (RMCA) names Max Poll, whose fishes count only where the label has a station number (`needs` in killi_collectors.json). Traps: Brussels publishes the same jars in two
+  datasets (`datasets` takes one), and Poll's Atlantic voyage of 1948-49 numbered stations too (Banana, Lobito), so an undated record needs a point near the lake.
+- `in_place` in expeditions.json: the station number stands in the words of the place. "51" and "51bis" are two stations. Dates were compared with the list printed in 1949; `dates` has the 15 we took from it, `skip` the two numbers that stand on labels of another place.
+- `suggested`: Brussels' records without coordinates at a station that Tervuren places. Only a suggestion from comparing lists, never a recovery: not on a map, in `xy` or in an export. Museums have not been asked. Sensitive species are left out by build_dist.py.
+- A `worked-at` link names a lake as `lake:bl-0001`. `connections.json` has the lake's side too, under `/lake?id=`.
+
+## 2027-01-01: the shore in place of basins for a fish of one lake (owner: "highlighting basins doesn't make as much sense as highlighting shorlines"; staging)
+
+- On the main map a species that a published list gives to one lake alone, or that the lake's page judges so (`only`), has its records counted by stretch of shore (about 10 km; a small lake or island whole) and not by basin: `lakeshore.ts`, drawn by `drawOwnShore` in app.ts. Lines go with any coloring of the basins.
+- `data-pipeline/lake_shores.py [WORK]` makes `lake-fishes.json` and `lake-shore-bl-NNNN.json`: **run it after every `lake_life.py build`**. It takes the places that count as in the lake from the lake's file and asks GBIF how many records each has (25 minutes for all; WORK keeps the answers). Up to 2 km from the shore counts for the nearest stretch; a stated error above 5 km counts for none.
+- Fishes of open or deep water (`OPEN` in that script, by hand, each with a source) shade the whole lake, in one tone. A fish without a record within 2 km of the shore gets the lake's outline and its dots (*Neolamprologus similis*, pinned out on the water). Add one only with a source; FishBase's "pelagic" also covers rock grazers.
+- Records without coordinates: a place on the label within 15 km of the shore is its nearest stretch, everything else ("Lake Tanganyika", a country, a province) is the lake as a whole, told in the key as a number. A threatened species' label is never placed on a stretch.
+- Its page says "Lives only in Lake Tanganyika" in place of "Recorded in 10 river basins" (`speciesSentence` with `lake`), and a tile names the lake in place of the number of basins. Not in embeds.
+- **Every map that fills basins** (owner: "genera and species that only live in a lake should not highlight surrounding basins implying they live on land"): `lakeUnits` in lakeshore.ts gives the shore, the whole lake or its outline in place of the land around it; `lakefish.ts` reads the files and serves the family tree's map (/genus, /tree, /place, species pages), /compare, /habitat and the map without WebGL. A new map that fills basins for a species must ask it too.
+- Which fishes (`LAKE_ONLY` in lake_shores.py, no list of genera by hand): those of a published list or the lake's own page, and those with at least half of their records at one lake; not those whose places within 300 km show rivers too (counted in places of 5 km, since one rounded or museum coordinate holds many records). FishBase's "endemic" means the lake with its rivers: *Serranochromis robustus*, *Zaireichthys maravensis* and others are out by this. *Neolamprologus devosi* keeps its basin on the lower Malagarasi.
+- A lake fish's basins elsewhere are drawn only where it is stated as introduced, or where many of its records are; the note under the map counts the others. `seen` marks fishes that the records alone bind to the lake: only those in embeds, since FishBase's lists are CC BY-NC.
+- `python3 data-pipeline/lake_shores.py basins` rewrites only the basins at each lake. Eschmeyer's Catalog has *devosi* in *Telmatochromis*; our names follow the Catalogue of Life.
+
+## 2027-01-01: lakes and reservoirs (owner's brief "Global Lake and Reservoir Expansion", plan approved the same day; phases 1 and 2; staging)
+
+- `/lakes` is "Lakes and Reservoirs". `lake-pages.json` is the light list (names, region, classes, counts, a small outline, box, basins): at most 1,500 bytes a lake, held by a test. Everything else of a lake is `about` in its own
+  `lake-<id>.json`, its registry row with only the sources it names. After a change of words or classes alone: `lake_life.py index`. After any `build` or `index`: `lake_counts.mts`.
+- Registry: `region`, and `class` with `origin`, `formed`, `water`, `flow`, `time`; each `{v: [...], s: source, n: note}`, several values may hold. Left out where no source says. Words and filters: `lakekinds.ts`. Profiles of the great lakes of the world:
+  iaglr.org. "permanent" is our own sample of Global Surface Water 2021 (water all year at nine in ten places); small lakes under cloud stay open.
+- `groups` are collections by place (`bm-` numbers, type `lake-group`); crater lakes, reservoirs and salt lakes are computed from the classes. Belonging to one never means a shared history. `lists`: `partial` where a list is not meant to be full.
+- A reservoir has `dam` (type `dam` in the registry, GRanD number, `basin`). Its dates are never merged: closing, filling, opening. GDW's single year is none of them. `periods` decides what a record tells of: up to `before` the river, from `after` the lake; only the
+  latter counts as the lake's species. `history` in the lake's file holds the rest. Numbers are compared only at equal records (`expected`), with at least 50 records and 10 days-and-places on each side: Gatún fails that (a few days of 1911). The page says "not recorded since", never "lost",
+  and labels claims `records`, `documented`, `inferred` or `unverified`.
+- Traps: "Canal Zone" in a label is no canal (`notRiver`); HydroRIVERS inside a reservoir is not the old river bed (its heights saw the water), so never draw it as such; HydroLAKES' depth of Gatún is wrong; poison frogs on islands are left out (`ON_LAND`); older records of
+  *Amphilophus citrinellus* in crater lakes are species described since. A lake's `outflowNote` must be in the registry before `shapes`, or its flow is drawn open.
+- `beyond`: an animal of the lake without a map of ours (Baikal's seal), named with its GBIF count and not in the numbers.
+- `implied()` makes `created`, `impounds`, `drains-into` (from the text of `outflow`, with a source) and `canal-to` links from lake_registry.json; lake pages show their connections (`ties`, put in by build_dist.py). Entities of lakes' dams and groups start at bm-0340.
+- Phase 3 (same day, after the owner's "these look good, continue building lakes"): Volta, Kariba, Nasser/Nubia, Tana, Mweru, Chapala, Pátzcuaro, Poso. `shapes`, `build` and `lake_shores.py WORK` take lake numbers, so the other lakes need not be asked for again.
+- `within` (km) keeps a great river's far upstream out of "only in the rivers around it" (Kariba 100, Nasser/Nubia 150); say so in `catchmentNote`. Kariba is the first lake whose records before and after the dam can be compared; Volta (8 days-and-places before) and Nasser/Nubia (3 records) cannot.
+- Traps: FishBase's "lake" Mweru is the whole river system with its killifishes, so its list is not used; its Kariba table calls arrivals from the upper Zambezi native; "known only from this lake" shows nothing where a list does not say. Largemouth bass stands under two names since 2022. The Malili lakes are a group of their own inside Sulawesi, since Poso is not one of them.
+- Phase 4 (same day): Itaipu, Caspian, Taal, Kutubu, Winnipeg, Pyramid, Maracaibo. 47 lakes: the first tranche of the plan is complete.
+- A lake that HydroLAKES lacks has `hylak: []`, `drawn` (the source of its outline) and a file in `data-pipeline/lake-outlines/`. Maracaibo's is Global Surface Water: water at least half of the time, up to the bridge at 10.575 N, in cells of about 220 m.
+- The Caspian is no part of any HydroBASINS basin, so `shapes` takes the basins at its shore. Taal is a volcano of 25 km with the topographic view of crater lakes; `lake_topo.py` draws such wide hollows with lines every 50 m, or the file grows to 640 KB.
+- Traps: below Sete Quedas the "invaders" of the upper Paraná are native, and Itaipu lies there; FishBase's Caspian and Taal lists take in river and sea fishes.
+- **Lake stories** (same day): `hist-gatun` and `ich-cameroon`; `ich-crater` leads to Apoyo's page. `LAKE_STORIES` in lakepage.ts names the stories on lake pages (a test compares the headlines). Gatún's dots are GBIF records of 25 families of river fishes by Meek and Hildebrand, 1911 and 1912 (CC0). The crossing rests on Hildebrand 1939, not on the dots alone. Ejagham is not a crater lake. In Cameroon the close views show the lakes' outlines without dots: the fishes are threatened (zoom 7 rule), and the satellite picture is hazy there.
+- Later candidates, first eight (same day): Ohrid, Prespa, Lanao, Bangweulu, Petén Itzá, Great Salt Lake, Tahoe, Okeechobee. 55 lakes.
+- `leaveDatasets` skips a GBIF dataset for one lake. Lanao's is a species list entered as 26 records, nearly all dated 2008, which names barbs that a survey of that year did not find; counted, it would make lost fishes look recent.
+- Traps: FishBase files Bangweulu under wetlands, so `fishbase` also takes an ecosystem code named in the registry. Great Salt Lake counts 0 species on purpose: fishes inside its outline come from marshes, springs and river mouths, so all are in `recheck`. GBIF files *Rutilus prespensis* under *Leucos basak*.
+- Later candidates, second eight (same day): Cahora Bassa, Tucuruí, Mead, Kyoga, Izabal, Catemaco, Champlain, Great Slave. 63 lakes. Great Slave lies in HydroBASINS' Arctic file (`hybas_ar`).
+- `periods.unlike` in a dam says why the records before and after it can't be compared although there are enough: Tucuruí's from before come from museum collections of many kinds of fishes, those from after mostly from one source and four species. The page gives the reason and no expected numbers.
+- A lake without a list says "Recorded" instead of "Recorded, not on the list". `recheck.sure` lets a lake's list win over the list for the whole river (Champlain's freshwater drum). Humpback chub "in" Lake Mead stand where the Colorado runs in.
+- Later candidates, last eight (same day): Laguna de Bay, Cuitzeo, Powell, Rukwa, Valencia, Sentani, Poyang, Brokopondo. 71 lakes; the expansion stops here, the remaining candidates stay in the plan. Most of these have few records, and their pages say so (`missing`).
+- HydroLAKES draws only the lower end of Lake Powell, so its outline comes from Global Surface Water: water for at least half of 1984-2021.
+- FishBase's list for Lake Rukwa is one of the whole basin and calls stream and pool fishes (Nothobranchius, Chiloglanis) endemic. `recheck.native` takes that back, or the site would say "only in this lake".
+
+## 2027-01-01: Lakes in the top header (owner: "lakes page is difficult to find. remove killifish from the top header and replace with lakes instead"; staging)
+- Every header has World map, Rivers, Lakes, Research tools, Papers and data, Stories, Collectors (tests/sitenav.test.mts keeps them alike). The Killifish menu is gone; its three pages stand in the Tools menu under "Killifish specialist tools" (owner), where `killicollectors` is new, and in the search.

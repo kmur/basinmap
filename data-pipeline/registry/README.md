@@ -12,6 +12,8 @@ connections come to light that nobody entered by hand, and to show for each what
 | `link-types.json` | The kinds of link, with the words for both directions. |
 | `eponyms.json` | The names that honor somebody here: the exact name with its rank and author, who gave it (`named_by`), and the etymology that was read (`source`). `now`: the name is counted as another species today. `moved`: it stands in another genus today. `for`: it honors somebody else too, or instead. |
 | `relations.json` | Confirmed links between people, groups and expeditions. |
+| `publications.json` | Publications with a number of their own (`bp-0001`): title, authors (with `entity` where they are in the registry), year, DOI or BHL number, where to read them, and the journey whose results they report (`of`). |
+| `specimens.json` | Single specimens that tell something, known by collection and catalogue number (`jar:bm-0320/Vert.P.114173`), with every GBIF record of that jar. None of a sensitive species. |
 | `sources.json` | Outside sources of attributions, and whether anything may be taken from them yet. |
 | `attributions.json` | What such a source says of one person and one GBIF record. Empty. |
 | `rules.json` | Rules that find links by themselves (`../registry_discover.py`). None is approved to publish without a review. |
@@ -53,6 +55,11 @@ Dates, biographies, sources, Wikidata and Bionomia stay in the three people file
    A true exception, such as a book printed long after its author's death, has `exception` with `why` and `url`. What stands on the pages themselves is listed by
    `python3 data-pipeline/registry_times.py --out <a private folder>`: a list for a person to look at. Nothing is deleted or corrected by it.
 
+14. **One fact, one row.** What a publication, collection or specimen states in its own row (author, journey, museum, jar) is turned into links by `implied()` in registry.py.
+   Don't write these links into `relations.json` as well. Author, collector and member of a journey are three things: `wrote` says nothing about the other two.
+15. **A museum is not its collection.** Each has its own entity and its own GRSciColl number. Codes are ambiguous there (two Field Museums, two in Paris, several in California), so a number is looked up, never taken from the code.
+16. **"Mentions" is the default** for what a publication says of a species; `reports` needs the page where the text itself documents the animal there.
+
 ## Labels that are not people
 
 "Who sent them" keeps every label as the museum wrote it. `src/frontend/senderkind.ts` reads from the words what a label looks like (a person, several, an expedition or ship, a museum, a government, a firm, or nothing
@@ -82,6 +89,10 @@ Whom to add: `node --experimental-strip-types data-pipeline/unlinked_people.mts 
 - **A name after somebody:** a row in `eponyms.json`, with the etymology read, and in `after` of the people file; then `python3 data-pipeline/eponyms.py` and `registry_site.py`.
 - **A link:** a row in `relations.json`, then `registry_site.py`. Word the note so that it reads well from both sides.
 
+- **A publication:** a row in `publications.json` with the next number, `cited` (the first words of its citation in the Catalogue of Life) or `source` (where its title was read); then `python3 data-pipeline/publications.py --data https://data.basinmap.org` and `registry_site.py`. Its page, `/publication?id=`, comes with the next build.
+- **A museum:** an `institution` in `entities.json` with city, country, `codes` (as in first-specimens.json) and GRSciColl number, and a `collection` with `of`; then `registry_site.py`. Its page is `/museum?id=`.
+- **A lake at the end of a link** (`worked-at`): write `lake:bl-0001`; the name and the address come from `lake_registry.json`, and `connections.json` has the link read from the lake's side under `/lake?id=`.
+- **A single specimen:** a row in `specimens.json`; then `registry_site.py`.
 - **A kind of link, a classification or a term:** a new entry in the JSON file. No program changes.
 - **A card of the site:** `registry.py sync`. A joint card is made a group by hand, with its people as `members`; the page and its address stay.
 - **Names:** `registry_match.py --out <private folder>`, have a person fill in `answer`, then `registry.py accept <file> --by <name>`.
@@ -95,3 +106,4 @@ A relation:
 {"id": "r-0001", "type": "led", "from": "bm-0001", "to": "bm-0002", "context": "", "dates": {"from": 1865, "to": 1866}, "origin": "source",
  "review": "confirmed", "by": "…", "on": "2026-12-31", "evidence": [{"url": "…", "species": "…", "sensitive": false}]}
 ```
+- **Dams and groups of lakes** have a number here and everything else in `../lake_registry.json`; `check` compares the two. `created`, `impounds`, `drains-into` and `canal-to` come from there through `implied()`. A reservoir is a lake (`lake:bl-0032`), its dam an entity of its own.

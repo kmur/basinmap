@@ -47,15 +47,19 @@
   "specimen": {
    "label": "Specimen record",
    "refs": [
-    "gbif:\\d+"
-   ]
+    "gbif:\\d+",
+    "jar:bm-\\d{4}/[\\w.-]+"
+   ],
+   "note": "`jar:` is a row of specimens.json: the collection and the catalogue number. `gbif:` is one record, and one jar can have several."
   },
   "publication": {
    "label": "Publication",
+   "own": true,
    "refs": [
     "doi:10\\.\\S+",
     "bhl:(?:page|part|item|title)/\\d+"
-   ]
+   ],
+   "note": "With a number of its own in publications.json, or by its DOI or BHL number."
   },
   "artwork": {
    "label": "Drawing",
@@ -68,6 +72,30 @@
    "refs": [
     "story:[\\w-]+"
    ]
+  },
+  "lake": {
+   "label": "Lake",
+   "refs": [
+    "lake:bl-\\d{4}"
+   ],
+   "note": "A number of lake_registry.json. A lake is not the basins around it."
+  },
+  "release": {
+   "label": "Version of a map",
+   "refs": [
+    "release:[a-z0-9-]+@v[\\w.-]+"
+   ],
+   "note": "The map and its version, whose manifest names the GBIF download."
+  },
+  "dam": {
+   "label": "Dam",
+   "own": true,
+   "note": "With its dates, which stay apart, in lake_registry.json at the lake it made. The reservoir itself is a lake (bl-)."
+  },
+  "lake-group": {
+   "label": "Group of lakes",
+   "own": true,
+   "note": "Lakes that lie together; members in `groups` of lake_registry.json. Belonging to one says nothing of a shared history."
   }
  }
 }

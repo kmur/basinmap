@@ -40,14 +40,12 @@ function start(top: HTMLElement): void {
   more.className = "st-more";
   more.textContent = "☰";
   more.setAttribute("aria-expanded", "false");
-  more.setAttribute("aria-label", "Menu: map, rivers, tools, papers, stories, collectors, killifish and sign in");
+  more.setAttribute("aria-label", "Menu: map, rivers, lakes, tools, papers, stories, collectors and sign in");
   const open = (on: boolean) => { top.classList.toggle("open", on); more.setAttribute("aria-expanded", String(on)); };
   more.addEventListener("click", () => open(!top.classList.contains("open")));
   top.insertBefore(more, top.querySelector("nav"));
   top.classList.add("folds");
-  const killi: any = top.querySelector(".killi-menu");
-  document.addEventListener("click", (e: any) => { if (killi?.open && !killi.contains(e.target)) killi.open = false; });
-  document.addEventListener("keydown", (e) => { if (e.key !== "Escape") return; if (killi?.open) { killi.open = false; killi.querySelector("summary").focus(); } else if (top.classList.contains("open")) { open(false); more.focus(); } });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && top.classList.contains("open")) { open(false); more.focus(); } });
 }
 
 if (typeof document !== "undefined") {
