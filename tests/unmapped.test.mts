@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { addWorldNames, addSmallRivers, parseBasinNames } from "../src/frontend/basinnames.ts";
 import { usePlaces } from "../src/frontend/labelplaces.ts";
-import { agreed, areaOf, areasHtml, foldState, groupAreas, leftOutLine, meet, noPoint, placesOf, riversNamed, riversOf, statesOf, withoutPoint, writtenPoint, type Lookups } from "../src/frontend/unmapped.ts";
+import { WITHHELD, agreed, areaOf, areasHtml, countriesIn, foldState, groupAreas, leftOutLine, meet, noPoint, otherFish, placesOf, riversNamed, riversOf, statesOf, shadeOf, strayCountries, townKey, townsIn, townsOf, twoPlaces, withoutPoint, writtenPoint, type Lookups } from "../src/frontend/unmapped.ts";
 
 const read = (f: string) => JSON.parse(fs.readFileSync(new URL(`../src/frontend/data/${f}`, import.meta.url), "utf8"));
 const states = read("state-names.json"), names = parseBasinNames(read("basin-names.json"));
@@ -43,6 +43,10 @@ test("a place counts where other records of its name agree", () => {
   assert.equal(agreed(p, [...near, hit(-24.3, 46.5, "Vilanandro")]), null, "two places of one name");
   assert.equal(agreed(p, [hit(-16.4, 45.3, "Vilanandro", { coordinateUncertaintyInMeters: 342800 })]), null, "a vague point");
   assert.equal(agreed(p, [hit(-16.4, 45.3, "Vilanandrona")]), null, "another word");
+  const town = rec({ countryCode: "GA", locality: "Lambarene" }), at = (lat: number, l: string) => hit(lat, 10.2, l, { countryCode: "GA" });
+  const around = [at(0.57, "small creek ~12 km north of Lambarene; Ogooué R."), at(-1.3, "between Lambarene and Fougamou")];
+  assert.equal(agreed(town, [...around, at(-0.7, "Lambarene"), at(-0.69, "Lambarene,Ogowe River"), at(-0.7, "Ogooué River; Lambarene")])?.records, 3, "the records in the town itself decide");
+  assert.equal(agreed(town, [...around, at(-0.7, "Lambarene")]), null, "one is too few");
   const kansas = rec({ countryCode: "US", stateProvince: "Kansas", locality: "Lawrence" });
   assert.equal(agreed(kansas, [hit(42.7, -71.2, "Lawrence", { countryCode: "US", stateProvince: "Massachusetts" })], states.US), null);
 });
@@ -75,7 +79,32 @@ test("a smaller river inside a basin of another name", async () => {
 
 const look = (more: Partial<Lookups> = {}): Lookups => ({ names: async (c) => states[c] || null, ask: async () => ({ count: 0, results: [] }), basins: async (ps) => ps.map(() => ({ id: "1", name: "Coast near Soalala" })),
   rivers: async (c) => riversOf(names, c), within: async (b) => b, ...more });
-const o = { careful: false, country: (c: string) => c };
+const o = { careful: "", country: (c: string) => c };
+
+test("between two places, and a border", async () => {
+  const label = "Grenzgebiet Ost Nigeria-West Kamerun, vermutlich aus Gebiet zwischen Calabar und Mamfé";
+  assert.deepEqual(twoPlaces(label), ["Calabar", "Mamfé"]);
+  assert.equal(twoPlaces("between the two rivers"), null);
+  assert.deepEqual(countriesIn(label).sort(), ["CM", "NG"]);
+  const ask = async (q: [string, string][]) => { const m = new Map(q), ok = m.get("q") === '"Calabar"' && m.get("country") === "NG"; return { count: 3, results: ok ? [hit(4.97, 8.34, "Calabar", { countryCode: "NG" })] : [] }; };
+  const basins = async (ps: [number, number][]) => ps.map((p) => (p[0] < 8.8 ? { id: "1", name: "Calabar" } : { id: "2", name: "Cross" }));
+  const a = await areaOf(rec({ countryCode: "CM", locality: label }), look({ ask, basins }), o);
+  assert.deepEqual([a?.tier, a?.ids, a?.label], ["basin", ["1", "2"], "Between Calabar and Mamfé"]);
+  assert.match(a!.how, /presumably/);
+  const b = await areaOf(rec({ locality: 'no exact location available; "border Cameroon to Nigeria"' }), look(), o);
+  assert.deepEqual([b?.tier, b?.ids], ["country", ["CM", "NG"]]);
+  const held = await areaOf(rec({ countryCode: "CM", locality: label }), look({ ask, basins }), { ...o, careful: "country" });
+  assert.deepEqual([held?.tier, held?.ids], ["country", ["CM"]], "a withheld species stays at its country");
+});
+
+test("a country that is most likely a slip is told, not shaded", async () => {
+  const g = (code: string, records: number, quotes: string[] = []) => ({ area: { tier: "country" as const, ids: [code], code, label: code, how: "" }, records, keys: ["1"], quotes, placed: quotes.length > 0 });
+  const far = async (a: string[]) => (a[0] === "BR" ? 4000 : 0), ids = async (...x: any[]) => (await strayCountries(x, {}, far)).map((s) => s.area.code);
+  assert.deepEqual(await ids(g("CM", 9), g("NG", 1), g("BR", 1)), ["BR"]);
+  assert.deepEqual(await ids(g("CM", 9), g("BR", 1, ["Manaus"])), [], "a place on the label speaks for it");
+  assert.deepEqual(await ids(g("CM", 2), g("BR", 1)), [], "too few to say which is wrong");
+  assert.deepEqual((await strayCountries([g("BR", 1)], { BR: 3, CM: 9 }, far)).length, 0, "mapped there too");
+});
 
 test("the smallest area that the words bear out", async () => {
   const hits = { count: 2, results: [hit(-16.38, 45.33, "Vilanandro"), hit(-16.47, 45.35, "Vilanandro")] };
@@ -91,9 +120,9 @@ test("the smallest area that the words bear out", async () => {
   assert.equal((await areaOf(rec({ countryCode: "CD", locality: "stanley pool" }), look(), o))?.how, "Today Pool Malebo.");
 });
 
-test("a threatened or traded species stops at the country, and nobody is asked", async () => {
+test("a species whose authors keep its site back stops at the country, and nobody is asked", async () => {
   const never = () => { throw new Error("asked"); };
-  const a = await areaOf(rec({ countryCode: "MG", stateProvince: "Sofia", locality: "vilanandro, 16°22'S, 45°19'E" }), look({ ask: never, basins: never, rivers: never, names: never, within: never }), { ...o, careful: true });
+  const a = await areaOf(rec({ countryCode: "MG", stateProvince: "Sofia", locality: "vilanandro, 16°22'S, 45°19'E" }), look({ ask: never, basins: never, rivers: never, names: never, within: never }), { ...o, careful: "country" });
   assert.deepEqual([a!.tier, a!.ids, a!.quote], ["country", ["MG"], undefined]);
 });
 
@@ -105,4 +134,29 @@ test("records are grouped by area, the most exact first, and told without markup
   assert.deepEqual(groups.map((g) => [g.area.tier, g.records]), [["state", 2], ["country", 1]]);
   const html = areasHtml(groups, (v) => String(v).replace(/</g, "&lt;"));
   assert.ok(!html.includes("<b>x") && html.includes("State or province"));
+});
+
+test("towns inside a longer label", async () => {
+  const name = (x: string) => townsIn(x).map((q) => q.name);
+  assert.deepEqual(townsIn("Nigeria, 6 miles west of Ughelli, Delta Province"), [{ name: "Ughelli", km: 9.654, way: [-1, 0] }]);
+  assert.deepEqual(name("Warri, Niger Delta, Nigeria"), ["Warri"]);
+  assert.deepEqual(name("Umgebung von Lagos, Nigeria"), ["Lagos"]);
+  assert.deepEqual(name("Lebamba, riv. Louetsi"), ["Lebamba"]);
+  assert.deepEqual(name("ASIEN, BURMA, Crique Wawapsi, Little River"), []);
+  const town = async (n: string, c: string) => (townKey(n, c) === "NG warri" ? { id: "9", basin: "Warri River" } : null);
+  const p = rec({ countryCode: "NG", locality: "Nigeria, near Warri, in a swamp" }), a = await areaOf(p, look({ town }), { ...o, far: false });
+  assert.deepEqual([a?.tier, a?.ids, a?.label, a?.quote], ["basin", ["9"], "Warri River", p.locality]);
+  const quiet = await areaOf(p, look({ town }), { ...o, careful: "basin" });
+  assert.deepEqual([quiet?.label, quiet?.quote], ["Warri River", ""]);
+  assert.ok(!/Warri/.test(quiet!.how), "no village or town for a threatened species");
+  assert.equal(townsOf({ towns: [["A", "B", "NG", 1], ["B", "", "NG", 2]] }).get("NG b"), "");
+});
+
+test("records of another fish under this name, and the shades", () => {
+  assert.equal(otherFish("6JS56", rec({ countryCode: "SL", locality: "Bonthe" })), 0);
+  assert.equal(otherFish("6JS56", rec({ countryCode: "CM", locality: "Akonolinga, Nyong River" })), 1);
+  assert.equal(otherFish("6JS56", rec({ countryCode: "CM", locality: "Bonge" })), -1);
+  assert.deepEqual([1, 2, 4, 5, 20, 900].map(shadeOf), [0, 1, 1, 2, 3, 3]);
+  const kept = read("careful-species.json").withheld;
+  assert.deepEqual([...WITHHELD].sort(), Object.keys(kept).sort());
 });
