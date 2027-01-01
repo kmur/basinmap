@@ -2,6 +2,7 @@
 // /tree (treemap.ts draws the map beside it and answers the clicks). Up to four species or genera are chosen at once; each has a
 // colour and a letter, so that nobody has to tell them apart by colour alone. Pure; unit-tested in tests/taxotree.test.mts.
 
+import { lakeOf } from "./lakeshore.ts";
 import { FAMILY_KIND, ORDER_KIND, kindOf } from "./fishkinds.ts";
 
 /** `n` records on `map`; `off`: on none of our maps; `open`: the Catalogue of Life has not settled the name */
@@ -128,13 +129,21 @@ export function drawnBasins(picks: (Pick | null)[], base: TreeSpecies[], basinsO
 
 export interface KeyRow { at: number; basins: number; records: number }
 /** The key of the map, in words and numbers: also what a reader has who cannot see it. `unit`: what is coloured, in full and short. */
-export function keyHtml(picks: (Pick | null)[], drawn: Drawn, base: string, records: (p: Pick) => number, esc: Esc, unit: [string, string] = ["river basin", "basin"]): string {
+export function keyHtml(picks: (Pick | null)[], drawn: Drawn, base: string, records: (p: Pick) => number, esc: Esc, unit: [string, string] = ["river basin", "basin"], lakeName: (id: string) => string = (id) => id): string {
   const cells = [...drawn.values()], count = (i: number) => cells.filter((c) => c.at.includes(i)).length, plural = (n: number, one: string) => `${num(n)} ${one}${n === 1 ? "" : "s"}`;
+  // 2027-01-01: fishes of one lake are drawn at its shore (lakeshore.ts): "Lake Tanganyika and 1 river basin"
+  const ids = (test: (c: { at: number[]; top: number[]; base: boolean }) => boolean) => [...drawn].filter(([, c]) => test(c)).map(([id]) => id);
+  const where = (of: string[], one: string, count = false): string => {
+    const lakes = [...new Set(of.map(lakeOf).filter(Boolean))], basins = of.filter((id) => !lakeOf(id)).length, shore = of.filter((id) => / \d+$/.test(id)).length;
+    const said = [...(count && shore ? [plural(shore, "stretch").replace("stretchs", "stretches") + " of shore"] : lakes.length > 3 ? [plural(lakes.length, "lake")] : lakes.map((id) => esc(lakeName(id)))), ...(basins || !of.length ? [plural(basins, one)] : [])];
+    return said.length > 2 ? `${said.slice(0, -1).join(", ")} and ${said[said.length - 1]}` : said.join(" and ");
+  };
+  const anyLake = [...drawn.keys()].some(lakeOf);
   const shown = picks.map((p, i) => ({ p, i })).filter((x) => x.p) as { p: Pick; i: number }[];
   const several = cells.filter((c) => c.top.length > 1).length, nested = cells.some((c) => c.top.length < c.at.length), pale = cells.filter((c) => c.base && !c.at.length).length;
-  const rows = shown.map(({ p, i }) => `<li>${chip(i)}<span>${nameHtml(p, esc)} <span class="tx-n">${count(i) ? `${plural(records(p), "record")} in ${plural(count(i), unit[0])}` : `no ${unit[0]} to show`}</span></span> <button type="button" class="link-btn" data-drop="${esc(p.id)}" aria-label="Take ${esc(p.name)} off the map">Remove</button></li>`);
-  if (shown.length > 1) rows.push(`<li><span class="tx-dot is-on" style="--c:${BOTH_COLOR}" aria-hidden="true"></span><span>${several ? `More than one of them <span class="tx-n">${plural(several, unit[1])}</span>` : nested ? "One choice is part of another and is drawn over it" : `No ${unit[1]} has records of more than one of them`}</span></li>`);
-  if (base && pale) rows.push(`<li><span class="tx-dot is-base" aria-hidden="true"></span><span>${shown.length ? "Only others of " : ""}${/idae$|_|iformes$|^(Anura|Decapoda|Unionida)$/.test(base) ? esc(base) : `<em>${esc(base)}</em>`} <span class="tx-n">${plural(pale, unit[1])}</span></span></li>`);
+  const rows = shown.map(({ p, i }) => `<li>${chip(i)}<span>${nameHtml(p, esc)} <span class="tx-n">${count(i) ? `${plural(records(p), "record")} in ${where(ids((c) => c.at.includes(i)), unit[0])}` : `no ${unit[0]} to show`}</span></span> <button type="button" class="link-btn" data-drop="${esc(p.id)}" aria-label="Take ${esc(p.name)} off the map">Remove</button></li>`);
+  if (shown.length > 1) rows.push(`<li><span class="tx-dot is-on" style="--c:${BOTH_COLOR}" aria-hidden="true"></span><span>${several ? `More than one of them <span class="tx-n">${where(ids((c) => c.top.length > 1), unit[1], true)}</span>` : nested ? "One choice is part of another and is drawn over it" : `No ${unit[1]}${anyLake ? " or stretch of shore" : ""} has records of more than one of them`}</span></li>`);
+  if (base && pale) rows.push(`<li><span class="tx-dot is-base" aria-hidden="true"></span><span>${shown.length ? "Only others of " : ""}${/idae$|_|iformes$|^(Anura|Decapoda|Unionida)$/.test(base) ? esc(base) : `<em>${esc(base)}</em>`} <span class="tx-n">${where(ids((c) => c.base && !c.at.length), unit[1])}</span></span></li>`);
   return rows.length ? `<ul class="tx-key">${rows.join("")}</ul>` : "";
 }
 

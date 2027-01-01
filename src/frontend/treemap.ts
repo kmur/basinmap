@@ -6,6 +6,8 @@ import { nameOfBasin } from "./basinnames.ts";
 import { BASEMAPS } from "./explore.ts";
 import type { Dots } from "./collectortree.ts";
 import { fillAbout, type Rank } from "./descriptions.ts";
+import { lakeOf, lakeShape, lakeUnits, polygons, type LakeShore } from "./lakeshore.ts";
+import { lakesOf } from "./lakefish.ts";
 import { basinShapes, placeShapes, viewOf, type Ring } from "./minimap.ts";
 import { dataAt, lite, names } from "./pagedata.ts";
 import { fillCoverage } from "./coverage.ts";
@@ -65,7 +67,7 @@ export interface TreeOptions {
 /** Puts tree and map in the box. */
 export function mountTree(outer: HTMLElement, o: TreeOptions): void {
   const st: TreeState = { families: new Set(o.families.filter((f) => f.genera.some((g) => o.open?.includes(g.name))).map((f) => f.name)), genera: new Set(o.open || []), every: new Set(), picks: [], current: o.current || "", home: o.home || "", where: o.where, orders: Boolean(o.country || o.dots) };
-  let picks: (Pick | null)[] = [...(o.picks || [])].slice(0, PICK_COLORS.length), base = o.open?.[0] || "" /* the genus, family or order opened last */, drawn: Drawn = new Map(), map: any = null, ready = false, seq = 0, features: any[] = [], marks: any[] = [], view = "", popup: any = null, spotted: any[] = [];
+  let picks: (Pick | null)[] = [...(o.picks || [])].slice(0, PICK_COLORS.length), base = o.open?.[0] || "" /* the genus, family or order opened last */, drawn: Drawn = new Map(), map: any = null, ready = false, seq = 0, features: any[] = [], lakes = new Map<string, LakeShore>(), marks: any[] = [], view = "", popup: any = null, spotted: any[] = [];
   const inPlace = o.country?.length ? placeShapes(o.country) : Promise.resolve([] as Ring[][]);
   outer.classList.add("tx-box");
   outer.dataset.noGenus = "1"; // the genera here are buttons and names of what is drawn, not links to /genus
@@ -144,17 +146,22 @@ export function mountTree(outer: HTMLElement, o: TreeOptions): void {
     try {
       const need = [...new Set([...chosen.flatMap((p) => p.refs), ...others].map((s) => s.map))], docs = new Map(await Promise.all(need.map(async (m) => [m, await basinsOfMap(m)] as [string, OfMap])));
       const rows = (s: TreeSpecies) => docs.get(s.map)?.rows(s.key) || [];
-      const next = drawnBasins(picks, others, (s) => rows(s).map((r) => String(r[0])));
-      const shapes = await outlines([...next.keys()]);
+      const homes = await lakesOf([...chosen.flatMap((p) => p.refs), ...others].map((s) => s.key), o.newTab), byId = new Map([...homes.values()].map((l) => [l.id, l]));
+      const units = (s: TreeSpecies): [string, number][] => (homes.has(s.key) ? lakeUnits(s.key, rows(s), homes.get(s.key)!).units : rows(s).map((r) => [String(r[0]), r[2]]));
+      const next = drawnBasins(picks, others, (s) => units(s).map((r) => r[0]));
+      const shapes = await outlines([...next.keys()].filter((id) => !lakeOf(id)));
+      for (const id of next.keys()) if (lakeOf(id)) shapes.set(id, lakeShape(byId.get(lakeOf(id))!, id).rings);
       if (mine !== seq) return;
+      lakes = homes;
       drawn = next;
       const strays = new Set((chosen.length ? chosen.flatMap((p) => p.refs) : others).flatMap((s) => (docs.get(s.map)?.strays(s.key) || []).map((id) => `${s.key} ${id}`))).size;
+      const left = new Set((chosen.length ? chosen.flatMap((p) => p.refs) : others).filter((s) => homes.has(s.key)).flatMap((s) => { const shown = new Set(units(s).map((u) => u[0])), at = new Set((homes.get(s.key)!.basins || []).map(String)); return rows(s).map((r) => String(r[0])).filter((id) => !shown.has(id) && !at.has(id)); })).size;
       const missing = [...drawn.keys()].filter((id) => !shapes.has(id)).length;
-      const best = picks.map((p) => p && [...p.refs.flatMap(rows)].filter((r) => shapes.has(String(r[0]))).sort((a, b) => b[2] - a[2])[0]);
+      const best = picks.map((p) => p && [...p.refs.flatMap(units)].filter((r) => shapes.has(r[0])).sort((a, b) => b[1] - a[1])[0]);
       show([...drawn].filter(([id]) => shapes.has(id)).map(([id, d]) => ({ id, d, rings: shapes.get(id)! })), best.map((r, i) => (r ? { i, rings: shapes.get(String(r[0]))! } : null)).filter(Boolean) as any[]);
       const total = (p: Pick) => p.refs.reduce((n, s) => n + rows(s).reduce((m, r) => m + r[2], 0), 0);
-      $(".tx-below").innerHTML = `${keyHtml(picks, drawn, others.length ? base : "", total, esc)}<div class="btn-row">${linksHtml(picks, st.home, esc)}</div>
-        <p class="tx-note">River basins with records on GBIF, native or not. A basin without color can simply lack records.${o.country ? " The numbers count all river basins of these species, also outside the outline." : ""}${strays ? ` Left out: ${num(strays)} ${strays === 1 ? "basin" : "basins"} in a part of the world where ${chosen.length === 1 && chosen[0].kind === "species" ? "it is" : "a species is"} known only from strays, such as released, mislabeled or museum specimens.` : ""}${missing ? ` ${num(missing)} ${missing === 1 ? "basin has" : "basins have"} no outline to draw (small islands).` : ""}</p>`;
+      $(".tx-below").innerHTML = `${keyHtml(picks, drawn, others.length ? base : "", total, esc, undefined, (id) => byId.get(id)?.name || id)}<div class="btn-row">${linksHtml(picks, st.home, esc)}</div>
+        <p class="tx-note">${[...drawn.keys()].some((id) => !lakeOf(id)) ? "River basins with records on GBIF, native or not. " : ""}A basin or shore without color can simply lack records.${byId.size ? " Fishes that live only in a lake are drawn along its shore, where their records are, and not on the land around it. A lake colored as a whole has fishes of open or deep water." : ""}${left ? ` Left out: a few records of them in ${num(left)} other ${left === 1 ? "basin" : "basins"}, such as released fish and wrong coordinates.` : ""}${o.country ? " The numbers count all river basins of these species, also outside the outline." : ""}${strays ? ` Left out: ${num(strays)} ${strays === 1 ? "basin" : "basins"} in a part of the world where ${chosen.length === 1 && chosen[0].kind === "species" ? "it is" : "a species is"} known only from strays, such as released, mislabeled or museum specimens.` : ""}${missing ? ` ${num(missing)} ${missing === 1 ? "basin has" : "basins have"} no outline to draw (small islands).` : ""}</p>`;
       newTabs();
       say("");
     } catch (_err) { if (mine === seq) say("The records could not be read just now. Choose again in a moment."); }
@@ -162,17 +169,18 @@ export function mountTree(outer: HTMLElement, o: TreeOptions): void {
 
   const show = (cells: { id: string; d: { at: number[]; top: number[]; base: boolean }; rings: Ring[] }[], tops: { i: number; rings: Ring[] }[]) => {
     const some = picks.some(Boolean);
-    features = cells.map(({ id, d, rings }) => ({ type: "Feature", properties: { id, on: d.at.length ? 1 : 0, c: d.top.length > 1 ? BOTH_COLOR : d.top.length ? PICK_COLORS[d.top[0]] : BASE, o: d.at.length ? 0.62 : some ? 0.18 : 0.5 }, geometry: { type: "MultiPolygon", coordinates: rings.map((r) => [r]) } }));
+    features = cells.map(({ id, d, rings }) => ({ type: "Feature", properties: { id, kind: lakeOf(id) ? (/ (open|edge)$/.exec(id)?.[1] || "shore") : "basin", on: d.at.length ? 1 : 0, c: d.top.length > 1 ? BOTH_COLOR : d.top.length ? PICK_COLORS[d.top[0]] : BASE, o: d.at.length ? 0.62 : some ? 0.18 : 0.5 }, geometry: lakeOf(id) ? (/ open$/.test(id) ? { type: "MultiPolygon", coordinates: polygons(rings) } : { type: "MultiLineString", coordinates: rings }) : { type: "MultiPolygon", coordinates: rings.map((r) => [r]) } }));
+    const close = cells.every((c) => lakeOf(c.id)) ? 9 : 6; // a small lake would be a speck
     void (async () => {
       const outline = await inPlace, focus = outline.length ? outline : cells.filter((c) => !some || c.d.at.length).map((c) => c.rings);
-      if (!map) start(outline, focus);
+      if (!map) start(outline, focus, "", close);
       if (!map || !ready) return;
       (map.getSource("cells") as any).setData({ type: "FeatureCollection", features });
       letters(tops.map(({ i, rings }) => {
         const pts = rings.reduce((a, b) => (b.length > a.length ? b : a)), mid = (k: 0 | 1) => { const v = pts.map((p) => p[k]); return (Math.min(...v) + Math.max(...v)) / 2; };
         return { i, at: [mid(0), mid(1)] as [number, number] };
       }));
-      if (focus.length) { const v = whereTo(focus); if (v !== view) goTo(v, 6); }
+      if (focus.length) { const v = whereTo(focus); if (v !== view) goTo(v, close); }
     })();
   };
   const goTo = (v: string, most: number) => { view = v; const [lng, lat, z] = v.split(",").map(Number); map.easeTo({ center: [lng, lat], zoom: Math.min(z, most), duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 500 }); };
@@ -188,18 +196,20 @@ export function mountTree(outer: HTMLElement, o: TreeOptions): void {
   };
   const whereTo = (shapes: Ring[][]) => { const el = $(".tx-map"); return viewOf(shapes, Math.max(200, el.clientWidth), Math.max(200, el.clientHeight)); };
 
-  const start = (outline: Ring[][], focus: Ring[][], at = "") => {
+  const start = (outline: Ring[][], focus: Ring[][], at = "", most = 6) => {
     const lib = (window as any).maplibregl, el = $(".tx-map"), land: any = BASEMAPS[0];
     if (!lib) { el.innerHTML = `<p class="rv-loading">The map could not be loaded. The numbers are below.</p>`; return; }
     view = at || (focus.length ? whereTo(focus) : "10,10,0.5");
     const [lng, lat, z] = view.split(",").map(Number), empty = { type: "FeatureCollection", features: [] };
     try {
-      map = new lib.Map({ container: el, center: [lng, lat], zoom: Math.min(z, at ? 7 : 6), maxZoom: 10, cooperativeGestures: true, dragRotate: false, attributionControl: { compact: true },
+      map = new lib.Map({ container: el, center: [lng, lat], zoom: Math.min(z, at ? 7 : most), maxZoom: 10, cooperativeGestures: true, dragRotate: false, attributionControl: { compact: true },
         style: { version: 8, sources: { land: { type: "raster", tiles: land.tiles, tileSize: 256, maxzoom: land.maxzoom, attribution: land.attribution }, names: { type: "raster", tiles: ["https://tiles.maps.eox.at/wmts/1.0.0/overlay_base_bright_3857/default/g/{z}/{y}/{x}.png"], tileSize: 256, maxzoom: 14 },
           cells: { type: "geojson", data: empty }, spots: { type: "geojson", data: empty }, place: { type: "geojson", data: { type: "Feature", properties: {}, geometry: { type: "MultiPolygon", coordinates: outline.flat().map((r) => [r]) } } } },
           layers: [{ id: "sea", type: "background", paint: { "background-color": "#dfe9f0" } }, { id: "land", type: "raster", source: "land" },
-            { id: "cells", type: "fill", source: "cells", layout: { "fill-sort-key": ["get", "on"] }, paint: { "fill-color": ["get", "c"], "fill-opacity": ["get", "o"] } },
-            { id: "edges", type: "line", source: "cells", paint: { "line-color": ["get", "c"], "line-width": 0.8, "line-opacity": ["+", 0.2, ["get", "o"]] } },
+            { id: "cells", type: "fill", source: "cells", filter: ["==", ["geometry-type"], "Polygon"], layout: { "fill-sort-key": ["get", "on"] }, paint: { "fill-color": ["get", "c"], "fill-opacity": ["get", "o"] } },
+            { id: "edges", type: "line", source: "cells", filter: ["any", ["==", ["geometry-type"], "Polygon"], ["==", ["get", "kind"], "edge"]], paint: { "line-color": ["get", "c"], "line-width": 0.8, "line-opacity": ["+", 0.2, ["get", "o"]] } },
+            { id: "shore-hit", type: "line", source: "cells", filter: ["==", ["geometry-type"], "LineString"], paint: { "line-color": "#000", "line-width": 16, "line-opacity": 0 } }, // easier to hit than the line
+            { id: "shore", type: "line", source: "cells", filter: ["==", ["get", "kind"], "shore"], layout: { "line-cap": "round", "line-join": "round", "line-sort-key": ["get", "on"] }, paint: { "line-color": ["get", "c"], "line-width": ["interpolate", ["linear"], ["zoom"], 3, 2.5, 6, 5, 10, 9], "line-opacity": ["interpolate", ["linear"], ["get", "o"], 0.18, 0.3, 0.5, 0.95] } },
             { id: "place", type: "line", source: "place", paint: { "line-color": "#0b2538", "line-width": 2 } }, { id: "names", type: "raster", source: "names" },
             { id: "spots", type: "circle", source: "spots", layout: { "circle-sort-key": ["get", "on"] }, paint: { "circle-radius": ["interpolate", ["linear"], ["get", "n"], 1, 5, 40, 11], "circle-color": ["get", "c"], "circle-opacity": ["get", "o"], "circle-stroke-color": "#fff", "circle-stroke-width": 1.2, "circle-stroke-opacity": ["get", "o"] } }] } });
     } catch (_err) { map = null; el.innerHTML = `<p class="rv-loading">This browser cannot draw the map. The numbers are below.</p>`; return; }
@@ -207,23 +217,32 @@ export function mountTree(outer: HTMLElement, o: TreeOptions): void {
     map.touchZoomRotate.disableRotation();
     (el as any).map = map;
     map.on("load", () => { ready = true; void paint(); });
-    for (const layer of ["cells", "spots"]) { map.on("mouseenter", layer, () => { map.getCanvas().style.cursor = "pointer"; }); map.on("mouseleave", layer, () => { map.getCanvas().style.cursor = ""; }); }
+    for (const layer of ["cells", "spots", "shore-hit"]) { map.on("mouseenter", layer, () => { map.getCanvas().style.cursor = "pointer"; }); map.on("mouseleave", layer, () => { map.getCanvas().style.cursor = ""; }); }
     map.on("click", "spots", (e: any) => {
       const f = e.features[0], keys = picks.some(Boolean) ? picks.flatMap((p) => p?.refs || []) : baseRows();
       popup?.remove();
       popup = new lib.Popup({ maxWidth: "270px" }).setLngLat(f.geometry.coordinates).setHTML(o.dots!.tell(f.properties.i, keys.map((s) => s.key), esc)).addTo(map);
     });
-    map.on("click", "cells", (e: any) => void tell(String(e.features[0].properties.id), e.lngLat));
+    map.on("click", (e: any) => { // the shore before the basin that it runs through
+      if (o.dots) return;
+      const f = map.queryRenderedFeatures(e.point, { layers: ["shore-hit", "cells"] }).sort((a: any, b: any) => Number(b.layer.id === "shore-hit") - Number(a.layer.id === "shore-hit") || b.properties.on - a.properties.on)[0];
+      if (f) void tell(String(f.properties.id), e.lngLat);
+    });
   };
 
   const tell = async (id: string, spot: any) => {
     const lib = (window as any).maplibregl, d = drawn.get(id);
     if (!d) return;
     const chosen = d.at.flatMap((i) => picks[i]?.refs || []), all = [...new Map([...chosen, ...(d.at.length ? [] : baseRows())].map((s) => [s.key, s])).values()];
-    const found = (await Promise.all(all.map(async (s) => ({ s, r: (await basinsOfMap(s.map)).rows(s.key).find((r: any) => String(r[0]) === id) })))).filter((x) => x.r).sort((a, b) => b.r[2] - a.r[2]);
-    const html = (name: string) => `<strong>${esc(name)}</strong><ul class="tx-pop">${found.slice(0, 8).map(({ s, r }) => `<li><em>${esc(s.name)}</em>: ${num(r[2])} record${r[2] === 1 ? "" : "s"}${r[1] ? `, first ${r[1]}` : ""}</li>`).join("")}</ul>${found.length > 8 ? `<p>and ${found.length - 8} more species</p>` : ""}<a href="${esc(st.home)}/river?basin=${id}"${o.newTab ? ` target="_blank" rel="noopener"` : ""}>Everything in this river</a>`;
+    const lake = [...lakes.values()].find((l) => l.id === lakeOf(id));
+    const found = (await Promise.all(all.map(async (s) => {
+      const rows = (await basinsOfMap(s.map)).rows(s.key), home = lakes.get(s.key), n = home ? lakeUnits(s.key, rows, home).units.find((u) => u[0] === id)?.[1] : 0;
+      return { s, r: home ? (n ? [id, lake ? 0 : rows.find((r: any) => String(r[0]) === id)?.[1], n] : undefined) : rows.find((r: any) => String(r[0]) === id) };
+    }))).filter((x) => x.r).sort((a, b) => b.r![2] - a.r![2]) as { s: TreeSpecies; r: any[] }[];
+    const html = (name: string) => `<strong>${esc(name)}</strong><ul class="tx-pop">${found.slice(0, 8).map(({ s, r }) => `<li><em>${esc(s.name)}</em>: ${num(r[2])} record${r[2] === 1 ? "" : "s"}${r[1] ? `, first ${r[1]}` : ""}</li>`).join("")}</ul>${found.length > 8 ? `<p>and ${found.length - 8} more species</p>` : ""}<a href="${esc(st.home)}${lake ? `/lake?id=${lake.id}` : `/river?basin=${id}`}"${o.newTab ? ` target="_blank" rel="noopener"` : ""}>Everything in this ${lake ? "lake" : "river"}</a>`;
     popup?.remove();
-    popup = new lib.Popup({ maxWidth: "270px" }).setLngLat(spot).setHTML(html("River basin")).addTo(map);
+    popup = new lib.Popup({ maxWidth: "270px" }).setLngLat(spot).setHTML(html(!lake ? "River basin" : / \d+$/.test(id) ? `Shore of ${lake.name}` : lake.name)).addTo(map);
+    if (lake) return;
     const mine = popup, n = await names(id[0]).catch(() => null), shown = n && nameOfBasin(n, { hybas_id: id, pfaf_id: n.world.get(id)?.pfaf || "" });
     if (shown && mine.isOpen()) mine.setHTML(html(shown.name));
   };

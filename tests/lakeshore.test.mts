@@ -1,7 +1,7 @@
 // 2027-01-01: the shore in place of river basins for a fish of one lake
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { nearestStretch, shoreFeatures, shoreRecords, toShore, type LakeShore } from "../src/frontend/lakeshore.ts";
+import { lakeOf, lakeShape, lakeUnits, nearestStretch, shoreFeatures, shoreRecords, toShore, type LakeShore } from "../src/frontend/lakeshore.ts";
 import { groupAreas, type Area } from "../src/frontend/unmapped.ts";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 
@@ -47,4 +47,33 @@ test("the files of the shores fit together", () => {
   }
   assert.equal(n, Object.keys(home).length);
   assert.ok(n > 700);
+});
+
+test("on the map of a genus: the shore in place of the basins at the lake, other basins only where it was introduced", () => {
+  const at = { ...lake, basins: [7], species: { ...lake.species, C: { shore: [], off: 2 } } };
+  const ids = (key: string, rows: any[][]) => lakeUnits(key, rows, at);
+  assert.deepEqual(ids("A", [["7", 1950, 5], ["8", 1960, 1]]), { units: [["bl-0001 0", 4]], left: 1 }); // a single record elsewhere
+  assert.deepEqual(ids("A", [["7", 1950, 5], ["8", 1960, 1, 1]]).units, [["bl-0001 0", 4], ["8", 1]]); // introduced there
+  assert.deepEqual(ids("A", [["7", 1950, 5], ["8", 1960, 30]]).units, [["bl-0001 0", 4], ["8", 30]]);
+  assert.deepEqual(ids("B", [["7", 1950, 9]]).units, [["bl-0001 open", 10]]);
+  assert.deepEqual(ids("C", [["7", 1950, 2]]).units, [["bl-0001 edge", 2]]);
+  assert.deepEqual(ids("A", [["7", 1950, 50]]).units, [["bl-0001 0", 4]]); // never the land around the lake
+  assert.deepEqual(ids("Z", [["7", 1950, 5]]), { units: [["7", 5]], left: 0 });
+  assert.deepEqual([lakeOf("bl-0001 12"), lakeOf("1060000010")], ["bl-0001", ""]);
+  assert.deepEqual([lakeShape(at, "bl-0001 1").rings.length, lakeShape(at, "bl-0001 open").kind], [1, "open"]);
+});
+
+test("every shore file says which basins are at its lake", () => {
+  const dir = new URL("../src/frontend/data/", import.meta.url);
+  for (const f of readdirSync(dir).filter((n) => n.startsWith("lake-shore-bl-"))) assert.ok(JSON.parse(readFileSync(new URL(f, dir), "utf8")).basins.length, f);
+});
+
+test("which fishes count as living only in a lake: Ken's examples, and river fishes that lists give to a lake", () => {
+  const dir = new URL("../src/frontend/data/", import.meta.url), read = (f: string) => JSON.parse(readFileSync(new URL(f, dir), "utf8"));
+  const home = read("lake-fishes.json").species, genera = read("genera.json").genera;
+  const land = (genus: string) => genera[genus].s.filter((s: any) => s[3] && !home[s[0]]).map((s: any) => s[1]);
+  assert.deepEqual(land("Neolamprologus"), ["Neolamprologus devosi"]); // the lower Malagarasi River
+  for (const g of ["Maylandia", "Labidochromis", "Mylochromis", "Placidochromis"]) assert.deepEqual(land(g), [], g);
+  const key = (name: string) => genera[name.split(" ")[0]].s.find((s: any) => s[1] === name)[0];
+  for (const n of ["Serranochromis robustus", "Mastacembelus shiranus", "Chiloglanis kalambo"]) assert.equal(home[key(n)], undefined, n);
 });

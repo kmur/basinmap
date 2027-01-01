@@ -1,13 +1,13 @@
 // 2026-12-28: the map of a browser that cannot start the full one (no WebGL): the light terrain with borders and names, and
 // on it the river basins with records of what is chosen, each a link to its river page. It was an empty blue box. A still
 // picture like the small maps (minimap.ts), which it is made with. The sums are unit-tested in tests/simplemap.test.mts.
-import { frameOf, landWhenBare, pathOf, placeShapes, shapesById, tileLayers, westOf, type Frame, type Ring } from "./minimap.ts";
+import { frameOf, landWhenBare, pathOf, placeShapes, shapesById, tileLayers, westOf, type Frame, type Ring, type Shore } from "./minimap.ts";
 
 export const MOST_OUTLINES = 80; // more basins than this are dots at their centres
 const MAX_ZOOM = 7;
 
 export interface BasinRecords { id: string; records: number }
-export interface SimpleView { box: number[] | null; places: string[]; basins: BasinRecords[]; width: number; height: number; centre: (id: string) => [number, number] | null; name: (id: string) => string }
+export interface SimpleView { box: number[] | null; places: string[]; basins: BasinRecords[]; width: number; height: number; centre: (id: string) => [number, number] | null; name: (id: string) => string; shores?: (Shore & { lake: string; name: string })[] }
 
 const esc = (s: any) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" } as any)[c]);
 
@@ -64,6 +64,11 @@ export function basinsSvg(v: SimpleView, shapes: Map<string, Ring[]>, f: Frame):
   }).join("");
 }
 
+/** Fishes that live only in a lake: its shore, or the lake, each a link to its page. */
+export function shoresSvg(v: SimpleView, f: Frame): string {
+  return (v.shores || []).map((s) => { const d = pathOf(s.rings, f); return d ? `<a href="/lake?id=${esc(s.lake)}" aria-label="${esc(s.name)}. Open its page."><title>${esc(s.name)}</title><path class="mini-${s.kind}" d="${s.kind === "shore" ? d.replace(/Z/g, "") : d}" /></a>` : ""; }).join("");
+}
+
 /** Draws the map into its box. `still`: whether it is still wanted once the outlines are here. */
 export async function drawSimpleMap(container: HTMLElement, v: SimpleView, still: () => boolean): Promise<void> {
   const [places, shapes] = await Promise.all([placeShapes(v.places), v.basins.length <= MOST_OUTLINES ? shapesById(v.basins.map((b) => b.id)) : new Map<string, Ring[]>()]);
@@ -73,6 +78,6 @@ export async function drawSimpleMap(container: HTMLElement, v: SimpleView, still
   container.innerHTML = `<svg class="simple-map" viewBox="0 0 ${f.w} ${f.h}" preserveAspectRatio="xMidYMid slice" role="group" aria-label="Simplified map of the river basins with records">
       <g class="mini-land"></g>${tileLayers(f).join("")}<g class="mini-names"></g>
       <g class="sm-place" fill-rule="evenodd">${places.map((r) => `<path d="${pathOf(r, f)}" />`).join("")}</g>
-      <g class="sm-basins" fill-rule="evenodd">${basinsSvg(v, shapes, f)}</g></svg>`;
+      <g class="sm-basins" fill-rule="evenodd">${basinsSvg(v, shapes, f)}</g><g fill-rule="evenodd">${shoresSvg(v, f)}</g></svg>`;
   landWhenBare(container, f);
 }

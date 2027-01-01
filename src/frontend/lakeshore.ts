@@ -4,8 +4,8 @@
 import { shadeOf, type Area, type AreaGroup } from "./unmapped.ts";
 
 type Ring = [number, number][];
-export interface ShoreFish { shore: [number, number][]; off?: number; vague?: number; open?: string; mostly?: number }
-export interface LakeShore { id: string; name: string; countries: string[]; label: string; outline: Ring[]; lines: Ring[]; species: Record<string, ShoreFish> }
+export interface ShoreFish { shore: [number, number][]; off?: number; vague?: number; open?: string; mostly?: number; /** the records alone say so, without a published list: may be used in embeds */ seen?: number }
+export interface LakeShore { id: string; name: string; countries: string[]; label: string; outline: Ring[]; lines: Ring[]; species: Record<string, ShoreFish>; basins?: number[] }
 
 /** The pale end must still be seen as a line on water and on land. */
 export const SHORE_COLORS = ["#f3c4f7", "#e08ceb", "#c24bd0", "#951aa3", "#5b0d66"];
@@ -44,6 +44,26 @@ export function shoreRecords(lake: LakeShore, fish: ShoreFish, groups: AreaGroup
   return { stretches: new Map(), whole: [...stretches.values()].reduce((a, b) => a + b, 0) + far + rest, rest: 0 };
 }
 
+/** What a map colors for a fish of one lake in place of its basins, as [id, records]: stretches of shore ("bl-0001 12"), the whole lake for a
+ *  fish of open water ("bl-0001 open") or its outline when no record is near the shore ("bl-0001 edge"). Never the land around the lake
+ *  (owner: that would say "they live on land"). Basins elsewhere only where it was introduced, by a record's own word or because many of its
+ *  records are there (the sardine of Tanganyika in Lake Kariba); `left` counts the others, single records at wrong coordinates. */
+export function lakeUnits(key: string, rows: any[][], lake: LakeShore): { units: [string, number][]; left: number } {
+  const fish = lake.species[key], basins = rows.map((r): [string, number] => [String(r[0]), r[2]]);
+  if (!fish) return { units: basins, left: 0 };
+  const sum = (list: any[][]) => list.reduce((n, r) => n + r[r.length > 2 ? 2 : 1], 0), here = sum(fish.shore) + (fish.off || 0) + (fish.vague || 0), at = new Set((lake.basins || []).map(String));
+  const own: [string, number][] = fish.open ? [[`${lake.id} open`, here]] : fish.shore.length ? fish.shore.map(([i, n]) => [`${lake.id} ${i}`, n]) : [[`${lake.id} edge`, here]];
+  const away = rows.filter((r) => !at.has(String(r[0]))), many = sum(away) >= 10 && sum(away) * 2 >= here, kept = away.filter((r) => many || r[3]);
+  return { units: [...own, ...kept.map((r): [string, number] => [String(r[0]), r[2]])], left: away.length - kept.length };
+}
+/** The lake of a colored unit, "" for a river basin. */
+export const lakeOf = (id: string): string => /^bl-\d+(?= )/.exec(id)?.[0] || "";
+/** What to draw for a unit of a lake. */
+export function lakeShape(lake: LakeShore, id: string): { kind: "shore" | "open" | "edge"; rings: Ring[] } {
+  const part = id.slice(lake.id.length + 1);
+  return part === "open" || part === "edge" ? { kind: part, rings: lake.outline } : { kind: "shore", rings: [lake.lines[Number(part)]].filter((l) => l?.length) };
+}
+
 /** GeoJSON: each stretch with its shade, and the lake itself when it is shaded as a whole, or
  *  only outlined because no record is near the shore (`whole` 0). */
 export function shoreFeatures(lake: LakeShore, s: ShoreShades): any {
@@ -55,7 +75,7 @@ export function shoreFeatures(lake: LakeShore, s: ShoreShades): any {
 }
 const area = (r: Ring) => Math.abs(r.reduce((n, [x, y], i) => { const [u, v] = r[(i + 1) % r.length]; return n + x * v - u * y; }, 0)) / 2;
 /** The largest ring is the lake, the others its islands. */
-function polygons(rings: Ring[]): Ring[][] {
+export function polygons(rings: Ring[]): Ring[][] {
   const closed = rings.map((r) => (r[0][0] === r[r.length - 1][0] && r[0][1] === r[r.length - 1][1] ? r : [...r, r[0]])) as Ring[];
   return [closed.sort((a, b) => area(b) - area(a))];
 }

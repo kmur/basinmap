@@ -51,6 +51,10 @@ test("what the map says: shared basins once, the rest of the genus apart", () =>
   assert.match(key, /More than one of them <span class="tx-n">1 basin</);
   assert.match(key, /Only others of <em>Epiplatys<\/em> <span class="tx-n">1 basin</);
   assert.match(key, />C<\/span><span><em>Epiplatys b/);
+  const lake = keyHtml([a, b], drawnBasins([a, b], [sp("C", "Epiplatys c")], (s) => ({ A: ["bl-0001 1", "bl-0001 2"], B: ["bl-0001 2", "9"], C: ["bl-0001 3"] } as any)[s.key]), "Epiplatys", () => 5, esc, undefined, () => "Lake Test");
+  assert.match(lake, /5 records in Lake Test</);
+  assert.match(lake, /5 records in Lake Test and 1 river basin</);
+  assert.match(lake, /More than one of them <span class="tx-n">1 stretch of shore</);
 });
 
 test("links: one map for the big map, two or three species for the comparison", () => {

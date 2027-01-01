@@ -230,6 +230,7 @@ import { drewHtml } from "./drawings.ts";
 import { beginningsFile, reachedHtml } from "./reached.ts";
 import { speciesId } from "./taxotree.ts";
 import { fillAbout } from "./descriptions.ts";
+import { offLand } from "./lakefish.ts";
 import { familyOf, mountTree, readGenus } from "./treemap.ts";
 import { genusNames, genusUrl, watchGenera, type GenusNames } from "./genuslinks.ts";
 import { LIFE_SKIP, NATIVE_SHORT, labelName, NOT_FISH_GROUPS, groupsHere, notFishWords, threatSplit, threatText, unsure, liteOf, counts, counts as livesHere, lifeSummary, mergeLife, splitNameNote, STANDINGS, type LifeSpecies, type RiverLife } from "./riverlife.js"; // 2026-12-24
@@ -1361,7 +1362,7 @@ async function lakeHome(key: string): Promise<{ lake: LakeShore; fish: ShoreFish
   const id = (await (lakeFishes ??= fetchJsonWithTimeout("/lake-fishes.json", 10000).then((d: any) => d.species || {}).catch(() => { lakeFishes = null; return {}; })))[key];
   if (!id) return null;
   if (!lakeShores.has(id)) lakeShores.set(id, fetchJsonWithTimeout(`/lake-shore-${id}.json`, 15000).then((d: any) => ({ ...d, outline: decodeShape(d.outline), lines: d.lines.map((l: string) => decodeShape(l)[0] || []) })).catch(() => { lakeShores.delete(id); return null; }));
-  const lake = await lakeShores.get(id)!, fish = lake?.species[key];
+  const lake = await lakeShores.get(id)!, known = lake?.species[key], fish = embedMode && known ? (known.seen ? { ...known, mostly: 1 } : undefined) : known; // embeds: what the records alone say
   return lake && fish ? { lake, fish } : null;
 }
 /** areaOf, and for a fish of one lake the shore or the lake in place of a basin, a state or a country. */
@@ -6536,13 +6537,13 @@ function renderSpeciesReport(body: any, title: any, r: any): void {
     const el = getEl("sr-after"), said = embedMode ? "" : namedAfterHtml(doc, String(row.key), (code) => placeInSentence(countryName(code, "en")), escapeHtml);
     if (el && said) el.innerHTML = said; else el?.remove();
   });
-  if (embedMode) { /* no lakes there */ } else void lakeHome(String(row.key)).then((home) => { // a fish of one lake: the lake, not "10 river basins"
+  void lakeHome(String(row.key)).then((home) => { // a fish of one lake: the lake, not "10 river basins"
     if (state.report !== r) return;
-    if (!home) { void fillLakes(getEl("sr-lakes"), "species", String(row.key), escapeHtml); return; }
+    if (!home) { if (!embedMode) void fillLakes(getEl("sr-lakes"), "species", String(row.key), escapeHtml); return; }
     const { lake, fish } = home, say = getEl("sr-finding"), tile = getEl("sr-basins-tile"), line = getEl("sr-lakes");
     if (say) say.textContent = speciesSentence({ ...finding, lake: { name: lake.name, mostly: Boolean(fish.mostly) } });
     if (tile) tile.innerHTML = `<div class="metric-label">Lake</div><div class="metric-value">${escapeHtml(lake.name.replace(/^Lake | Lake$/, ""))}</div>`;
-    if (line) line.innerHTML = `More on this fish in its lake: <a href="/lake?id=${escapeHtml(lake.id)}&amp;species=${escapeHtml(String(row.key))}">${escapeHtml(lake.name)}</a>.`;
+    if (line && !embedMode) line.innerHTML = `More on this fish in its lake: <a href="/lake?id=${escapeHtml(lake.id)}&amp;species=${escapeHtml(String(row.key))}">${escapeHtml(lake.name)}</a>.`;
   });
   void fillWater(row, "sr-water");
   void renderProfileBox(row, "sr-profile").then(() => { // no heading over nothing
@@ -11792,17 +11793,18 @@ async function renderSimpleMap(container: any): Promise<void> {
     const own: any = state.selection ? (state.selection as any).bbox : null;
     const box = places.length && state.placeFilter?.bbox ? state.placeFilter.bbox : state.selection ? speciesFitBox(rows, own) || wholeMapBox() : wholeMapBox();
     const centre = (id: string): [number, number] | null => { const b = net?.byId?.get(id); return b ? [Number(b.lon), Number(b.lat)] : null; };
-    const found = level === "06" ? simple.basinsWith(doc, keys) : [];
+    const wet = level === "06" && !alone ? await offLand(doc, keys, embedMode) : { doc, shores: [] }; // 2027-01-01: lake fishes by their shore
+    const found = level === "06" ? simple.basinsWith(wet.doc, keys) : [];
     const basins = alone && found.length ? await simple.basinsIn(found, doc, places, centre) : found; // 2027-01-01: "Malaysia only" still had the basins of the whole world
     if (sig !== simpleDrawn) return;
-    await simple.drawSimpleMap(container, { box, places, basins, width: size[0], height: size[1],
+    await simple.drawSimpleMap(container, { box, places, basins, shores: wet.shores, width: size[0], height: size[1],
       centre,
       name: (id: string) => (basinNames ? nameOfBasin(basinNames, { hybas_id: id, pfaf_id: basinNames.world.get(id)?.pfaf || "" } as any)?.name || "" : "") }, () => sig === simpleDrawn);
     if (sig !== simpleDrawn) return;
     const what = state.selection ? state.selection.label : state.dataset?.title || "this map";
     const placeNames = regionInSentence(regionNamed(places, placesDoc())) || countriesTitle(places.map((c) => placeInSentence(placeName(c))), 3);
     const hud = getEl("hud-engine");
-    if (hud) hud.innerHTML = `<strong>Simplified map: ${escapeHtml(what)}.</strong> ${basins.length ? `${basins.length.toLocaleString("en-US")} river basin${basins.length === 1 ? "" : "s"}${alone ? ` mostly in ${escapeHtml(placeNames)}` : ""} with records; choose one to open its river page. ` : alone ? `No river basin mostly in ${escapeHtml(placeNames)} has records of it. ` : ""}The full map needs WebGL graphics, which this browser has switched off or lacks.`;
+    if (hud) hud.innerHTML = `<strong>Simplified map: ${escapeHtml(what)}.</strong> ${basins.length ? `${basins.length.toLocaleString("en-US")} river basin${basins.length === 1 ? "" : "s"}${alone ? ` mostly in ${escapeHtml(placeNames)}` : ""} with records${wet.shores.length ? ", and the shores of the lakes that some of these fishes never leave" : ""}; choose one to open its page. ` : alone ? `No river basin mostly in ${escapeHtml(placeNames)} has records of it. ` : ""}The full map needs WebGL graphics, which this browser has switched off or lacks.`;
   } catch (_err) {
     if (sig === simpleDrawn) simpleDrawn = ""; // tried again at the next change
   }

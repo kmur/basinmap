@@ -100,7 +100,9 @@ export function pathOf(rings: Ring[], f: Frame): string {
   }).join("");
 }
 
-export interface Mini { shapes: Ring[][]; spot?: [number, number]; href: string; label: string; maxZoom?: number;
+/** A lake or stretches of its shore (lakefish.ts), for fishes that live in no basin. */
+export interface Shore { kind: "shore" | "open" | "edge"; rings: Ring[]; color: string }
+export interface Mini { shores?: Shore[]; shapes: Ring[][]; spot?: [number, number]; href: string; label: string; maxZoom?: number;
   colors?: string[]; // one a shape, for species side by side (2026-12-26); every shape then keeps its own line
   size?: [number, number] }
 
@@ -108,7 +110,7 @@ const esc = (s: any) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp
 
 /** The picture, "" when there is nothing to show. A spot is a small basin inside the shape, whose own outline we have not. */
 export function miniHtml(m: Mini): string {
-  const rings = m.shapes.flat();
+  const shores = (m.shores || []).filter((s) => s.rings.length), rings = [...m.shapes.flat(), ...shores.flatMap((s) => s.rings)];
   if (!rings.length) return "";
   const main = mainRings(rings), west = westOf(main);
   let f = frameOf(main, west, m.maxZoom ?? 9, ...(m.size || []));
@@ -122,13 +124,14 @@ export function miniHtml(m: Mini): string {
   const d = paths.map((p) => `<path d="${p}" />`).join("");
   const drawn = m.colors ? `<g class="mini-own" fill-rule="evenodd">${m.shapes.map((s, i) => { const p = pathOf(s, f); return p ? `<path d="${p}" fill="${esc(m.colors![i])}" stroke="${esc(m.colors![i])}" />` : ""; }).join("")}</g>`
     : `<g class="mini-fill" fill-rule="evenodd">${d}</g><g class="mini-line" mask="url(#mini-out)">${d}</g>`;
+  const wet = shores.map((s) => { const p = pathOf(s.rings, f), c = s.color ? ` style="--c:${esc(s.color)}"` : ""; return p ? `<path class="mini-${s.kind}"${c} d="${s.kind === "shore" ? p.replace(/Z/g, "") : p}" />` : ""; }).join("");
   const tag = m.href ? "a" : "div"; // without an address it is only a picture
   // the line goes round all shapes together: drawn broad, and masked out inside them
   return `<${tag} class="mini"${m.href ? ` href="${esc(m.href)}"` : ` role="img"`} aria-label="${esc(m.label)}">
       <svg viewBox="0 0 ${f.w} ${f.h}" data-frame="${[f.z, f.x, f.y, f.w, f.h].join(" ")}" aria-hidden="true" focusable="false"><defs><mask id="mini-out" maskUnits="userSpaceOnUse" x="0" y="0" width="${f.w}" height="${f.h}"><rect width="${f.w}" height="${f.h}" fill="#fff" /><g fill="#000" fill-rule="evenodd" stroke="#000" stroke-width="0.8">${d}</g></mask></defs>
         <g class="mini-land"></g>
         ${terrain}
-        ${drawn}
+        ${drawn}${wet ? `<g fill-rule="evenodd">${wet}</g>` : ""}
         ${names}
         <g class="mini-names"></g>
         ${spot ? `<circle class="mini-spot" cx="${spot[0].toFixed(1)}" cy="${spot[1].toFixed(1)}" r="6" />` : wide < SMALL ? `<circle class="mini-ring" cx="${f.w / 2}" cy="${f.h / 2}" r="${SMALL}" />` : ""}</svg>
