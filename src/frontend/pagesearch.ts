@@ -11,7 +11,7 @@ import type { GsItem } from "./globalsearch.ts";
 import { codeNote } from "./fishcodes.ts"; // 2026-12-26: "L46"
 import { findFiltered, mayBeFiltered, placesReader, type Found } from "./groupplace.ts"; // 2026-12-25: "cichlids in Mexico"
 import { parsePlaceCounts, placeUrl } from "./allplaces.ts";
-import { addWorldNames, basinItems, parseBasinNames, type BasinNames } from "./basinnames.ts";
+import { addSmallRivers, addWorldNames, basinItems, parseBasinNames, type BasinNames } from "./basinnames.ts";
 import { browsePlaces } from "./countrymulti.ts";
 import { countryName } from "./report.ts";
 import { nothingFound, offMap, rankHitsOf, reachesNamed, riverAtTown } from "./searchhelp.ts";
@@ -88,11 +88,11 @@ export function pageResults(q: string, datasets: any[], groups: any[] | null, on
   const maps = mapHits(datasets, qt, NO_MAP, 4).map((m) => ({ ...m, act: { type: "url", url: m.act.id === "default" ? "/" : `/?dataset=${encodeURIComponent(m.act.id)}` } }));
   const places = land?.places ? placeItems(browsePlaces(land.places, "", qt, inWords), 4, (code) => placeUrl([code])) : [];
   const river = land ? namedRivers(land.names, qt, inWords, land.rivers, false) : [];
-  const page = (h: GsItem): GsItem => ({ ...h, act: { type: "url", url: pageOfHit({ id: String(h.act.id), label: h.label, detail: h.detail }) } });
+  const page = (h: GsItem): GsItem => ({ ...h, act: { type: "url", url: pageOfHit({ id: String(h.act.id), label: h.label, detail: h.detail, small: h.small }) } });
   const town = land ? riverAtTown(land.names, qt, inWords).map((h) => ({ ...page(h), best: 1 })) : [];
   const named = [...town, ...(river.length || !land ? river : reachesNamed(land.names, qt, inWords, hits.filter((h) => h.kind === "common").map((h) => h.label)).map(page))];
   const ranks = groups ? rankHitsOf(qt, land?.orders || {}, groups) : [];
-  const parts = (land ? basinItems(land.names, qt, "06", 4, inWords).map((h) => ({ ...h, act: { type: "url", url: pageOfHit({ id: String(h.act.id), label: h.label, detail: h.detail }) } })) : []).filter((h) => !named.some((n) => n.label === h.label));
+  const parts = (land ? basinItems(land.names, qt, "06", 4, inWords).map((h) => ({ ...h, act: { type: "url", url: pageOfHit({ id: String(h.act.id), label: h.label, detail: h.detail, small: h.small }) } })) : []).filter((h) => !named.some((n) => n.label === h.label));
   return inOrder(markBest([...stories, ...pageHits(qt, 4), ...ranks, ...species, ...places, ...named, ...parts, ...maps], qt));
 }
 
@@ -160,10 +160,11 @@ export function initPageSearch(opts: { storiesPage?: boolean } = {}): void {
   let genera: GenusNames | null = null;
   let land: PageLand | null = null;
   let landRead: Promise<any> | null = null;
-  const loadLand = (): Promise<any> => (landRead ??= Promise.all(["/basin-names.json", "/basin-names-world.json", "/whole-rivers.json", "/place-counts.json", "/family-orders.json"].map((f) => getJson(f).catch(() => null)))
-    .then(([own, world, rivers, counts, orders]) => {
+  const loadLand = (): Promise<any> => (landRead ??= Promise.all(["/basin-names.json", "/basin-names-world.json", "/whole-rivers.json", "/place-counts.json", "/family-orders.json", "/small-rivers.json"].map((f) => getJson(f).catch(() => null)))
+    .then(([own, world, rivers, counts, orders, small]) => {
       const names = parseBasinNames(own);
       addWorldNames(names, world);
+      addSmallRivers(names, small);
       land = { names, rivers, places: parsePlaceCounts(counts), orders: orders || {} };
     }));
   const close = () => { box.hidden = true; box.innerHTML = ""; input.setAttribute("aria-expanded", "false"); active = -1; };

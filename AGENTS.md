@@ -1274,3 +1274,13 @@ Steps 3 (map views and links to tools) and 4 (a list of gaps) of the plan are **
 - Every search box offers a genus twice: its map and "Aphyosemion: genus page" (`withGenusPages`, `genusPageItem` in globalsearch.ts; `askTaxa` for the opening question and /river). On the map the map row stays first, so Enter does
   what it did; where no map is open the page is first. A genus typed in full that no map has (an old one, `genusNames()`) has the page row alone, never as best match: Argentina and Columbia were genera too.
 - Also: "Genus page" in the line above the card of a genus or species chosen on the map (`taxonLineageHtml`, not in embeds), and "Look up a genus" in the tools. Tests: tests/genussearch.test.mts.
+
+## 2027-01-01: rivers inside a basin that bears another name (owner: the Mbiné was missing "even though its big enough for a wikipedia entry"; staging)
+
+- A basin is named after its largest river, so a tributary inside it was unknown to every search. `small-rivers.json` (`data-pipeline/small_rivers.py --work DIR`, about 5 minutes; Wikidata, CC0) has the 35,000 rivers with an article in the
+  English Wikipedia that gave no basin its name: [name, HYBAS_ID at level 6, country, km or 0, other names]. Lengths order the list only; several are wrong in Wikidata.
+- Left out: about 6,500 without a position, 800 whose position is not in their country, and those that our basins bear already. Rivers known only to other Wikipedias are not in it either (many of those articles were made by programs).
+- It never names a basin. `basinItems` puts such a river behind basins called just that and before mere likenesses; `askHits` puts it behind a town of that name. The hit has `small`, and the page gets `&small=<name>` and says that it covers the whole basin.
+  Lines such as "cichlids in the Mbiné" do not use it: the counts would be those of the whole basin.
+- The whole file (0.35 MB zipped) is read only for a search (`loadSearchNames`); a river's page reads `small-rivers/<first two digits of its code>.json`.
+- The accent of a name comes from Wikidata's French, Spanish or Portuguese label, only in countries of that language (Mbiné, not Tíber).

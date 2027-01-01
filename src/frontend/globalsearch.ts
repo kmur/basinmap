@@ -15,6 +15,8 @@ export interface GsItem {
   after?: boolean;
   /** what the line may stand for, when nothing has that name (oldpairs.ts): never opened by itself, and after what does */
   guess?: boolean;
+  /** 2027-01-01: a smaller river: the basin that opens bears another name (basinnames.ts) */
+  small?: string;
   /** 2026-12-28: bears the very name typed (markBest): stands above all groups, the lowest number first */
   best?: number;
   /** 2027-01-01: the name this row stands for, where its label says more ("Aphyosemion: genus page") */
@@ -178,6 +180,7 @@ export function markBest(items: GsItem[], query: string): GsItem[] {
   return items.map((it) => {
     if (it.best !== undefined || it.guess || fold(it.named ?? it.label) !== q) return it;
     if (it.group === "species") return { ...it, best: 0 };
+    if (it.small) return { ...it, best: 3 }; // 2027-01-01: after species, great rivers and countries of that name, before mere likenesses
     if (it.group === "places" && places++ < BEST_PLACES) return { ...it, best: 2 };
     return it;
   });

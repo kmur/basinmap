@@ -216,7 +216,7 @@ import { nothingFound, offMap, rankHitsOf, reachesNamed, riverAtTown } from "./s
 import { MultiSpeciesLinkPlan, SpeciesLinkPlan, alsoInHtml, mapsForSpecies, notCoveredHtml, parseSpeciesKeys, planMultiSpeciesLink, planSpeciesLink, planTaxonLink, pointFromLink, nameOnlyLink, withResolvedName, genusOnlyLink, speciesLinkKey, hashSpeciesSearch, speciesElsewhere, speciesListLink, badSpeciesKeys, embedSpeciesSearch, linkedOn, SCOPE_TEXT } from "./specieslink.js";
 import { CONNECTED_NOTE, NEAR_HOPS, NearHit, UpstreamHit, connectedCalloutHtml, connectedNotHere, downstreamDepth, nearText, upstreamCalloutHtml, upstreamNotHere, upstreamSummary } from "./upstream.js";
 import { freeLabelSide, WELCOME_FISHES, WELCOME_TEXT, basinHeading, basinSize, basinSummary, dotMargin, hoverHint, mapsButtonText, recordCountries, roughPlace, welcomeLead } from "./firstvisit.js"; // 2026-12-22
-import { nearNames, nameOfBasin, basinItems, basinPlaces, addHucNames, addWorldNames, nameBasinInfo, parseBasinNames, withBasinName, type BasinNames } from "./basinnames.js"; // 2026-12-24
+import { nearNames, nameOfBasin, basinItems, basinPlaces, addHucNames, addSmallRivers, addWorldNames, nameBasinInfo, parseBasinNames, withBasinName, type BasinNames } from "./basinnames.js"; // 2026-12-24
 import { publishedLists } from "./nativity.js";
 import { namedAfterHtml, readNamedAfter } from "./namedafter.ts"; // 2026-12-31
 import { asideHtml, authorHtml, labelHtml, nameHtml, peopleIndex, watchPeople } from "./people.ts";
@@ -1541,13 +1541,13 @@ async function filteredSources(): Promise<Sources> {
       if (!dataset) {
         lakesLoad ??= fetchJsonWithTimeout("/lakes.json", 15000).catch(() => { lakesLoad = null; return null; });
         const [shores, whole] = await Promise.all([lakesLoad, loadWholeRivers(), loadWorldNames(), loadHucNames("06").catch(() => undefined)]);
-        return askHits(basinNames, place, inWords, null, whole, shores).map((h) => ({ ...h, url: pageOfHit(h) }));
+        return askHits(basinNames, place, inWords, null, whole, shores).filter((h) => !h.small).map((h) => ({ ...h, url: pageOfHit(h) }));
       }
       basinMaps ??= fetchJsonWithTimeout("/basin-maps.json", 8000).catch(() => null);
       lakesLoad ??= fetchJsonWithTimeout("/lakes.json", 15000).catch(() => { lakesLoad = null; return null; });
       const [lakes, table] = await Promise.all([lakesLoad, basinMaps, loadWorldNames()]);
       // mapsWith always keeps the first map it is given: a stand-in takes that place
-      return !d ? [] : askHits(basinNames, place, inWords, null, null, lakes).filter((h) => mapsWith(table, [{ id: "", version: "" }, { id: d.id, version: d.version }], h.id).length > 1);
+      return !d ? [] : askHits(basinNames, place, inWords, null, null, lakes).filter((h) => !h.small && mapsWith(table, [{ id: "", version: "" }, { id: d.id, version: d.version }], h.id).length > 1);
     },
   };
 }
@@ -1771,7 +1771,7 @@ function initGlobalSearch(): void {
     compute(q, otherIndexes);
     render(q, wantOthers && !otherIndexes);
     if (q.trim().length >= 2 && onOpeningView() && !allPlaces) void loadAllPlaces().then(() => { if (mine === seq) { compute(q, otherIndexes); render(q, wantOthers && !otherIndexes); } }, () => undefined);
-    if (q.trim().length >= 2 && (!basinNames?.world.size || !wholeRivers)) void Promise.all([loadWorldNames(), loadWholeRivers()]).then(() => { if (mine === seq) { compute(q, otherIndexes); render(q, wantOthers && !otherIndexes); } });
+    if (q.trim().length >= 2 && (!basinNames?.small || !wholeRivers)) void Promise.all([loadSearchNames(), loadWholeRivers()]).then(() => { if (mine === seq) { compute(q, otherIndexes); render(q, wantOthers && !otherIndexes); } });
     if (!hucUnits && wantsWatersheds(q, reachesUS())) {
       void loadHucNames(state.levels.find((l) => l.primary)?.key ?? "06").then(() => hucFile("units.json")).then((u: any) => {
         if (!u) return;
@@ -1783,7 +1783,7 @@ function initGlobalSearch(): void {
     }
     if (wantOthers && !otherIndexes) {
       timer = setTimeout(() => {
-        void Promise.all([loadOtherIndexes(), loadWorldNames(), loadWholeRivers(), genusNames()]).then(([groups, , , every]) => { genera = every; // the rivers too: an Enter waits for the best of all
+        void Promise.all([loadOtherIndexes(), loadSearchNames(), loadWholeRivers(), genusNames()]).then(([groups, , , every]) => { genera = every; // the rivers too: an Enter waits for the best of all
           if (mine !== seq) return;
           compute(q, groups);
           render(q, false);
@@ -3773,6 +3773,13 @@ function loadWorldNames(): Promise<void> {
   return worldNames;
 }
 
+let smallNames: Promise<void> | null = null;
+/** 2027-01-01: those and the smaller rivers inside the basins (about 0.35 MB on the wire): for a search alone. */
+function loadSearchNames(): Promise<void> {
+  smallNames ??= Promise.all([loadWorldNames(), fetchJsonWithTimeout("/small-rivers.json", 20000)]).then(([, doc]) => { if (basinNames) addSmallRivers(basinNames, doc); }).catch(() => { smallNames = null; });
+  return smallNames;
+}
+
 const hucNameLoads: Record<string, Promise<void>> = {};
 
 /** 2026-12-24: names for US basins from the HUC-8 cross-reference, one level at a time, when a North American basin
@@ -3994,7 +4001,7 @@ function openVersus(): void {
     const q = String(input.value || "").trim();
     if (q.length < 2) { hits = []; note.textContent = ""; draw(); return; }
     if (!worldNames) note.textContent = "Loading the river names…";
-    await loadWorldNames();
+    await loadSearchNames();
     if (mine !== seq) return;
     // a great river with great rivers first, then with the basins of medium size; the report says when sizes differ
     const all = [...(great ? basinItems(basinNames, q, "03", 4, inWords).map((h) => ({ ...h, label: `${h.label}: the whole basin` })) : []), ...basinItems(basinNames, q, "06", 7, inWords)];
@@ -15704,7 +15711,7 @@ function askRiver(): void {
     await loadHucNames("06").catch(() => undefined);
   };
   let townsLoad: Promise<any> | null = null;
-  bindAsk(box, { rivers: loadWholeRivers, towns: () => (townsLoad ??= fetchJsonWithTimeout("/river-towns.json", 15000).catch(() => { townsLoad = null; return null; })), names: () => Promise.all([loadWorldNames(), usNames()]).then(() => basinNames), country: (cc) => countryName(cc, navigator.language || "en"),
+  bindAsk(box, { rivers: loadWholeRivers, towns: () => (townsLoad ??= fetchJsonWithTimeout("/river-towns.json", 15000).catch(() => { townsLoad = null; return null; })), names: () => Promise.all([loadSearchNames(), usNames()]).then(() => basinNames), country: (cc) => countryName(cc, navigator.language || "en"),
     lakes: () => fetchJsonWithTimeout("/lakes.json", 15000), open: (hit) => window.location.assign(window.name === "story-maker-map" ? `/?river=${encodeURIComponent(hit.id)}` : pageOfHit(hit)), onMap: (hit) => window.location.assign(`/?river=${encodeURIComponent(hit.id)}`), nearMe: () => { closeQuestion(); exploreArea(); },
     filtered: async (q) => { // 2026-12-25: "cichlids in Mexico", asked here too
       for (let i = 0; i < 80 && !mapsKnown; i++) await new Promise((done) => setTimeout(done, 100));
@@ -16321,7 +16328,7 @@ async function bootstrap(): Promise<void> {
   renderDatasetSelector();
   renderFeatured();
   initChecklist({ basin: basinForList, openBasin: () => (lifeView.id && lifeView.life ? { id: lifeView.id, name: lifeView.title } : null),
-    findBasins: async (q) => { await loadWorldNames(); return basinItems(basinNames, q, state.levels.find((l) => l.primary)?.key ?? "06", 24, (cc: string) => countryName(cc, navigator.language || "en"))
+    findBasins: async (q) => { await loadSearchNames(); return basinItems(basinNames, q, state.levels.find((l) => l.primary)?.key ?? "06", 24, (cc: string) => countryName(cc, navigator.language || "en"))
       .map((b) => ({ id: String(b.act.id), name: b.label, detail: b.detail })); },
     basinsAt: basinsOfPoints, showSites: embedMode ? null : addToLocalities,
     loadMaps: loadSpeciesMaps, loadNames: loadSpeciesNames, loadOther: loadFishNames, liveIds: () => state.datasets.map((d) => d.id),

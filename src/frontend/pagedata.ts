@@ -1,6 +1,6 @@
 // 2026-12-26: what the pages without a map read in common: where the data lies, the list of maps, river names, everyday
 // names, which maps know a basin, and the published lists. Each is read once a page. Taken out of river.ts for /habitat.
-import { addHucNames, addWorldNames, parseBasinNames, type BasinNames } from "./basinnames.ts";
+import { addSmallRivers, addHucNames, addWorldNames, parseBasinNames, type BasinNames } from "./basinnames.ts";
 import { hucEntries } from "./huc8.ts";
 import { publishedLists } from "./nativity.ts";
 import { readJson, type MapRef } from "./riverdata.ts";
@@ -36,9 +36,10 @@ export function names(part = ""): Promise<BasinNames> {
     const at = await dataAt();
     const huc = (f: string) => (part && !"78".includes(part) ? null : readJson(at(`/releases/huc8/${f}`)).catch(() => null)); // US watersheds
     const every = () => readJson("/basin-names-world.json", 25000);
-    const [own, world, cw, units] = await Promise.all([readJson("/basin-names.json").catch(() => null), part ? readJson(`/basin-names/${part}.json`).then((d) => d || every(), every) : every(), huc("l06.json"), huc("units.json")]);
+    const [own, world, cw, units, small] = await Promise.all([readJson("/basin-names.json").catch(() => null), part ? readJson(`/basin-names/${part}.json`).then((d) => d || every(), every) : every(), huc("l06.json"), huc("units.json"), part ? null : readJson("/small-rivers.json", 20000).catch(() => null)]);
     const n = parseBasinNames(own);
     addWorldNames(n, world);
+    addSmallRivers(n, small);
     if (cw && units) addHucNames(n, "06", Object.keys(cw.basins || {}), (id) => hucEntries(cw, units, id));
     return n;
   })();

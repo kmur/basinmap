@@ -251,6 +251,16 @@ def split_by_region(dist: Path) -> None:
         (dist / "basin-maps" / f"{part}.json").write_text(json.dumps(mine, separators=(",", ":")), encoding="utf-8")
 
 
+def split_small_rivers(dist: Path) -> None:
+    """2027-01-01: small-rivers/<two digits>.json, the same for the basins whose Pfafstetter code begins so: what a river's page reads."""
+    doc = json.loads((dist / "small-rivers.json").read_text(encoding="utf-8"))
+    code = {row[0]: str(row[1])[:2] for row in json.loads((dist / "basin-names-world.json").read_text(encoding="utf-8"))["basins"]}
+    (dist / "small-rivers").mkdir(exist_ok=True)
+    for part in sorted({c for c in code.values()}):
+        mine = {**doc, "rivers": [row for row in doc["rivers"] if code.get(row[1]) == part]}
+        (dist / "small-rivers" / f"{part}.json").write_text(json.dumps(mine, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+
 def kin_of(records: list, genera: dict, families: dict) -> dict:
     """2026-12-27: for the family tree of one collector's fishes (collectortree.ts): the family of each genus, the orders of those
     families, and the everyday name and the map of each species by its key."""
@@ -690,12 +700,13 @@ def build_dist() -> Dict[str, Path]:
             if f.is_file() and f.suffix.lower() in (".svg", ".png", ".jpg", ".ico", ".webmanifest"):
                 shutil.copy2(f, DIST_DIR / f.name)
     # 2026-12-24: river names for basins (src/frontend/basinnames.ts) and everyday species names (riverlife.ts)
-    for name in ("basin-names.json", "basin-names-world.json", "species-lite.json", "named-after.json", "label-places.json", "far-basins.json", "guessed-places.json", "basin-maps.json", "map-views.json", "river-towns.json", "basin-classes.json", "basin-richness.json", "basin-study.json", "place-counts.json", "dams.json", "fish-traits.json", "fish-water.json", "fish-names.json", "collectors.json", "basin-collectors.json", "collector-rivers.json", "ichthyologists.json", *sorted(f.name for f in (FRONTEND_DIR / "data").glob("ichthyologist-*.json")), *sorted(f.name for f in (FRONTEND_DIR / "data").glob("illustrator*.json")), *sorted(f.name for f in (FRONTEND_DIR / "data").glob("expedition-*.json")), "killi-names.json", "whole-rivers.json", "lakes.json", *sorted(f.name for f in (FRONTEND_DIR / "data").glob("whole-river-*.json")), *(f"nativity-{x}{r}.json" for x in ("", "other-", "countries-", "far-") for r in range(1, 10)), *(f"basin-env-{r}.json" for r in range(1, 10))):
+    for name in ("basin-names.json", "basin-names-world.json", "species-lite.json", "named-after.json", "small-rivers.json", "label-places.json", "far-basins.json", "guessed-places.json", "basin-maps.json", "map-views.json", "river-towns.json", "basin-classes.json", "basin-richness.json", "basin-study.json", "place-counts.json", "dams.json", "fish-traits.json", "fish-water.json", "fish-names.json", "collectors.json", "basin-collectors.json", "collector-rivers.json", "ichthyologists.json", *sorted(f.name for f in (FRONTEND_DIR / "data").glob("ichthyologist-*.json")), *sorted(f.name for f in (FRONTEND_DIR / "data").glob("illustrator*.json")), *sorted(f.name for f in (FRONTEND_DIR / "data").glob("expedition-*.json")), "killi-names.json", "whole-rivers.json", "lakes.json", *sorted(f.name for f in (FRONTEND_DIR / "data").glob("whole-river-*.json")), *(f"nativity-{x}{r}.json" for x in ("", "other-", "countries-", "far-") for r in range(1, 10)), *(f"basin-env-{r}.json" for r in range(1, 10))):
         if (FRONTEND_DIR / "data" / name).exists():
             shutil.copy2(FRONTEND_DIR / "data" / name, DIST_DIR / name)
     protect(FRONTEND_DIR / "data", DIST_DIR)  # before the files are split
     points_astray(FRONTEND_DIR / "data", DIST_DIR)
     split_by_region(DIST_DIR)
+    split_small_rivers(DIST_DIR)
     split_collectors(DIST_DIR)
     first_years(DIST_DIR)
     tie_pages(FRONTEND_DIR / "data", DIST_DIR)
