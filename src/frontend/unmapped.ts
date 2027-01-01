@@ -96,15 +96,17 @@ export function agreed(p: NoPoint, hits: any[], names?: StateNames | null): { po
 
 // --- rivers on labels -----------------------------------------------------------------------------------------------------------
 
-/** The level 6 basins of one country by the river they are named after, and those that drain to it. */
-export interface Rivers { on: Map<string, string[]>; to: Map<string, string[]>; pfaf: Map<string, string>; name: Map<string, string> }
+/** The level 6 basins of one country by the river they are named after, and those that drain to it. `small`: the rivers inside a basin that bears another name
+ *  (small-rivers.json), each with the one basin of its mouth. */
+export interface Rivers { on: Map<string, string[]>; small: Map<string, { id: string; name: string; km: number }[]>; to: Map<string, string[]>; pfaf: Map<string, string>; name: Map<string, string> }
 const TAIL = /(, part |, \d+ km | (at|near|between|below|above|and) |, with | \().*$/;
 const WATERS = "rio|river|rivers|riv|r|riviere|fleuve|fluss|sungai|sungei|sg|reka|creek|arroyo|quebrada|ribeirao|igarape|stream";
+const BROOK = "creek|stream|arroyo|quebrada|ribeirao|igarape"; // too many of one name to know a small one by it
 const WHOLE = "basin|bassin|cuenca|bacia|drainage|watershed|system|tributary|tributaries|affluent|affluents|afluente|trib";
 const bareRiver = (name: string) => plain(stemOf(name).replace(TAIL, "")).replace(new RegExp(`^(${WATERS}) (?=\\S)`), "").replace(/ (river|creek|he|ho|jiang|kiang|nehri|gawa|gang)$/, "");
 
 export function riversOf(names: BasinNames, code: string): Rivers {
-  const out: Rivers = { on: new Map(), to: new Map(), pfaf: new Map(), name: new Map() };
+  const out: Rivers = { on: new Map(), small: new Map(), to: new Map(), pfaf: new Map(), name: new Map() };
   const add = (m: Map<string, string[]>, k: string, id: string) => { if (k.length > 1) { const had = m.get(k) || []; if (!had.includes(id)) m.set(k, [...had, id]); } };
   const rows: BasinName[] = [...names.byId.values(), ...[...names.world.values()].filter((b) => !names.byId.has(b.id))];
   for (const b of rows) {
@@ -113,7 +115,11 @@ export function riversOf(names: BasinNames, code: string): Rivers {
     out.pfaf.set(b.id, b.pfaf);
     const river = b.how !== "c" && b.how !== "d" && !/^(Tributary|River|Basin|Coast) /.test(b.name);
     if (river) { out.name.set(b.id, stemOf(b.name).replace(TAIL, "")); for (const n of [b.name, ...b.aliases]) add(out.on, bareRiver(n), b.id); }
-    for (const part of (b.context || "").split(" · ")) { const into = part.match(/^Flows to the (.+)$/)?.[1] || part.match(/^(.+) basin$/)?.[1]; if (into) add(out.to, bareRiver(into), b.id); }
+    for (const part of (b.context || "").split(" · ")) { const into = part.match(/^Flows to the (.+)$/)?.[1] || part.match(/^(.+) basin$/)?.[1]; if (into && !/\b(Sea|Ocean|Gulf|Bay|Strait|Channel)\b/.test(into)) add(out.to, bareRiver(into), b.id); }
+  }
+  for (const r of names.small || []) {
+    if (r.cc !== code) continue;
+    for (const k of new Set([r.name, ...r.aliases].map(bareRiver))) if (k.length > 1) out.small.set(k, [...(out.small.get(k) || []), { id: r.id, name: r.name, km: r.km }]);
   }
   return out;
 }
@@ -121,22 +127,25 @@ export function riversOf(names: BasinNames, code: string): Rivers {
 const SMALL = new Set("de du des la le les l d da do das dos del el los the of".split(" "));
 /** The rivers a label names that we know, each with the basins to show. Only a name beside a word for water counts: "Rio Negro", "rivière Mbiné". */
 export function riversNamed(text: string, rivers: Rivers, bodyOfWater = ""): { river: string; ids: string[] }[] {
-  const w = plain(text).split(" "), out = new Map<string, string[]>(), is = (list: string) => new RegExp(`^(${list})$`);
-  const water = is(WATERS), whole = is(WHOLE);
-  const take = (name: string, all: boolean) => {
-    const on = rivers.on.get(name) || [], ids = all ? [...new Set([...on, ...(rivers.to.get(name) || [])])] : on;
+  const out = new Map<string, string[]>(), is = (list: string) => new RegExp(`^(${list})$`);
+  const water = is(WATERS), whole = is(WHOLE), after = is("creek|stream"), brook = is(BROOK); // "Mill Creek", never "creek Mill"
+  const take = (name: string, all: boolean, by = "") => {
+    const on = rivers.on.get(name) || (brook.test(by) ? [] : (rivers.small.get(name) || []).map((x) => x.id)), ids = all ? [...new Set([...on, ...(rivers.to.get(name) || [])])] : on;
     if (ids.length) out.set(name, [...new Set([...(out.get(name) || []), ...ids])]);
     return ids.length > 0;
   };
-  for (let i = 0; i < w.length; i++) {
-    const all = whole.test(w[i]);
-    if (!all && !water.test(w[i])) continue;
-    let from = i + 1;
-    while (from < w.length && (SMALL.has(w[from]) || water.test(w[from]))) from++;
-    for (let n = 4; n > 0; n--) if (from + n <= w.length && take(w.slice(from, from + n).join(" "), all)) break;
-    let to = i; // "Congo River basin"
-    while (to > 0 && water.test(w[to - 1])) to--;
-    for (let n = 4; n > 0; n--) if (to - n >= 0 && take(w.slice(to - n, to).join(" "), all)) break;
+  for (const part of text.split(/[,;:()[\]|>]/)) { // a name does not run on over a comma: "Stream, Fish Point"
+    const w = plain(part).split(" ");
+    for (let i = 0; i < w.length; i++) {
+      const all = whole.test(w[i]);
+      if (!all && !water.test(w[i])) continue;
+      let from = i + 1;
+      while (from < w.length && (SMALL.has(w[from]) || water.test(w[from]))) from++;
+      if (!after.test(w[i])) for (let n = 4; n > 0; n--) if (from + n <= w.length && take(w.slice(from, from + n).join(" "), all, w[i])) break;
+      let to = i; // "Congo River basin"
+      while (to > 0 && water.test(w[to - 1])) to--;
+      for (let n = 4; n > 0; n--) if (to - n >= 0 && take(w.slice(to - n, to).join(" "), all, w[i])) break;
+    }
   }
   if (bodyOfWater) take(bareRiver(bodyOfWater.replace(new RegExp(` (${WHOLE})$`, "i"), "")), true); // museums write the whole drainage here
   return [...out].map(([river, ids]) => ({ river, ids })).sort((a, b) => a.ids.length - b.ids.length); // the side river before the great one
@@ -158,6 +167,7 @@ export interface Lookups {
 }
 const MOST_STRETCHES = 80; // a river of more basins says less than its state
 const REGION = /country|colony|state|province|region|presidency|kingdom|district|coast|island/;
+const LONG = 150; // km: of a small river we know the basin of its mouth alone
 const MOST_BASINS = 3; // a place on the edge of more is no basin
 const placeKey = (p: NoPoint) => [p.code, foldState(p.state), p.words].join("|");
 
@@ -185,9 +195,14 @@ async function riverArea(p: NoPoint, code: string, states: string[], look: Looku
   for (const { river, ids: all } of riversNamed([p.locality, p.water].join(" ; "), rivers, p.water)) {
     const ids = states.length ? await look.within(all, states).catch(() => []) : all;
     if (!ids.length || ids.length > MOST_STRETCHES) continue;
+    const small = rivers.small.get(river) || [], inner = !rivers.on.has(river) && small.length > 0;
+    if (inner && (ids.length > 1 || small.some((x) => x.km > LONG || / (Creek|Brook|Run|Branch|Fork|Stream)$/.test(x.name)))) continue; // small rivers of one name: never a choice
+    if (!inner && ids.length === 1 && small.some((x) => x.id !== ids[0]) && (!states.length || (await look.within(small.map((x) => x.id), states).catch(() => [])).some((id) => id !== ids[0]))) continue; // nor between a basin's river and a namesake
     if (new Set(ids.map((id) => (rivers.pfaf.get(id) || "").slice(0, 3))).size > 1) continue; // two rivers of one name
     const shown = ids.map((id) => rivers.name.get(id) || "").find((n) => bareRiver(n) === river) || river.replace(/(^| )\S/g, (c) => c.toUpperCase());
-    return { tier: "river", ids, code, label: `${shown}, ${states.length ? p.state : country}`, how: `The record names this river${states.length ? ` and ${p.state}` : ""}, not where along it.`, quote: p.locality || p.water };
+    const where = states.length ? p.state : country, quote = p.locality || p.water;
+    if (inner) return { tier: "river", ids, code, label: `${small.find((x) => x.id === ids[0])?.name || shown}, ${where}`, how: "The record names this smaller river. Shaded is the basin at its mouth, which is larger than the river's own.", quote };
+    return { tier: "river", ids, code, label: `${shown}, ${where}`, how: `The record names this river${states.length ? ` and ${p.state}` : ""}, not where along it.`, quote };
   }
   return null;
 }

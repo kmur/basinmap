@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { addWorldNames, parseBasinNames } from "../src/frontend/basinnames.ts";
+import { addWorldNames, addSmallRivers, parseBasinNames } from "../src/frontend/basinnames.ts";
 import { usePlaces } from "../src/frontend/labelplaces.ts";
 import { agreed, areaOf, areasHtml, foldState, groupAreas, leftOutLine, meet, noPoint, placesOf, riversNamed, riversOf, statesOf, withoutPoint, writtenPoint, type Lookups } from "../src/frontend/unmapped.ts";
 
@@ -61,6 +61,16 @@ test("rivers on labels, by our own basin names", () => {
   assert.deepEqual(riversNamed("Ogooué, village", ga), [], "a name alone is no river");
   assert.ok(meet([[[0, 0], [2, 0], [2, 2], [0, 2]]], [[[1, 1], [3, 1], [3, 3], [1, 3]]]));
   assert.ok(!meet([[[0, 0], [1, 0], [1, 1]]], [[[5, 5], [6, 5], [6, 6]]]));
+});
+
+test("a smaller river inside a basin of another name", async () => {
+  const some = parseBasinNames(null);
+  addSmallRivers(some, { schema: "basinmap-small-rivers/1", rivers: [["Mbiné", 1061157490, "GA", 0], ["Twin", 1061157490, "GA", 0], ["Twin", 1061157500, "GA", 0], ["Long", 1061157490, "GA", 900], ["Mill Creek", 1061157490, "GA", 0]] });
+  const at = async (locality: string) => areaOf(rec({ countryCode: "GA", locality }), look({ rivers: async (c) => riversOf(some, c) }), o);
+  const found = await at("la rivière Mbiné");
+  assert.deepEqual([found?.tier, found?.ids, found?.label], ["river", ["1061157490"], "Mbiné, GA"]);
+  assert.match(found!.how, /smaller river/);
+  for (const t of ["Twin River", "Long River", "Mill Creek", "Mbiné creek", "stream, Mbiné village"]) assert.equal((await at(t))?.tier, "country", t);
 });
 
 const look = (more: Partial<Lookups> = {}): Lookups => ({ names: async (c) => states[c] || null, ask: async () => ({ count: 0, results: [] }), basins: async (ps) => ps.map(() => ({ id: "1", name: "Coast near Soalala" })),
