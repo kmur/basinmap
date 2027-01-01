@@ -361,6 +361,10 @@ def tie_pages(data: Path, dist: Path) -> None:
         return
     names = {"collector": "collector", "ichthyologists": "ichthyologist", "illustrators": "illustrator"}
     for page, ties in json.loads((data / "connections.json").read_text(encoding="utf-8"))["pages"].items():
+        if page.startswith("/lake?id="):
+            f = dist / f"lake-{page[9:]}.json"
+            f.write_text(json.dumps({**json.loads(f.read_text(encoding="utf-8")), "ties": ties}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+            continue
         if "?id=" in page:  # a museum or a publication: see registry_pages
             continue
         kind, who = page[1:].split("?who=")

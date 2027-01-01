@@ -28,13 +28,14 @@ from sensitive import _matches, load_list
 
 ROOT = Path(__file__).resolve().parents[1]
 HOME = ROOT / "data-pipeline/registry"
+WATERS = HOME.parent / "lake_registry.json"  # lakes, their dams and groups
 DATA = ROOT / "src/frontend/data"
 # the three people files, and the page a card of each has
 LISTS = {"collector": ("killi_collectors.json", "/collector?who="), "ichthyologists": ("ichthyologists.json", "/ichthyologists?who="), "illustrators": ("illustrators.json", "/illustrators?who=")}
 ID = re.compile(r"^bm-\d{4,}$")
 PUB = re.compile(r"^bp-\d{4,}$")
 JAR = re.compile(r"^jar:(bm-\d{4,})/[\w.-]+$")  # one jar: its collection and its catalogue number
-OUTSIDE = {"grscicoll": r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", "wikidata": r"Q\d+", "ror": r"0[a-z0-9]{8}", "doi": r"10\.\d{4,}/\S+", "bhl": r"(?:page|part|item|title|bibliography)/\d+", "bionomia": r"1"}
+OUTSIDE = {"grscicoll": r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", "wikidata": r"Q\d+", "ror": r"0[a-z0-9]{8}", "doi": r"10\.\d{4,}/\S+", "bhl": r"(?:page|part|item|title|bibliography)/\d+", "bionomia": r"1", "grand": r"\d{1,5}"}
 
 IDENTITY = ("confirmed", "probable", "ambiguous", "unresolved", "rejected")  # is this name this person? Says nothing about a link
 REVIEW = ("unreviewed", "confirmed", "disputed", "rejected")  # is this link true? Says nothing about who the two are
@@ -53,7 +54,8 @@ def load(home: Path = HOME) -> Dict[str, Any]:
     return {"entities": read("entities.json")["entities"], "names": read("names.json")["names"], "types": read("entity-types.json")["types"],
             "links": read("link-types.json")["types"], "relations": read("relations.json")["relations"], "rules": read("rules.json")["rules"],
             "eponyms": read("eponyms.json")["eponyms"], "facets": read("facets.json")["facets"], "sources": read("sources.json")["sources"], "attributions": read("attributions.json")["attributions"],
-            "publications": read("publications.json")["publications"], "specimens": read("specimens.json")["specimens"]}
+            "publications": read("publications.json")["publications"], "specimens": read("specimens.json")["specimens"],
+            "waters": json.loads(WATERS.read_text(encoding="utf-8")) if home == HOME else {}}
 
 
 def things(reg: Dict[str, Any]) -> Dict[str, Dict[str, Any]]:
@@ -85,7 +87,30 @@ def implied(reg: Dict[str, Any]) -> List[Dict[str, Any]]:
         if s.get("publication"):
             paper = next((address(p) for p in reg.get("publications", []) if p["id"] == s["publication"]), "")
             add("describes", s["publication"], s["id"], s, [{"title": "the publication", "url": paper}] if paper else proof)
+    water = reg.get("waters") or {}  # lakes, dams and canals: lake_registry.json
+    says, entered = lambda s: [{"title": water["sources"][s]["n"], "url": water["sources"][s]["u"]}], {"by": "lake_registry.json", "on": "2027-01-01"}  # noqa: E731
+    for l in water.get("lakes", []):
+        if l.get("dam"):
+            add("created", l["dam"]["id"], f"lake:{l['id']}", entered, says("gdw"))
+            add("impounds", l["dam"]["id"], f"basin:{l['dam']['basin']}", entered, says("gdw"))
+        for below in water["lakes"]:  # "Ruzizi, to Lake Tanganyika"
+            if l["id"] != below["id"] and l.get("outflowSource") and re.search(rf"to {re.escape(below['name'])}\b", l.get("outflow", "")):
+                add("drains-into", f"lake:{l['id']}", f"lake:{below['id']}", entered, says(l["outflowSource"]))
+    for c in water.get("canals", []):
+        add("canal-to", *(f"lake:{i}" for i in c["between"]), entered, says(c["s"]), note=c["name"])
     return out
+
+
+def water_problems(reg: Dict[str, Any]) -> List[str]:
+    """Dams and groups of lakes have their number here and everything else in lake_registry.json: the two must agree."""
+    water = reg.get("waters") or {}
+    if not water:
+        return []
+    lakes, named = {l["id"] for l in water["lakes"]}, {e["id"]: (e["type"], e["name"]) for e in reg["entities"]}
+    told = {**{l["dam"]["id"]: ("dam", l["dam"]["name"]) for l in water["lakes"] if l.get("dam")}, **{g["id"]: ("lake-group", g["name"]) for g in water["groups"]}}
+    return ([f"{i}: lake_registry.json calls it {t[1]} ({t[0]}), entities.json does not" for i, t in told.items() if named.get(i) != t]
+            + [f"{i}: {n} is not in lake_registry.json" for i, (t, n) in named.items() if t in ("dam", "lake-group") and i not in told]
+            + [f"{g['id']}: there is no lake {m}" for g in water["groups"] for m in g["members"] if m not in lakes])
 
 
 def address(p: Dict[str, Any]) -> str:
@@ -420,7 +445,7 @@ def problems(reg: Dict[str, Any], site: Optional[Dict[Tuple[str, str], Any]] = N
         if k in keys:
             out.append(f"{w}: the same link as {keys[k]}")
         keys[k] = r.get("id", "")
-    return out + record_problems(reg) + attribution_problems(reg, public) + eponym_problems(reg, site) + time_problems(reg, lives(reg, site or {}))
+    return out + water_problems(reg) + record_problems(reg) + attribution_problems(reg, public) + eponym_problems(reg, site) + time_problems(reg, lives(reg, site or {}))
 
 
 # ---------------------------------------------------------------- names that honor people

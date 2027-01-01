@@ -184,7 +184,7 @@ def main(work: Path | None) -> None:
     if cache:
         cache.write_text(json.dumps(known))
     fishes = {}
-    words = {l["id"]: l["label"] for l in json.loads((Path(__file__).resolve().parent / "lake_registry.json").read_text(encoding="utf-8"))["lakes"]} | {"bl-0001": "tangan[iyj]+ka"}  # Belgian labels: "lac Tanganika"
+    words = {l["id"]: l["label"] for l in json.loads((Path(__file__).resolve().parent / "lake_registry.json").read_text(encoding="utf-8"))["lakes"]}
     pages = {l["id"]: l for l in json.loads((DATA / "lake-pages.json").read_text(encoding="utf-8"))["lakes"]}
     for id_, d in docs.items():
         rows = [s for s in bound[id_] if len(home[s["k"]]) == 1]

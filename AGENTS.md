@@ -1397,3 +1397,19 @@ Steps 3 (map views and links to tools) and 4 (a list of gaps) of the plan are **
 - `data-pipeline/lake_shores.py [WORK]` makes `lake-fishes.json` and `lake-shore-bl-NNNN.json`: **run it after every `lake_life.py build`**. It takes the places that count as in the lake from the lake's file and asks GBIF how many records each has (25 minutes for all; WORK keeps the answers). Up to 2 km from the shore counts for the nearest stretch; a stated error above 5 km counts for none.
 - Fishes of open or deep water (`OPEN` in that script, by hand, each with a source) shade the whole lake, in one tone. A fish without a record within 2 km of the shore gets the lake's outline and its dots (*Neolamprologus similis*, pinned out on the water). Add one only with a source; FishBase's "pelagic" also covers rock grazers.
 - Records without coordinates: a place on the label within 15 km of the shore is its nearest stretch, everything else ("Lake Tanganyika", a country, a province) is the lake as a whole, told in the key as a number. A threatened species' label is never placed on a stretch.
+
+## 2027-01-01: lakes and reservoirs (owner's brief "Global Lake and Reservoir Expansion", plan approved the same day; phases 1 and 2; staging)
+
+- `/lakes` is "Lakes and Reservoirs". `lake-pages.json` is the light list (names, region, classes, counts, a small outline, box, basins): at most 1,500 bytes a lake, held by a test. Everything else of a lake is `about` in its own
+  `lake-<id>.json`, its registry row with only the sources it names. After a change of words or classes alone: `lake_life.py index`. After any `build` or `index`: `lake_counts.mts`.
+- Registry: `region`, and `class` with `origin`, `formed`, `water`, `flow`, `time`; each `{v: [...], s: source, n: note}`, several values may hold. Left out where no source says. Words and filters: `lakekinds.ts`. Profiles of the great lakes of the world:
+  iaglr.org. "permanent" is our own sample of Global Surface Water 2021 (water all year at nine in ten places); small lakes under cloud stay open.
+- `groups` are collections by place (`bm-` numbers, type `lake-group`); crater lakes, reservoirs and salt lakes are computed from the classes. Belonging to one never means a shared history. `lists`: `partial` where a list is not meant to be full.
+- A reservoir has `dam` (type `dam` in the registry, GRanD number, `basin`). Its dates are never merged: closing, filling, opening. GDW's single year is none of them. `periods` decides what a record tells of: up to `before` the river, from `after` the lake; only the
+  latter counts as the lake's species. `history` in the lake's file holds the rest. Numbers are compared only at equal records (`expected`), with at least 50 records and 10 days-and-places on each side: Gatún fails that (a few days of 1911). The page says "not recorded since", never "lost",
+  and labels claims `records`, `documented`, `inferred` or `unverified`.
+- Traps: "Canal Zone" in a label is no canal (`notRiver`); HydroRIVERS inside a reservoir is not the old river bed (its heights saw the water), so never draw it as such; HydroLAKES' depth of Gatún is wrong; poison frogs on islands are left out (`ON_LAND`); older records of
+  *Amphilophus citrinellus* in crater lakes are species described since. A lake's `outflowNote` must be in the registry before `shapes`, or its flow is drawn open.
+- `beyond`: an animal of the lake without a map of ours (Baikal's seal), named with its GBIF count and not in the numbers.
+- `implied()` makes `created`, `impounds`, `drains-into` (from the text of `outflow`, with a source) and `canal-to` links from lake_registry.json; lake pages show their connections (`ties`, put in by build_dist.py). Entities of lakes' dams and groups start at bm-0340.
+- Next, after the owner's review: Volta, Kariba, Nasser/Nubia, Tana, Mweru, Chapala, Pátzcuaro, Poso; then Itaipu, Caspian, Taal, Kutubu, Winnipeg, Pyramid, Maracaibo.

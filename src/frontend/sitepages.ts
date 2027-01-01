@@ -169,7 +169,7 @@ const PAGES: [string, string, string, string][] = [
   ["/genus", "Find a genus", "All species of a genus, and those that once carried its name", "genera genus species list"],
   ["/bag", "What’s behind the name on the bag?", "A killifish label, and the river it came from", "killifish killi label location code"],
   ["/river", "Find a river", "What lives in a river", "rivers"],
-  ["/lakes", "Lakes", "What lives in a lake, on which shores, and what lives only in the rivers around it", "lake lakes shoreline shore endemic great rift crater"],
+  ["/lakes", "Lakes and Reservoirs", "What lives in a lake, on which shores, and what lived in a river before it was dammed", "lake lakes reservoir reservoirs dam dams shoreline shore endemic great rift crater"],
   ["/museum", "Museums", "Who keeps the first specimens, who worked there and who collected them", "museum museums institution collection collections natural history tervuren smithsonian type specimens"],
   ["/publication", "Publications on the fishes", "Books and papers that named species, with their authors, species and journeys", "publication publications book books paper papers literature original description reference"],
   ["/habitat", "Habitat and Biotope Explorer", "A species' home: seasons, land, satellite pictures, its neighbors and collecting places", "habitat biotope aquarium climate dry season rain satellite locality microhabitat"],

@@ -4,15 +4,15 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="basinmap-taxonomy" content="col-xr" />
-    <title>Lakes and what lives in them · basinmap.org</title>
-    <meta name="description" content="Lakes with a page of their own: species, shores, depth and history, with the source of every number." />
+    <title>Lakes and Reservoirs · basinmap.org</title>
+    <meta name="description" content="Lakes and reservoirs with a page of their own: species, shores, depth and history, with the source of every number." />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="basinmap.org" />
-    <meta property="og:title" content="Lakes and what lives in them" />
-    <meta property="og:description" content="Lakes with a page of their own: species, shores, depth and history, with the source of every number." />
+    <meta property="og:title" content="Lakes and Reservoirs" />
+    <meta property="og:description" content="Lakes and reservoirs with a page of their own: species, shores, depth and history, with the source of every number." />
     <meta property="og:image" content="https://basinmap.org/og-image.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#0b2538" />
@@ -43,9 +43,14 @@
       <div class="st-you" id="st-you"><a class="st-btn" href="/?map=1&amp;submit=1">Submit Observation</a><a class="st-btn st-sign" href="/api/auth/login?return_to=%2F">Sign in with ORCID</a></div>
     </header>
     <main id="main" tabindex="-1">
-      <h1>Lakes and what lives in them</h1>
-      <p class="rv-lead">Each lake has a page with its species, its shores and its numbers, and with the evidence for them. Species of the rivers around a lake are kept apart. More lakes are to come.</p>
-      <div class="col-find"><label class="sr-only" for="ll-q">Find a lake by name or country</label><input id="ll-q" type="search" placeholder="Nyasa, crater lake, Canada…" autocomplete="off" spellcheck="false" /><span class="rv-care" id="ll-said" role="status"></span></div>
+      <h1>Lakes and Reservoirs</h1>
+      <p class="rv-lead">What lives in each lake, and how we know. Species of the rivers around a lake are kept apart, and so is the life of a river before it was dammed. More lakes are to come.</p>
+      <div class="life-chips" id="ll-groups" role="group" aria-label="Collections of lakes"></div>
+      <p class="rv-former" id="ll-note" hidden></p>
+      <div class="col-find"><label class="sr-only" for="ll-q">Find a lake by name or country</label><input id="ll-q" type="search" placeholder="Nyasa, crater lake, Canada…" autocomplete="off" spellcheck="false" /></div>
+      <div class="ll-filters" id="ll-first"></div>
+      <details class="ll-more" id="ll-more" hidden><summary>More filters</summary><div class="ll-filters" id="ll-later"></div></details>
+      <p class="rv-care" id="ll-said" role="status"></p>
       <ul class="lk-cards" id="ll-list"><li class="rv-loading">Reading the lakes…</li></ul>
       <p>Another lake? <a href="/river">Find a river</a> also knows the shores of several hundred larger lakes by their towns.</p>
     </main>
