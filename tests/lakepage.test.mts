@@ -141,3 +141,9 @@ test("the seal of Baikal is told of, and not counted", () => {
   assert.equal(beyondHtml(lake("bl-0001"), docs.get("bl-0001")!, pages), "");
 });
 function sumOf(z: number[]): number { return z.reduce((a, b) => a + b, 0); }
+
+test("the stories named on lake pages exist, under their own headlines, and lead back to a lake (2027-01-01)", async () => {
+  const { LAKE_STORIES } = await import("../src/frontend/lakepage.ts"), { storyHeadline, storyItem } = await import("../src/frontend/storydata.ts");
+  for (const list of Object.values(LAKE_STORIES)) for (const [id, name] of list) assert.equal(storyHeadline(id), name);
+  for (const id of ["hist-gatun", "ich-cameroon", "ich-crater"]) assert.ok(LAKE_STORIES[storyItem(id)!.go!.href.split("id=")[1]].some(([s]) => s === id), id);
+});
