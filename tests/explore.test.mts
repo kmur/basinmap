@@ -103,6 +103,8 @@ test("MapLibre expressions: speciesKey mode and name-prefix mode", () => {
     { aliases: { "aphanius iberus": "D559C", "apricaphanius iberus": "D559C" } });
   assert.deepEqual(searchTaxa(colEntries, "aphanius ib", 5).map((e) => [e.kind, e.label, e.speciesKeys]), [["synonym", "Aphanius iberus", ["D559C"]], ["species", "Apricaphanius iberus", ["D559C"]]]);
   assert.deepEqual(searchTaxa(colEntries, "apricaph", 5).map((e) => e.kind), ["genus", "species"]);
+  const capybara = buildTaxonEntries({ species: [{ key: "6MK7J", name: "Hydrochoerus hydrochaeris", family: "Caviidae", genus: "Hydrochoerus", iucn: "LC", occurrence_count: 9, vernacular: ["Capybara", "Greater capybara"] }] }, { aliases: {} });
+  assert.deepEqual(searchTaxa(capybara, "capybara", 5).map((e) => e.label), ["capybara"], "one everyday name for a species");
   const colKeys: any = selectionFilter([{ key: "D559C", name: "Apricaphanius iberus", letter: "A", color: "#000", count: 1, names: [] },
     { key: "335", name: "x", letter: "B", color: "#111", count: 1, names: [] }], new Set(), true);
   assert.deepEqual(colKeys, ["in", ["to-string", ["get", "speciesKey"]], ["literal", ["D559C", "335"]]]);

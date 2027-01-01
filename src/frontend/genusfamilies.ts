@@ -28,6 +28,22 @@ export const FAMILY_GENERA: Record<string, string> = {
   Sciaenidae: "Aplodinotus Boesemania Pachypops Pachyurus Petilipinnis Plagioscion",
   Soleidae: "Achiroides Brachirus Dagetichthys Leptachirus Synaptura Synclidopus",
   Syngnathidae: "Enneacampus Hippichthys Microphis Pseudophallus Syngnathus",
+  // freshwater mammals, chosen species by species (2027-01-01)
+  Iniidae: "Inia",
+  Platanistidae: "Platanista",
+  Delphinidae: "Sotalia",
+  Lipotidae: "Lipotes",
+  Trichechidae: "Trichechus",
+  Mustelidae: "Aonyx Hydrictis Lontra Lutra Lutrogale Pteronura",
+  Ornithorhynchidae: "Ornithorhynchus",
+  Muridae: "Hydromys",
+  Caviidae: "Hydrochoerus",
+  Echimyidae: "Myocastor",
+  Castoridae: "Castor",
+  Cricetidae: "Ondatra",
+  Hippopotamidae: "Choeropsis Hippopotamus",
+  Talpidae: "Desmana Galemys",
+  Potamogalidae: "Micropotamogale Potamogale",
   Tetraodontidae: "Auriglobus Carinotetraodon Dichotomyctere Leiodon Pao Sphoeroides Tetraodon",
 };
 const OF = new Map(Object.entries(FAMILY_GENERA).flatMap(([family, genera]) => genera.split(" ").map((g) => [g, family] as [string, string])));

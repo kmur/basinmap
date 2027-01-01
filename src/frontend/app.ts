@@ -14948,7 +14948,10 @@ function riskAvailable(): any {
 /** 2027-01-01: what the tool may say of the chosen species (ties.ts): the strictest of them. */
 function riskUse(): Use {
   const uses = selectedRows().filter((r) => Number(r.occurrence_count) > 0).map((r) => toolUse("downstream", r.name));
-  return uses.find((u) => u.use === "no") || uses.find((u) => u.use === "limits") || { use: "yes", why: "" };
+  const use = uses.find((u) => u.use === "no") || uses.find((u) => u.use === "limits") || { use: "yes", why: "" } as Use;
+  if (uses.length < 2 || !use.why) return use;
+  return { use: use.use, why: use.use === "no" ? "Not offered for these species together: one or more of them walk from one river to another, so a list of basins downstream would leave out the likeliest places. Choose a single species to see what fits it."
+    : "They follow rivers, but one or more of them can also walk over land to the next one, so places off this river are possible too." };
 }
 
 function renderRiskBox(): void {
