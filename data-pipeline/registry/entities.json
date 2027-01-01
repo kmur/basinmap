@@ -347,6 +347,8 @@
   {"id": "bm-0351", "type": "dam", "name": "Itaipu Dam", "same": {"grand": "2432"}},
   {"id": "bm-0352", "type": "dam", "name": "Cahora Bassa Dam", "same": {"grand": "4505"}},
   {"id": "bm-0353", "type": "dam", "name": "Tucuruí Dam", "same": {"grand": "2365"}},
-  {"id": "bm-0354", "type": "dam", "name": "Hoover Dam", "same": {"grand": "610"}}
+  {"id": "bm-0354", "type": "dam", "name": "Hoover Dam", "same": {"grand": "610"}},
+  {"id": "bm-0355", "type": "dam", "name": "Glen Canyon Dam", "same": {"grand": "597"}},
+  {"id": "bm-0356", "type": "dam", "name": "Afobaka Dam", "same": {"grand": "2361"}}
  ]
 }

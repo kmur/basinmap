@@ -1431,7 +1431,9 @@ Steps 3 (map views and links to tools) and 4 (a list of gaps) of the plan are **
 - Later candidates, second eight (same day): Cahora Bassa, Tucuruí, Mead, Kyoga, Izabal, Catemaco, Champlain, Great Slave. 63 lakes. Great Slave lies in HydroBASINS' Arctic file (`hybas_ar`).
 - `periods.unlike` in a dam says why the records before and after it can't be compared although there are enough: Tucuruí's from before come from museum collections of many kinds of fishes, those from after mostly from one source and four species. The page gives the reason and no expected numbers.
 - A lake without a list says "Recorded" instead of "Recorded, not on the list". `recheck.sure` lets a lake's list win over the list for the whole river (Champlain's freshwater drum). Humpback chub "in" Lake Mead stand where the Colorado runs in.
-- Next: the later candidates of the plan.
+- Later candidates, last eight (same day): Laguna de Bay, Cuitzeo, Powell, Rukwa, Valencia, Sentani, Poyang, Brokopondo. 71 lakes; the expansion stops here, the remaining candidates stay in the plan. Most of these have few records, and their pages say so (`missing`).
+- HydroLAKES draws only the lower end of Lake Powell, so its outline comes from Global Surface Water: water for at least half of 1984-2021.
+- FishBase's list for Lake Rukwa is one of the whole basin and calls stream and pool fishes (Nothobranchius, Chiloglanis) endemic. `recheck.native` takes that back, or the site would say "only in this lake".
 
 ## 2027-01-01: Lakes in the top header (owner: "lakes page is difficult to find. remove killifish from the top header and replace with lakes instead"; staging)
 - Every header has World map, Rivers, Lakes, Research tools, Papers and data, Stories, Collectors (tests/sitenav.test.mts keeps them alike). The Killifish menu is gone; its three pages stand in the Tools menu under "Killifish specialist tools" (owner), where `killicollectors` is new, and in the search.

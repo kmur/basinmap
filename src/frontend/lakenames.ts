@@ -66,6 +66,14 @@ export const LAKE_PAGES: [string, string, string[]][] = [
   ["bl-0061", "Lake Catemaco", ["Catemaco", "Laguna de Catemaco", "Lago de Catemaco"]],
   ["bl-0062", "Lake Champlain", ["Champlain", "Lac Champlain"]],
   ["bl-0063", "Great Slave Lake", ["Grand lac des Esclaves"]],
+  ["bl-0064", "Laguna de Bay", ["Laguna Bay", "Laguna Lake", "Lawa ng Bay"]],
+  ["bl-0065", "Lake Cuitzeo", ["Cuitzeo", "Lago de Cuitzeo", "Laguna de Cuitzeo"]],
+  ["bl-0066", "Lake Powell", ["Powell"]],
+  ["bl-0067", "Lake Rukwa", ["Rukwa", "Rikwa", "Rukwasee"]],
+  ["bl-0068", "Lake Valencia", ["Lago de Valencia", "Lake Tacarigua", "Lago Tacarigua"]],
+  ["bl-0069", "Lake Sentani", ["Sentani", "Danau Sentani", "Sentanimeer"]],
+  ["bl-0070", "Poyang Lake", ["Poyang", "Poyang Hu", "Lake Poyang"]],
+  ["bl-0071", "Brokopondo Reservoir", ["Brokopondo", "Brokopondostuwmeer", "Lake Blommestein", "Afobaka Reservoir"]],
 ];
 
 /** Groups of lakes, which the search finds by name. In the registry: `groups`. */
@@ -80,7 +88,7 @@ export const LAKE_GROUPS: [string, string, string[]][] = [
 ];
 
 /** "Lake Malawi", "Lac Tanganyika", "Inle": the name without the word lake. */
-export const bareLake = (t: string) => fold(t).replace(/^(lake|lac|lago di|lago de|lago|laguna|lough|loch) (of |the )?/, "").replace(/ (lake|see|reservoir|sea)$/, "").trim();
+export const bareLake = (t: string) => fold(t).replace(/ (lake|see|reservoir|sea)$/, "").replace(/^(lake|lac|lago di|lago de|lago|laguna|lough|loch) (of |the )?/, "").trim();
 
 export interface LakeHit { id: string; label: string; detail: string; url: string; asked: boolean } // asked: with the word lake
 
