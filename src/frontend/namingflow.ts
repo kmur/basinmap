@@ -1,4 +1,4 @@
-// 2026-12-31: prototype on Boulenger's page (owner's brief, item 22): how his fishes reached him and what became of their names, year by year.
+// 2026-12-31: on the pages of Boulenger, Eigenmann, Günther and Regan (owner's brief, item 22): how the fishes reached them and what became of the names, year by year.
 // No network diagram: rows of one kind, circles of one color, and every circle opens the species and museum records it counts. It counts the
 // species of ichthyologist-<id>.json in the way the panels above it do, so the numbers agree. The reports beside a sender's name are chosen by
 // hand (`journeys` in data-pipeline/people-pictures.json); a page without them has no chart. Unit-tested in tests/namingflow.test.mts.
@@ -8,7 +8,7 @@ import { countryOf } from "./labelplaces.ts";
 import { namesGiven } from "./peoplefacts.ts";
 import { senderKind } from "./senderkind.ts";
 
-export interface Journey { from: string; title: string; url: string; page?: string } // from: the sender as the museum writes it; page: our page of the person
+export interface Journey { from: string; title: string; url: string; page?: string; note?: string } // from: the sender as the museum writes it; page: our page of the person; note: a few words on the sender
 export interface Plates { book: string; url: string; scans: string; plates: number; by: [string, string, number][] }
 export type View = "w" | "c" | "fate";
 export interface Item { s: Named | Gone; types: Type[] }
@@ -17,6 +17,7 @@ type Esc = (s: any) => string;
 interface Page { short: string; species: Named[]; gone: Gone[]; everywhere?: 1; journeys?: Journey[]; plates?: Plates }
 
 export const ROWS = 12;
+const NOT_PEOPLE: { [kind: string]: string } = { government: "an office, not a person", institution: "a museum or society, not a person", firm: "a firm, not a person", unclear: "a label that names nobody" };
 const FATES: Record<string, string> = { stayed: "Still in the genus of the first description", moved: "Moved to another genus since", another: "Counted as another species today" };
 
 /** One row for each sender, country or outcome, most species first; a species stands once in a row, in the year of its name. */
@@ -66,7 +67,7 @@ function chart(p: Page, by: View, label: (key: string) => string, esc: Esc): str
   for (let y = Math.ceil(from / 10) * 10; y <= from + span; y += 10) ticks.push(y);
   const line = (r: Row, i: number) => {
     const j = by === "w" ? p.journeys?.find((x) => x.from === r.key) : undefined, kind = by === "w" ? senderKind(r.key) : "person";
-    return `<li><span class="flow-name"><button type="button" class="link-btn" data-row="${i}">${esc(label(r.key))}</button>${kind === "government" ? ` <span class="rv-care">an office, not a person</span>` : ""}${j ? `<small>${link(j.url, j.title, esc)}${j.page ? ` · ${link(j.page, "profile", esc)}` : ""}</small>` : ""}</span>
+    return `<li><span class="flow-name"><button type="button" class="link-btn" data-row="${i}">${esc(label(r.key))}</button>${NOT_PEOPLE[kind] || j?.note ? ` <span class="rv-care">${esc(j?.note || NOT_PEOPLE[kind])}</span>` : ""}${j ? `<small>${link(j.url, j.title, esc)}${j.page ? ` · ${link(j.page, "profile", esc)}` : ""}</small>` : ""}</span>
       <span class="flow-strip" data-strip="${i}">${[...r.years].map(([y, x]) => `<i style="left:${at(y)}%;width:${Math.max(4, 24 * Math.sqrt(x.length / most)).toFixed(1)}px" title="${esc(label(r.key))}, ${y}: ${many(x.length)}"></i>`).join("")}</span><b>${r.n}</b></li>`;
   };
   return `<ul class="flow" data-from="${from}" data-span="${span}">${shown.map(line).join("")}</ul>
