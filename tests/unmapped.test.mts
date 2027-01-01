@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { addWorldNames, addSmallRivers, parseBasinNames } from "../src/frontend/basinnames.ts";
 import { usePlaces } from "../src/frontend/labelplaces.ts";
-import { WITHHELD, agreed, areaOf, areasHtml, countriesIn, foldState, groupAreas, leftOutLine, meet, noPoint, otherFish, placesOf, riversNamed, riversOf, statesOf, shadeOf, strayCountries, townKey, townsIn, townsOf, twoPlaces, withoutPoint, writtenPoint, type Lookups } from "../src/frontend/unmapped.ts";
+import { basinRecords, WITHHELD, agreed, areaOf, areasHtml, countriesIn, foldState, groupAreas, leftOutLine, meet, noPoint, otherFish, placesOf, riversNamed, riversOf, statesOf, shadeOf, strayCountries, townKey, townsIn, townsOf, twoPlaces, withoutPoint, writtenPoint, type Lookups } from "../src/frontend/unmapped.ts";
 
 const read = (f: string) => JSON.parse(fs.readFileSync(new URL(`../src/frontend/data/${f}`, import.meta.url), "utf8"));
 const states = read("state-names.json"), names = parseBasinNames(read("basin-names.json"));
@@ -152,11 +152,47 @@ test("towns inside a longer label", async () => {
   assert.equal(townsOf({ towns: [["A", "B", "NG", 1], ["B", "", "NG", 2]] }).get("NG b"), "");
 });
 
+test("a side of a country is no place, and a town of our own table comes before GBIF", async () => {
+  const ask = async () => ({ count: 1, results: [hit(5.41, 9.38, "27 miles W of Mamfé, South West Nigeria", { countryCode: "CM" })] }), at: any[] = [];
+  const basins = async (ps: [number, number][]) => { at.push(...ps); return ps.map(() => ({ id: "3", name: "Cross" })); };
+  assert.equal((await areaOf(rec({ countryCode: "NG", locality: "South West Nigeria" }), look({ ask: async () => ({ count: 1, results: [hit(7, 4, "South West Nigeria", { countryCode: "NG" })] }) }), o))?.tier, "country");
+  const a = await areaOf(rec({ countryCode: "CM", locality: "Cameroun;27 miles W of Mamfé, Cross river" }), look({ ask, basins }), o);
+  assert.equal(a?.label, "Cross");
+  assert.ok(Math.abs(at[0][0] - 8.92) < 0.02 && Math.abs(at[0][1] - 5.75) < 0.01, "moved 27 miles to the west");
+  assert.equal(rec({ institutionCode: "UFRGS", recordedBy: "Fukakusa, C.", eventDate: "2019-07", countryCode: "BR" }).skip, "kept");
+});
+
+test("German distances, and a way that goes on behind the town", () => {
+  const one = (t: string) => townsIn(t).filter((q) => q.km).map((q) => [q.name, q.km, q.way]);
+  assert.deepEqual(one("Überschwemmungsbereich, 78 km nordwestlich Kahama bei Bukombe"), [["Kahama", 78, [-0.7, 0.7]]]);
+  assert.deepEqual(one("Resttümpel 31km südl. Ipole am weg Kitunda-Tabora"), [["Ipole", 31, [0, -1]]]);
+  assert.deepEqual(one("Ipati River, 23 km SO Inyonga am Weg von Kitunda nach Inyonga"), [["Inyonga", 23, [0.7, -0.7]]]);
+  assert.deepEqual(one("22 km SE of Inyonga on the track from Kitunda"), [["Inyonga", 22, [0.7, -0.7]]]);
+  assert.deepEqual(one("5 km östlich Akure"), [["Akure", 5, [1, 0]]]);
+  assert.deepEqual(one("64km N Kitunda"), [["Kitunda", 64, [0, 1]]]);
+  assert.deepEqual(one("10 km west of Akure"), [["Akure", 10, [-1, 0]]]);
+});
+
+test("a town's basin outside the river system of its label is not taken", async () => {
+  const rivers = async () => ({ on: new Map([["malagarasi", ["7"]]]), small: new Map(), to: new Map(), pfaf: new Map([["7", "111222"], ["8", "333444"], ["9", "111555"]]), name: new Map([["7", "Malagarasi"]]) });
+  const ask = async () => ({ count: 3, results: [1, 2, 3].map(() => hit(-3.2, 32.5, "Kahama", { countryCode: "TZ" })) });
+  const p = () => rec({ countryCode: "TZ", locality: "78 km nordwestlich Kahama bei Bukombe, Malagarasi-System" }), at = (id: string) => async (ps: any[]) => ps.map(() => ({ id, name: id }));
+  assert.deepEqual((await areaOf(p(), look({ ask, rivers, basins: at("8") }), o))?.ids, ["7"]);
+  assert.deepEqual((await areaOf(p(), look({ ask, rivers, basins: at("9") }), o))?.ids, ["9"]);
+});
+
+test("one shade for a basin with dots that a label names too", () => {
+  const g = (id: string, n: number, tier = "basin") => ({ area: { tier, ids: [id], label: id, how: "" }, records: n } as any);
+  const a = g("1", 3), b = g("2", 2), c = g("1", 7, "country"), r = basinRecords([["1", 1950, 4], ["3", 1960, 1], ["4", 1960, 0]], [a, b, c]);
+  assert.deepEqual([...r.records], [["1", 7], ["3", 1]]);
+  assert.deepEqual([...r.within], [a]);
+});
+
 test("records of another fish under this name, and the shades", () => {
   assert.equal(otherFish("6JS56", rec({ countryCode: "SL", locality: "Bonthe" })), 0);
   assert.equal(otherFish("6JS56", rec({ countryCode: "CM", locality: "Akonolinga, Nyong River" })), 1);
   assert.equal(otherFish("6JS56", rec({ countryCode: "CM", locality: "Bonge" })), -1);
-  assert.deepEqual([1, 2, 4, 5, 20, 900].map(shadeOf), [0, 1, 1, 2, 3, 3]);
+  assert.deepEqual([1, 2, 4, 5, 20, 900].map(shadeOf), [0, 1, 1, 2, 3, 4]);
   const kept = read("careful-species.json").withheld;
   assert.deepEqual([...WITHHELD].sort(), Object.keys(kept).sort());
 });

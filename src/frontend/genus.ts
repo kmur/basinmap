@@ -14,7 +14,8 @@ import { animalOf } from "./terms.ts";
 import { familyOf, mountTree } from "./treemap.ts";
 
 /** key, name, everyday name, records, Red List, map, 1 = the Catalogue has not settled the name */
-export type GenusSpecies = [string, string, string, number, string, string, number];
+/** The last one: all its records on GBIF, where those are more than the mapped ones (gbif-totals.json). */
+export type GenusSpecies = [string, string, string, number, string, string, number, number?];
 /** f families; s species on our maps; m maps and species recorded there; x species on none (key, name, 1 = extinct); o once here (key, today's name, names here); d drawings (illustrator, name, how many); e whom the genus honors (person, page, its author, others) */
 export interface Genus { f?: string[]; s?: GenusSpecies[]; m?: [string, number][]; x?: [string, string, number][]; o?: [string, string, string[]][]; d?: [string, string, number][]; k?: number; /** its author, where the author has a page here */ a?: string; e?: [string, string, string, string][] }
 
@@ -54,7 +55,7 @@ export function leadOf(name: string, g: Genus, m?: Measures): string {
 }
 
 function onMaps(rows: GenusSpecies[], why: Record<string, Unmapped> | null = null): string {
-  return `<ul class="tm-list">${rows.map(([key, name, common, n, iucn, map, open]) => `<li class="life-row"><div class="life-names">${common ? `<strong>${esc(common)}</strong> ` : ""}<a href="${report(key, map)}"><em>${esc(name)}</em></a> ${iucnHtml(iucn || (n ? "" : (why?.[key]?.[3] || "").replace("NE", "")), esc)}${why?.[key]?.[2] === -1 ? ` <span class="rv-care">extinct</span>` : ""}${open ? ` <span class="rv-care">name not settled</span>` : ""}</div><span class="rv-care">${n ? many(n, "record") : esc(reasonShort(why?.[key]))}</span></li>`).join("")}</ul>`;
+  return `<ul class="tm-list">${rows.map(([key, name, common, n, iucn, map, open, all]) => `<li class="life-row"><div class="life-names">${common ? `<strong>${esc(common)}</strong> ` : ""}<a href="${report(key, map)}"><em>${esc(name)}</em></a> ${iucnHtml(iucn || (n ? "" : (why?.[key]?.[3] || "").replace("NE", "")), esc)}${why?.[key]?.[2] === -1 ? ` <span class="rv-care">extinct</span>` : ""}${open ? ` <span class="rv-care">name not settled</span>` : ""}</div><span class="rv-care">${n ? (all ? `${n.toLocaleString("en-US")} mapped of ${all.toLocaleString("en-US")} on GBIF` : many(n, "record")) : esc(reasonShort(why?.[key]))}</span></li>`).join("")}</ul>`;
 }
 
 export function pageHtml(name: string, g: Genus, maps: Record<string, string>, why: Record<string, Unmapped> | null = null): string {

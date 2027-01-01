@@ -207,7 +207,7 @@ import { busiestGenus, demoButtonOff, demoIsStory, demoSteps, scriptStepMs, dotF
 import type { TourDot } from "./demo.js";
 import { MAX_OVERLAYS, overlayColour, overlayCredit, overlayExampleOf, overlayExamplesHtml, overlayPopupHtml, overlaySwatch, parseOverlayIds, recordsInView } from "./overlays.js";
 import { fillCoverage, reasonOf, unmapped } from "./coverage.js"; // 2026-12-31
-import { AREAS_NOTE, CAREFUL_NOTE, SHADES, WITHHELD, WITHHELD_NOTE, otherFish, otherFishHtml, shadeOf, areaOf, areasHtml, gap, groupAreas, leftOutLine, meet, noPoint, riversOf, placesOf, strayCountries, strayHtml, townKey, townsOf, withoutPoint, type Area, type AreaGroup, type Care, type Lookups, type NoPoint, type Rivers } from "./unmapped.js"; // 2027-01-01
+import { AREAS_NOTE, CAREFUL_NOTE, basinRecords, SHADES, WITHHELD, WITHHELD_NOTE, otherFish, otherFishHtml, shadeOf, areaOf, areasHtml, gap, groupAreas, leftOutLine, meet, noPoint, riversOf, placesOf, strayCountries, strayHtml, townKey, townsOf, withoutPoint, type Area, type AreaGroup, type Care, type Lookups, type NoPoint, type Rivers } from "./unmapped.js"; // 2027-01-01
 import { placeShapes, shapesById, viewOf as viewOfShapes, type Ring } from "./minimap.js";
 import { usePlaces } from "./labelplaces.js";
 import { basinsWithout, colorsWithout, entryWithout, guessedBinsClause, guessedClause, guessedNoteHtml, guessedNow, guessedPlaces, isGuessedPlace, propsWithout, rowsWithout, GUESSED_FROM } from "./guessedplaces.js"; // 2026-12-31
@@ -1285,30 +1285,35 @@ async function placeKeptBack(row: any): Promise<Care> {
   return !u || listed(u[3]) ? "basin" : "";
 }
 
+let drawAreas: () => void = () => {}; // once more, when the shades of the basins with dots have changed
 /** Shade the areas, the exact ones over the broad ones, under the dots. They go with the species. */
-async function showAreas(key: string, groups: AreaGroup[], move: boolean): Promise<void> {
+async function showAreas(key: string, groups: AreaGroup[], move: boolean, dots: Ring[] = []): Promise<void> {
   const map = state.mapInstance;
   if (!map || !state.usingMapLibre) return;
   const mine = { key, groups };
   areasShown = mine;
   const shapes = await Promise.all(groups.map(async ({ area }) => (area.tier === "basin" || area.tier === "river" ? [...(await shapesById(area.ids)).values()] : await placeShapes(area.ids)).flat() as Ring[]));
   if (areasShown !== mine) return;
-  const features = groups.flatMap((g, i) => shapes[i].map((ring) => ({ type: "Feature", properties: { tier: g.area.tier, shade: shadeOf(g.records), rank: { country: 0, state: 1, river: 2, basin: 3 }[g.area.tier] },
+  drawAreas = () => {
+  const features = groups.flatMap((g, i) => shapes[i].map((ring) => ({ type: "Feature", properties: { tier: g.area.tier, own: own.within.has(g), shade: shadeOf(g.records), rank: { country: 0, state: 1, river: 2, basin: 3 }[g.area.tier] },
     geometry: { type: "Polygon", coordinates: [ring[0][0] === ring[ring.length - 1][0] && ring[0][1] === ring[ring.length - 1][1] ? ring : [...ring, ring[0]]] } })));
   const data = { type: "FeatureCollection", features };
   const src = map.getSource("no-point");
   if (src) src.setData(data);
-  else {
+  else if (features.length) {
     map.addSource("no-point", { type: "geojson", data });
     const ids: any = state.mapLayerIds, dots = [...(ids.speciesBins || []), ...(ids.groupBins || []), ...(ids.bins || []), ...(ids.occurrences || [])];
     const before = map.getStyle().layers.find((l: any) => dots.includes(l.id))?.id;
-    map.addLayer({ id: "no-point-fill", type: "fill", source: "no-point", layout: { "fill-sort-key": ["get", "rank"] }, paint: { "fill-color": "#a21caf", "fill-opacity": ["match", ["get", "shade"], ...SHADES.slice(1).flatMap(([, , o], i) => [i + 1, o]), SHADES[0][2]] as any } }, before);
-    for (const [id, tiers, width, dash] of [["country", ["country"], 1.2, [1, 2]], ["river", ["river", "state"], 1.6, [3, 1.5]], ["basin", ["basin"], 2, null]] as [string, string[], number, number[] | null][]) // the outline: how exact
-      map.addLayer({ id: `no-point-line-${id}`, type: "line", source: "no-point", filter: ["in", ["get", "tier"], ["literal", tiers]], layout: { "line-join": "round" }, paint: { "line-color": "#701a75", "line-width": width, ...(dash ? { "line-dasharray": dash } : {}) } }, before);
+    map.addLayer({ id: "no-point-fill", type: "fill", source: "no-point", filter: ["all", ["!=", ["get", "tier"], "country"], ["!", ["get", "own"]]], layout: { "fill-sort-key": ["get", "rank"] }, paint: { "fill-color": "#a21caf", "fill-opacity": ["match", ["get", "shade"], ...SHADES.slice(1).flatMap(([, , o], i) => [i + 1, o]), SHADES[0][2]] as any } }, before);
+    for (const [id, tiers, width, dash] of [["country", ["country"], 2.4, [0.01, 2]], ["river", ["river", "state"], 1.6, [3, 1.5]], ["basin", ["basin"], 2, null]] as [string, string[], number, number[] | null][]) // the outline: how exact
+      map.addLayer({ id: `no-point-line-${id}`, type: "line", source: "no-point", filter: ["in", ["get", "tier"], ["literal", tiers]], layout: { "line-join": "round", "line-cap": id === "country" ? "round" : "butt" }, paint: { "line-color": "#701a75", "line-width": width, ...(dash ? { "line-dasharray": dash } : {}) } }, before);
   }
+  };
+  drawAreas();
+  void syncOwnBasins();
   renderMapKey();
   syncAreaButtons();
-  const rings = shapes.filter((x) => x.length);
+  const close = shapes.filter((x, i) => x.length && groups[i].area.tier !== "country"), rings = close.length || dots.length ? [...close, ...(dots.length ? [dots] : [])] : shapes.filter((x) => x.length); // the countries only when there is nothing closer
   if (!move || !rings.length) return;
   const box = map.getContainer(), [lon, lat, z] = viewOfShapes(rings, box.clientWidth, box.clientHeight).split(",").map(Number);
   map.easeTo({ center: [lon, lat], zoom: Math.min(z, NEAREST.sensitive), duration: 800 });
@@ -1317,6 +1322,8 @@ async function showAreas(key: string, groups: AreaGroup[], move: boolean): Promi
 function clearAreas(): void {
   if (!areasShown) return;
   areasShown = null;
+  drawAreas = () => {};
+  void syncOwnBasins();
   state.mapInstance?.getSource("no-point")?.setData({ type: "FeatureCollection", features: [] });
   renderMapKey();
   syncAreaButtons();
@@ -1326,15 +1333,56 @@ function syncAreaButtons(): void {
   if (b) { const on = Boolean(areasShown && areasShown.groups.length === Number(b.dataset.n)); b.textContent = on ? "Hide them on the map" : "Show them all on the map"; b.setAttribute("aria-pressed", String(on)); }
 }
 const areaRecords = (): number => (areasShown ? areasShown.groups.reduce((n, g) => n + g.records, 0) : 0);
-function areasKeyHtml(): string {
-  if (!areasShown) return "";
-  const n = areaRecords(), tiers = new Set<string>(areasShown.groups.map((g) => g.area.tier)), shades = new Set(areasShown.groups.map((g) => shadeOf(g.records)));
-  const item = (t: string, words: string) => (tiers.has(t) ? `<div><span class="np-swatch np-${t}" aria-hidden="true"></span>${words}</div>` : "");
-  return `<div class="mk-areas"><div><strong>Areas, not points</strong> <button type="button" class="link-btn" data-np-hide>Hide</button></div>
-    <div class="np-shades">Records: ${SHADES.map(([, words], i) => (shades.has(i) ? `<span><span class="np-swatch np-plain np-n${i}" aria-hidden="true"></span>${words}</span>` : "")).join(" ")}</div>
-    ${item("basin", "River basin")}${item("river", "River named on the label")}${item("state", "State or province")}${item("country", "Country only")}<small>${escapeHtml(n.toLocaleString("en-US"))} record${n === 1 ? "" : "s"} without coordinates</small></div>`;
+
+// 2026-12-31 in Ken's time, owner: "a species view would benefit from highlighting basins in addition to points. maybe by density color, esp for
+// records that predate gps". One species on the map: its basins take the same shades as the areas read from labels, one scale for both. Another
+// coloring of the basins, a traced river, the spread through time and the record filters (the numbers count all records) go first.
+const own = { key: "", off: false, put: null as { key: string; groups: AreaGroup[] } | null, sig: "", records: new Map<string, number>(), within: new Set<AreaGroup>(), ids: [] as string[] };
+function ownBasinsFor(): string {
+  const keys = state.selection?.speciesKeys || [];
+  const free = state.usingMapLibre && !embedMode && !own.off && state.showBasins && displayMetric().kind === "none" && !state.spread.on && !state.trace.kind && !storyGround && !state.placeFilter && !recordsFiltered();
+  return free && keys.length === 1 && (state.manifest?.layers as any)?.species_basins ? String(keys[0]) : "";
+}
+async function syncOwnBasins(attempt = 0): Promise<void> {
+  const map = state.mapInstance, key = ownBasinsFor();
+  if (!map || (!key && !own.key)) return;
+  const doc: any = key ? await ensureSpeciesBasins().catch(() => null) : null;
+  if (key !== ownBasinsFor()) return; // the reader went on; the later call draws
+  const level = String(doc?.level || 6).padStart(2, "0"), fills: string[] = (state.levelLayers[level]?.fill || []).filter((id: string) => map.getLayer(id)), rows = doc?.species?.[key] || [];
+  if (key && rows.length && !fills.length) { if (attempt < 30) setTimeout(() => void syncOwnBasins(attempt + 1), 500); return; }
+  const now = basinRecords(rows, areasShown && areasShown.key === key ? areasShown.groups : []);
+  const sig = key && now.records.size ? JSON.stringify([state.dataset?.id, key, [...now.records], fills, Boolean(state.baseExclude?.[level])]) : "";
+  if (sig === own.sig && own.ids.every((id) => map.getLayer(id))) return;
+  for (const id of own.ids) if (map.getLayer(id)) map.removeLayer(id);
+  Object.assign(own, { key: sig ? key : "", sig, ids: [], ...now });
+  if (sig) {
+    const id = ["to-string", ["get", "hybas_id"]], shade = ["match", id, ...[...now.records].flatMap(([b, n]) => [b, SHADES[shadeOf(n)][2]]), 0];
+    const layers = styleLayers(map), before = (layers.find((l: any) => l.id === "no-point-fill") || layers.find((l: any) => l.type === "circle" || l.type === "symbol"))?.id;
+    fills.forEach((fillId, i) => {
+      const layer = map.getLayer(fillId), of = { source: layer.source, "source-layer": layer.sourceLayer, ...partZoomProps(fillId), filter: withBaseExclusion(["in", id, ["literal", [...now.records.keys()]]], fillId, level) };
+      map.addLayer({ id: `own-fill-${i}`, type: "fill", ...of, paint: { "fill-color": "#a21caf", "fill-opacity": shade } }, before);
+      map.addLayer({ id: `own-line-${i}`, type: "line", ...of, paint: { "line-color": "#701a75", "line-width": 0.9, "line-opacity": 0.6 } }, before);
+      own.ids.push(`own-fill-${i}`, `own-line-${i}`);
+    });
+  }
+  drawAreas();
+  renderChoroplethLegend();
+  renderMapKey();
 }
 
+function areasKeyHtml(): string {
+  const groups = areasShown?.groups || [];
+  if (!areasShown && !own.key) return own.off && state.selection?.speciesKeys?.length === 1 && !embedMode ? `<div class="mk-areas"><button type="button" class="link-btn" data-np-show>Shade its river basins</button></div>` : "";
+  const n = areaRecords(), tiers = new Set<string>(groups.map((g) => g.area.tier)), shades = new Set([...groups.filter((g) => g.area.tier !== "country" && !own.within.has(g)).map((g) => g.records), ...(own.key ? own.records.values() : [])].map(shadeOf));
+  const item = (t: string, words: string) => (tiers.has(t) ? `<div><span class="np-swatch np-${t}" aria-hidden="true"></span>${words}</div>` : "");
+  return `<div class="mk-areas"><div><strong>${own.key ? "Records per area" : "Areas, not points"}</strong> <button type="button" class="link-btn" data-np-hide>Hide</button></div>
+    ${shades.size ? `<div class="np-shades">${own.key ? "" : "Records: "}${SHADES.map(([, words], i) => (shades.has(i) ? `<span><span class="np-swatch np-plain np-n${i}" aria-hidden="true"></span>${words}</span>` : "")).join(" ")}</div>` : ""}
+    ${own.key ? `<div><span class="np-swatch np-dots" aria-hidden="true"></span>River basin of its dots</div>` : ""}${item("basin", own.key ? "River basin read from labels" : "River basin")}${item("river", "River named on the label")}${item("state", "State or province")}${item("country", "Country only, not shaded")}${n ? `<small>${own.key ? "With " : ""}${escapeHtml(n.toLocaleString("en-US"))} record${n === 1 ? "" : "s"} without coordinates</small>` : ""}</div>`;
+}
+
+const FEW_POINTS = 25; // a species with no more mapped records than this shows its areas by itself (owner: "the default view with specimens with light records"); half of all species
+const SOME_POINTS = 250; // up to here when more of its records have no coordinates than have: Fp. gardneri, 42 mapped of 372
+const MOST_READ = 900;
 const FEW_PLACES = 24; // questions to GBIF before the reader asks for more
 const AT_ONCE = 6; // after so many answers the list and the map are drawn anew
 /** "Records without coordinates" on a species page. */
@@ -1345,7 +1393,13 @@ async function fillAreas(row: any, r: any, bare: boolean): Promise<void> {
   const base = taxonParams(row.key, state.keyType), only: [string, string][] = bare ? [] : [["hasCoordinate", "false"]];
   let doc: any;
   try { doc = await areaLookups.ask([...base, ...only, ["occurrenceStatus", "PRESENT"], ["limit", "300"]]); } catch (_err) { gone("GBIF could not be reached."); return; }
-  const raw = ((doc && doc.results) || []).filter((x: any) => withoutPoint(x, GUESSED_FROM)), total = bare ? raw.length : Number(doc?.count) || 0;
+  const rows: any[] = [...((doc && doc.results) || [])];
+  for (let at = 300; at < Math.min(Number(doc?.count) || 0, MOST_READ); at += 300) { // GBIF gives 300 records an answer
+    const more = await areaLookups.ask([...base, ...only, ["occurrenceStatus", "PRESENT"], ["limit", "300"], ["offset", String(at)]]).catch(() => null);
+    if (!more?.results?.length) break;
+    rows.push(...more.results);
+  }
+  const raw = rows.filter((x: any) => withoutPoint(x, GUESSED_FROM)), total = bare ? raw.length : Number(doc?.count) || 0;
   if (!box()) return;
   if (!raw.length) { gone(); return; }
   const all: NoPoint[] = raw.map(noPoint), other = all.filter((p) => !p.skip && otherFish(key, p) >= 0), list = all.filter((p) => !p.skip && !other.includes(p)), places = placesOf(list);
@@ -1360,7 +1414,8 @@ async function fillAreas(row: any, r: any, bare: boolean): Promise<void> {
     await Promise.all([one(), one()]);
     for (const p of places) if (!found.has(p)) found.set(p, await areaOf(p[0], areaLookups, { careful, country, far: false }).catch(() => null));
   };
-  const beyond = total - raw.length; // GBIF gives 300 records an answer
+  const beyond = total - raw.length;
+  const points = Number(row.occurrence_count) || 0, light = !bare && (points <= FEW_POINTS || (points <= SOME_POINTS && total > points));
   const draw = (groups: AreaGroup[], stray: AreaGroup[], busy = false) => {
     const el = box();
     if (!el) return;
@@ -1386,17 +1441,20 @@ async function fillAreas(row: any, r: any, bare: boolean): Promise<void> {
     return [every.filter((g) => !stray.includes(g)), stray];
   };
   // First what the labels alone say, then closer and closer while GBIF takes its time with the places. Owner, 2027-01-01: "does it make
-  // sense to shade these? esp with species with no gbif coordinates?" A species without a point is shaded from the first list on, unless
-  // the reader hides it; one with points keeps the button, so that the shading does not bury its dots.
-  let shaded: AreaGroup[] | null = null;
+  // sense to shade these? esp with species with no gbif coordinates?" A species without a point, or with few, is shaded from the first list on, unless
+  // the reader hides it; one with many points keeps the button, so that the shading does not bury its dots.
+  let shaded: AreaGroup[] | null = null, ours = false, touched = false; // `ours`: the map goes to the areas by itself, until the reader moves it
+  const map = state.mapInstance, byHand = (e: any) => { if (e?.originalEvent) touched = true; };
+  const fit = bare ? null : speciesFitBox([row], row.bbox, "species"), dots: Ring[] = fit ? [[[fit[0], fit[1]], [fit[2], fit[1]], [fit[2], fit[3]], [fit[0], fit[3]]]] : [];
   const upTo = careful === "country" || !places.some((p) => p[0].words) ? 0 : Math.min(FEW_PLACES, places.length);
   for (let n = 0; ; n = Math.min(upTo, n + AT_ONCE)) {
     await look(n);
-    if (!box()) return;
-    const [groups, stray] = await sorted(), all = Boolean(areasShown && areasShown.key === key && areasShown.groups === shaded), first = bare && !embedMode && !shaded && groups.length > 0;
+    if (!box()) { map?.off("movestart", byHand); return; }
+    const [groups, stray] = await sorted(), all = Boolean(areasShown && areasShown.key === key && areasShown.groups === shaded), first = (bare || light) && !embedMode && !shaded && groups.length > 0;
     draw(groups, stray, n < upTo);
-    if (first || all) { shaded = groups; void showAreas(key, groups, first && !state.initialView?.camera); }
-    if (n >= upTo) return;
+    if (first) { map?.on("movestart", byHand); ours = !state.initialView?.camera; }
+    if (first || all) { shaded = groups; void showAreas(key, groups, ours && !touched && (first || n >= upTo), dots); }
+    if (n >= upTo) { map?.off("movestart", byHand); return; }
   }
 }
 /** On a phone the report lies over the map. */
@@ -4402,7 +4460,7 @@ function applyTraceLayers(attempt = 0): void {
   if (map.getLayer("trace-dams")) map.removeLayer("trace-dams");
   if (map.getSource("trace-dams")) map.removeSource("trace-dams");
   const t = state.trace;
-  if (attempt === 0) renderChoroplethLegend(); // 2026-12-15: the key follows the trace
+  if (attempt === 0) { renderChoroplethLegend(); void syncOwnBasins(); } // 2026-12-15: the key follows the trace
   if (!t.kind || !t.ids.length) return;
   const entry = state.levelLayers[t.level];
   const ready = entry && entry.fill.some((id: string) => map.getLayer(id));
@@ -4462,6 +4520,7 @@ async function loadRecordBasins(map: any, base: any): Promise<void> {
       for (const id of entry.base || []) if (map.getLayer(id)) map.setFilter(id, excl);
     }
     if (state.trace && state.trace.kind) applyTraceLayers();
+    void syncOwnBasins(); // theirs too
     applyParentOutlines(); // 2026-12-15: their filters follow the base's
   };
   if (map.loaded()) apply(); else map.once("load", apply);
@@ -6327,7 +6386,8 @@ function renderSpeciesReport(body: any, title: any, r: any): void {
     <div id="sr-about"></div>
     <p id="sr-after"></p>
     <div class="metric-grid">
-      <div class="metric-tile"><div class="metric-label">Records</div><div class="metric-value">${escapeHtml(Number(row.occurrence_count || 0).toLocaleString("en-US"))}</div></div>
+      <div class="metric-tile"><div class="metric-label">Records mapped</div><div class="metric-value">${escapeHtml(Number(row.occurrence_count || 0).toLocaleString("en-US"))}</div></div>
+      <div class="metric-tile hidden" title="All records of the species on GBIF today, those without coordinates too"><div class="metric-label">Records on GBIF</div><div class="metric-value" id="sr-gbif-total" data-key="${escapeHtml(String(row.key))}"></div></div>
       <div class="metric-tile"><div class="metric-label">Basins</div><div class="metric-value">${escapeHtml(Number(row.basin_count || 0).toLocaleString("en-US"))}</div></div>
       <div class="metric-tile"><div class="metric-label">Countries</div><div class="metric-value">${countries.length || "–"}</div></div>
       <div class="metric-tile"><div class="metric-label">Years</div><div class="metric-value">${escapeHtml(years)}</div></div>
@@ -6369,6 +6429,7 @@ function renderSpeciesReport(body: any, title: any, r: any): void {
         Cite: GBIF.org occurrence download <a href="https://doi.org/${escapeHtml(doi)}" target="_blank" rel="noopener noreferrer">doi:${escapeHtml(doi)}</a>.</p>
     </section>`;
   getEl("sr-fit")?.addEventListener("click", () => fitToSelection());
+  if (!embedMode) { gbifTotal(String(row.key)); fillGbifTile(String(row.key)); }
   getEl("sr-far")?.addEventListener("click", (e: any) => { setShowFar(true); e.target.replaceWith("They are on the map now."); });
   body.querySelectorAll("[data-sr-country]").forEach((b: any) => b.addEventListener("click", () => openCountryReport(b.getAttribute("data-sr-country"))));
   body.querySelectorAll("[data-sr-state]").forEach((b: any) => b.addEventListener("click", () => openCountryReport(b.getAttribute("data-sr-state"))));
@@ -6389,7 +6450,8 @@ function renderSpeciesReport(body: any, title: any, r: any): void {
   void fillSpeciesWith(row, r);
   void renderSpeciesBasins(row, r);
   void fillToCheck(row, r);
-  whenSeen("sr-areas", () => void fillAreas(row, r, false)); // 2027-01-01
+  if (Number(row.occurrence_count) <= SOME_POINTS && !embedMode) void fillAreas(row, r, false); // 2027-01-01: at once, its areas may go on the map
+  else whenSeen("sr-areas", () => void fillAreas(row, r, false));
   void fillAlsoIn(row, r);
   void fillReached(row, r);
   whenSeen("sr-tree", () => void fillTree(row, r));
@@ -7167,6 +7229,7 @@ function updateChoropleth(): void {
   const map = state.mapInstance;
   if (!state.usingMapLibre || !map) return;
   syncEcoregionLabels(map); // 2026-12-19
+  void syncOwnBasins();
   if (state.selectedMetric !== "sparse_records" || state.spread.on) clearGapLayer();
   else void syncGapLayer();
   applyOutlineStyle();
@@ -7265,6 +7328,7 @@ function renderChoroplethLegend(): void {
   el.classList.toggle("legend-richness", overEveryMap(metric.id));
   el.classList.toggle("legend-words", metric.id === FISH_STUDIED || metric.id === FISH_PRIORITY); // too long for two columns
   el.classList.toggle("outline-key", metric.kind === "none");
+  if (metric.kind === "none" && own.key) { el.classList.add("hidden"); return; } // the map key tells the shades
   if (metric.kind === "none") {
     // 2026-12-13: outlines only: a small key and where to colour them. 2026-12-15: one line, a line sample (the square
     // read as a checkbox); hidden on phones, where the outlines need no key (styles.css .outline-key)
@@ -12311,6 +12375,7 @@ function syncMapFiltersAndLayers(): void {
   renderLivebearerSwitch(); // 2026-12-22
   renderMapKey(); // 2026-12-13
   renderFilterChips(); // 2026-12-20
+  void syncOwnBasins();
   if (state.usingMapLibre && state.mapInstance) {
     const map = state.mapInstance;
     const occVis = state.showOccurrences ? "visible" : "none";
@@ -14103,6 +14168,31 @@ function springsKeyHtml(): string {
   return `<div class="mk-springs"><span><b aria-hidden="true">◆</b> Springs, by water temperature</span><i aria-hidden="true"></i><small><span>6 °C</span><span>17</span><span>21</span><span>25</span><span>40</span><span>70 °C</span></small><small>Gray: no temperature given</small></div>`;
 }
 
+// 2027-01-01, owner: "does it make sense to also note # of gbif records per species, not just the ones mapped?" Asked live, for the species chosen.
+const gbifTotals = new Map<string, number | null>(); // null: on its way, or no answer
+function gbifTotal(key: string): number | null {
+  if (!gbifTotals.has(key)) {
+    gbifTotals.set(key, null);
+    void areaLookups.ask([...taxonParams(key, state.keyType), ["occurrenceStatus", "PRESENT"], ["limit", "0"]]).then((d: any) => {
+      gbifTotals.set(key, Number(d?.count) || 0);
+      renderMapKey();
+      fillGbifTile(key);
+    }).catch(() => { /* the line stays away */ });
+  }
+  return gbifTotals.get(key) ?? null;
+}
+function gbifTotalsHtml(): string {
+  const rows = state.selection && !embedMode ? selectedRows() : [];
+  if (!rows.length || rows.length > 4 || !["species", "compare", "multi"].includes(String(state.selection!.kind))) return "";
+  const lines = rows.map((row) => { const n = Number(row.occurrence_count) || 0, all = gbifTotal(String(row.key)); return all !== null && all >= n && all ? `<div>${rows.length > 1 ? `<em>${escapeHtml(row.name)}</em>: ` : ""}${escapeHtml(n.toLocaleString("en-US"))} mapped of ${escapeHtml(all.toLocaleString("en-US"))} on GBIF</div>` : ""; }).join("");
+  return lines ? `<div class="mk-note mk-gbif">${lines}</div>` : "";
+}
+/** The tile on the species page. */
+function fillGbifTile(key: string): void {
+  const el = getEl("sr-gbif-total"), all = gbifTotals.get(key);
+  if (el && el.dataset.key === key && all) { el.textContent = all.toLocaleString("en-US"); el.closest(".metric-tile")?.classList.remove("hidden"); }
+}
+
 function renderMapKey(): void {
   refreshHostOverlayColours?.();
   pointsLayer?.refresh();
@@ -14111,7 +14201,7 @@ function renderMapKey(): void {
   // 2026-12-24: until the address's species or place is applied, the key would list the whole map's families
   if (!state.viewReady && opensSomewhere(state.initialView || ({} as any)) && !state.selection && !state.placeFilter) { box.classList.add("hidden"); return; }
   const m = mapKeyModel();
-  const pts = areasKeyHtml() + pointsKeyHtml() + springsKeyHtml(); const lake = lakeKeyHtml(); // 2026-12-19
+  const pts = gbifTotalsHtml() + areasKeyHtml() + pointsKeyHtml() + springsKeyHtml(); const lake = lakeKeyHtml(); // 2026-12-19
   const sorting = Boolean(dots.sorting) && m.title !== "Dots";
   if (!m.items.length && !pts && !sorting && !lake) { box.classList.add("hidden"); return; }
   box.classList.remove("hidden");
@@ -14170,7 +14260,8 @@ function bindMapKey(): void {
     pointsLayer?.setVisible(pointsFile.visible);
   });
   getEl("hud-dotkey")?.addEventListener("click", (e: any) => {
-    if (e.target?.closest?.("[data-np-hide]")) { clearAreas(); return; } // 2027-01-01
+    if (e.target?.closest?.("[data-np-hide]")) { own.off = true; own.put = areasShown; clearAreas(); void syncOwnBasins(); renderMapKey(); return; }
+    if (e.target?.closest?.("[data-np-show]")) { own.off = false; if (own.put && String(state.selection?.speciesKeys[0]) === own.put.key) void showAreas(own.put.key, own.put.groups, false); else void syncOwnBasins(); return; } // 2027-01-01
     const b = e.target && e.target.closest ? e.target.closest("[data-mk]") : null;
     if (!b) return;
     const act = String(b.getAttribute("data-mk"));
