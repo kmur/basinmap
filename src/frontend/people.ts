@@ -103,6 +103,13 @@ export function inReference(text: string, x: PeopleIndex, key = ""): Found[] {
 /** The page of a person: about the names they gave, or about what they collected or drew. */
 export const pageOf = (p: Person, role: "author" | "collector"): string => (role === "author" ? p[2] || p[3] : p[3] || p[2]);
 
+/** 2027-01-01: one person, one page, whatever role an address asks for: /collector?who=poll is /ichthyologists?who=poll. "" if nobody has that
+ *  id, or if the page asked for is the person's own. Where two people have one id ("day"), the person comes before the group of artists. */
+export function pageUnder(x: PeopleIndex | null, id: string, here: string): string {
+  const urls = id && x ? x.people.flatMap((p) => p.slice(2).filter((u) => u.endsWith(`?who=${id}`))) : [];
+  return urls.some((u) => u.startsWith(`${here}?`)) ? "" : urls.sort((a, b) => Number(a.startsWith("/illustrators")) - Number(b.startsWith("/illustrators")))[0] || "";
+}
+
 type Esc = (s: any) => string;
 /** The author of a name, as it stands in the source. `key`: the species of our maps; `name`: the scientific name itself, for an old one. */
 export const authorHtml = (text: string, esc: Esc, of: { key?: string; name?: string } = {}): string =>

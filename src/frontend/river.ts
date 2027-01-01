@@ -9,6 +9,7 @@ import { IUCN_NAMES, filterLife, groupChipsHtml, iucnHtml, noneLeft, standingBad
 import { addTraits, traitsChosen, traitsText, waterOf, waterText } from "./traits.ts";
 import { riverNote, storiesHere } from "./rivernotes.ts";
 import { formerHtml, smallHereHtml } from "./formernames.ts"; // 2026-12-31
+import { fillLakes } from "./lakeways.ts";
 import { namedHereHtml, readNamedAfter } from "./namedafter.ts"; // 2026-12-31
 import { guessedNoteHtml } from "./guessedplaces.ts"; // 2026-12-31
 import { emptyNoteHtml } from "./emptynote.ts"; // 2026-12-26
@@ -657,7 +658,7 @@ function drawRiver(r: River): void {
   $("river-body").innerHTML = `<div class="rv-head"><div><h1>${esc(title)}</h1>
     <p class="rv-where">${esc([r.context, places].filter(Boolean).join(" · "))}</p><p class="rv-where" id="rv-lake"></p>
     ${formerHtml(r.former, life.species.map((s) => ({ name: s.name, url: pageOfSpecies(s) })), !r.failed.length, esc)}
-    <div id="rv-named"></div>
+    <div id="rv-named"></div><p id="rv-lakes"></p>
     <div id="rv-small"></div>
     <p class="rv-where" id="rv-whole"></p></div><div class="mini-box" id="rv-mini"></div><div>
     <p class="rv-lead">${esc(lifeSaid(life)[0])}</p>
@@ -690,6 +691,7 @@ function drawRiver(r: River): void {
   });
   void drawNear(r);
   void drawWhere(r, title);
+  void fillLakes($("rv-lakes"), "basins", String(r.id), esc);
   void readNamedAfter().then((doc) => { const el = $("rv-named"); if (el) el.innerHTML = namedHereHtml(doc, r.id, r.pfaf, r.name, esc); }); // 2026-12-31
   if (r.pfaf && r.basins.length === 1 && !r.whole) void readJson(`/small-rivers/${r.pfaf.slice(0, 2)}.json`).then((doc) => { // 2027-01-01
     const el = $("rv-small");

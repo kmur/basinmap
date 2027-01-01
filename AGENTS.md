@@ -1350,3 +1350,10 @@ Steps 3 (map views and links to tools) and 4 (a list of gaps) of the plan are **
 - The filter of species tables: a genus typed in full is that genus alone (`isGenusHere`); "periophthalmus" also gave the shrimp goby Amblyeleotris periophthalmus.
 - **"Northeast Vietnam" was the province Bắc Kạn** (VN-53): Natural Earth 5.1.2 files a few divisions under the name of the larger region. Also VN-39 (Đồng Nai), VN-66 (Hưng Yên) and IT-GE (Genoa, as "Liguria"). Corrected by code in `STATE_NAMES`
   (countrymulti.ts) for the published files and in `RENAMED` (admin1.py) for new ones.
+
+## 2027-01-01: ways back to the lakes, one address for a person in any role, source code in sight (owner's knowledge graph brief, section 11; staging)
+
+- `lake-ways.json` is made by `lake_ways` in build_dist.py from the files of the lakes: nobody writes links to lakes by hand. `lakeways.ts` shows them on species, genus, country and river pages (not in embeds). Only species the lake's page counts as
+  recorded in it, never `unseen`, `elsewhere` or "needs checking", and `ev`, `st` and `said` are not passed on, since they can rest on FishBase's lists (CC BY-NC).
+- `pageUnder` in people.ts: /collector?who=poll leads to /ichthyologists?who=poll. Ids are one per page, except `day`, a person and a group of artists.
+- The foot of each page names the source code, its license and the list of maps with their GBIF downloads.
