@@ -2466,6 +2466,10 @@
    "t": "Herler and others (2010), Population divergence in Tropheus, Frontiers in Zoology 7",
    "u": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2822758"
   },
+  "turvey2007": {
+   "t": "Turvey and others (2007), First human-caused extinction of a cetacean species?, Biology Letters 3",
+   "u": "https://doi.org/10.1098/rsbl.2007.0292"
+  },
   "wang2022": {
    "t": "Wang and others (2022), Molecular phylogeny of Clupeiformes, Molecular Phylogenetics and Evolution 175",
    "u": "https://epub.ub.uni-muenchen.de/112481/"
@@ -2477,6 +2481,10 @@
   "wiki:Aenigmachanna_gollum": {
    "t": "Wikipedia: Aenigmachanna gollum",
    "u": "https://en.wikipedia.org/wiki/Aenigmachanna_gollum"
+  },
+  "wiki:Afrosoricida": {
+   "t": "Wikipedia: Afrosoricida",
+   "u": "https://en.wikipedia.org/wiki/Afrosoricida"
   },
   "wiki:Alaska_blackfish": {
    "t": "Wikipedia: Alaska blackfish",
@@ -2490,6 +2498,10 @@
    "t": "Wikipedia: Alligatoridae",
    "u": "https://en.wikipedia.org/wiki/Alligatoridae"
   },
+  "wiki:Amazon_river_dolphin": {
+   "t": "Wikipedia: Amazon river dolphin",
+   "u": "https://en.wikipedia.org/wiki/Amazon_river_dolphin"
+  },
   "wiki:Aphaniidae": {
    "t": "Wikipedia: Aphaniidae",
    "u": "https://en.wikipedia.org/wiki/Aphaniidae"
@@ -2501,6 +2513,10 @@
   "wiki:Arapaima": {
    "t": "Wikipedia: Arapaima",
    "u": "https://en.wikipedia.org/wiki/Arapaima"
+  },
+  "wiki:Artiodactyl": {
+   "t": "Wikipedia: Artiodactyl",
+   "u": "https://en.wikipedia.org/wiki/Artiodactyl"
   },
   "wiki:Asian_arowana": {
    "t": "Wikipedia: Asian arowana",
@@ -2521,6 +2537,10 @@
   "wiki:Ayu_sweetfish": {
    "t": "Wikipedia: Ayu sweetfish",
    "u": "https://en.wikipedia.org/wiki/Ayu_sweetfish"
+  },
+  "wiki:Beaver": {
+   "t": "Wikipedia: Beaver",
+   "u": "https://en.wikipedia.org/wiki/Beaver"
   },
   "wiki:Black_flounder": {
    "t": "Wikipedia: Black flounder",
@@ -2554,13 +2574,25 @@
    "t": "Wikipedia: Candiru (fish)",
    "u": "https://en.wikipedia.org/wiki/Candiru_(fish)"
   },
+  "wiki:Capybara": {
+   "t": "Wikipedia: Capybara",
+   "u": "https://en.wikipedia.org/wiki/Capybara"
+  },
   "wiki:Caridina": {
    "t": "Wikipedia: Caridina",
    "u": "https://en.wikipedia.org/wiki/Caridina"
   },
+  "wiki:Carnivora": {
+   "t": "Wikipedia: Carnivora",
+   "u": "https://en.wikipedia.org/wiki/Carnivora"
+  },
   "wiki:Central_stoneroller": {
    "t": "Wikipedia: Central stoneroller",
    "u": "https://en.wikipedia.org/wiki/Central_stoneroller"
+  },
+  "wiki:Cetacea": {
+   "t": "Wikipedia: Cetacea",
+   "u": "https://en.wikipedia.org/wiki/Cetacea"
   },
   "wiki:Cherax": {
    "t": "Wikipedia: Cherax",
@@ -2614,6 +2646,10 @@
    "t": "Wikipedia: Datnioides",
    "u": "https://en.wikipedia.org/wiki/Datnioides"
   },
+  "wiki:Desman": {
+   "t": "Wikipedia: Desman",
+   "u": "https://en.wikipedia.org/wiki/Desman"
+  },
   "wiki:Discus_(fish)": {
    "t": "Wikipedia: Discus (fish)",
    "u": "https://en.wikipedia.org/wiki/Discus_(fish)"
@@ -2637,6 +2673,10 @@
   "wiki:Eulachon": {
    "t": "Wikipedia: Eulachon",
    "u": "https://en.wikipedia.org/wiki/Eulachon"
+  },
+  "wiki:Eulipotyphla": {
+   "t": "Wikipedia: Eulipotyphla",
+   "u": "https://en.wikipedia.org/wiki/Eulipotyphla"
   },
   "wiki:Fluviphylax": {
    "t": "Wikipedia: Fluviphylax",
@@ -2677,6 +2717,10 @@
   "wiki:Heptapteridae": {
    "t": "Wikipedia: Heptapteridae",
    "u": "https://en.wikipedia.org/wiki/Heptapteridae"
+  },
+  "wiki:Hippopotamidae": {
+   "t": "Wikipedia: Hippopotamidae",
+   "u": "https://en.wikipedia.org/wiki/Hippopotamidae"
   },
   "wiki:Hydrocynus": {
    "t": "Wikipedia: Hydrocynus",
@@ -2726,6 +2770,10 @@
    "t": "Wikipedia: Mahseer",
    "u": "https://en.wikipedia.org/wiki/Mahseer"
   },
+  "wiki:Manatee": {
+   "t": "Wikipedia: Manatee",
+   "u": "https://en.wikipedia.org/wiki/Manatee"
+  },
   "wiki:Margaritiferidae": {
    "t": "Wikipedia: Margaritiferidae",
    "u": "https://en.wikipedia.org/wiki/Margaritiferidae"
@@ -2738,9 +2786,17 @@
    "t": "Wikipedia: Millerichthys",
    "u": "https://en.wikipedia.org/wiki/Millerichthys"
   },
+  "wiki:Monotreme": {
+   "t": "Wikipedia: Monotreme",
+   "u": "https://en.wikipedia.org/wiki/Monotreme"
+  },
   "wiki:Mummichog": {
    "t": "Wikipedia: Mummichog",
    "u": "https://en.wikipedia.org/wiki/Mummichog"
+  },
+  "wiki:Muskrat": {
+   "t": "Wikipedia: Muskrat",
+   "u": "https://en.wikipedia.org/wiki/Muskrat"
   },
   "wiki:Mycetopodidae": {
    "t": "Wikipedia: Mycetopodidae",
@@ -2766,6 +2822,10 @@
    "t": "Wikipedia: Nile perch",
    "u": "https://en.wikipedia.org/wiki/Nile_perch"
   },
+  "wiki:Nutria": {
+   "t": "Wikipedia: Nutria",
+   "u": "https://en.wikipedia.org/wiki/Nutria"
+  },
   "wiki:Orestias_(fish)": {
    "t": "Wikipedia: Orestias (fish)",
    "u": "https://en.wikipedia.org/wiki/Orestias_(fish)"
@@ -2773,6 +2833,14 @@
   "wiki:Ossubtus": {
    "t": "Wikipedia: Ossubtus",
    "u": "https://en.wikipedia.org/wiki/Ossubtus"
+  },
+  "wiki:Otter": {
+   "t": "Wikipedia: Otter",
+   "u": "https://en.wikipedia.org/wiki/Otter"
+  },
+  "wiki:Otter_shrew": {
+   "t": "Wikipedia: Otter shrew",
+   "u": "https://en.wikipedia.org/wiki/Otter_shrew"
   },
   "wiki:Pachypanchax": {
    "t": "Wikipedia: Pachypanchax",
@@ -2814,6 +2882,10 @@
    "t": "Wikipedia: Phyllobates",
    "u": "https://en.wikipedia.org/wiki/Phyllobates"
   },
+  "wiki:Platypus": {
+   "t": "Wikipedia: Platypus",
+   "u": "https://en.wikipedia.org/wiki/Platypus"
+  },
   "wiki:Procambarus": {
    "t": "Wikipedia: Procambarus",
    "u": "https://en.wikipedia.org/wiki/Procambarus"
@@ -2826,9 +2898,21 @@
    "t": "Wikipedia: Pterygoplichthys",
    "u": "https://en.wikipedia.org/wiki/Pterygoplichthys"
   },
+  "wiki:Rakali": {
+   "t": "Wikipedia: Rakali",
+   "u": "https://en.wikipedia.org/wiki/Rakali"
+  },
   "wiki:River_chub": {
    "t": "Wikipedia: River chub",
    "u": "https://en.wikipedia.org/wiki/River_chub"
+  },
+  "wiki:River_dolphin": {
+   "t": "Wikipedia: River dolphin",
+   "u": "https://en.wikipedia.org/wiki/River_dolphin"
+  },
+  "wiki:Rodent": {
+   "t": "Wikipedia: Rodent",
+   "u": "https://en.wikipedia.org/wiki/Rodent"
   },
   "wiki:Salangidae": {
    "t": "Wikipedia: Salangidae",
@@ -2850,6 +2934,14 @@
    "t": "Wikipedia: Sinocyclocheilus",
    "u": "https://en.wikipedia.org/wiki/Sinocyclocheilus"
   },
+  "wiki:Sirenia": {
+   "t": "Wikipedia: Sirenia",
+   "u": "https://en.wikipedia.org/wiki/Sirenia"
+  },
+  "wiki:South_Asian_river_dolphin": {
+   "t": "Wikipedia: South Asian river dolphin",
+   "u": "https://en.wikipedia.org/wiki/South_Asian_river_dolphin"
+  },
   "wiki:Splash_tetra": {
    "t": "Wikipedia: Splash tetra",
    "u": "https://en.wikipedia.org/wiki/Splash_tetra"
@@ -2858,6 +2950,10 @@
    "t": "Wikipedia: Tarumania",
    "u": "https://en.wikipedia.org/wiki/Tarumania"
   },
+  "wiki:Trichechidae": {
+   "t": "Wikipedia: Trichechidae",
+   "u": "https://en.wikipedia.org/wiki/Trichechidae"
+  },
   "wiki:Triportheidae": {
    "t": "Wikipedia: Triportheidae",
    "u": "https://en.wikipedia.org/wiki/Triportheidae"
@@ -2865,6 +2961,10 @@
   "wiki:Tropheus": {
    "t": "Wikipedia: Tropheus",
    "u": "https://en.wikipedia.org/wiki/Tropheus"
+  },
+  "wiki:Tucuxi": {
+   "t": "Wikipedia: Tucuxi",
+   "u": "https://en.wikipedia.org/wiki/Tucuxi"
   },
   "wiki:Unionid": {
    "t": "Wikipedia: Unionid",
@@ -3778,6 +3878,144 @@
    ],
    "written": "2027-01-01",
    "mark": "1d197964b9ed",
+   "status": "draft"
+  },
+  {
+   "id": "order:Cetacea",
+   "rank": "order",
+   "name": "Cetacea",
+   "text": "Whales, dolphins and porpoises: about ninety species, nearly all of the sea. Our maps hold only the few that live in rivers: the river dolphins of the Amazon, the Orinoco, the Ganges and the Indus, the tucuxi, and the baiji of the Yangtze, which is probably gone. They took to fresh water in several separate lines. They find fish in murky water by sound. Their nearest living relatives are hippopotamuses, so many zoologists count them among the even-toed hoofed animals.",
+   "sources": [
+    "wiki:Cetacea",
+    "wiki:River_dolphin",
+    "wiki:Tucuxi"
+   ],
+   "photo": [
+    "3PQ9B",
+    "Inia geoffrensis"
+   ],
+   "written": "2027-01-01",
+   "mark": "73382c14bce8",
+   "status": "draft"
+  },
+  {
+   "id": "order:Sirenia",
+   "rank": "order",
+   "name": "Sirenia",
+   "text": "Sea cows: three manatees and the dugong, large plant eaters that never leave the water. The Amazonian manatee lives in fresh water alone and the West African manatee goes far up rivers, so these two are on our maps; the West Indian manatee and the dugong, which live largely along coasts, are not. Elephants and hyraxes are their nearest living relatives. A fourth kind, Steller's sea cow, grew to about ten meters and was hunted to extinction by 1768.",
+   "sources": [
+    "wiki:Sirenia",
+    "wiki:Manatee"
+   ],
+   "photo": [
+    "58862",
+    "Trichechus inunguis"
+   ],
+   "written": "2027-01-01",
+   "mark": "695f4a47b270",
+   "status": "draft"
+  },
+  {
+   "id": "order:Carnivora",
+   "rank": "order",
+   "name": "Carnivora",
+   "text": "The order of cats, dogs, bears, weasels and seals, with at least 279 species. Long canine teeth and a pair of cheek teeth that cut like shears mark most of them. On our maps it stands for the otters of rivers and lakes alone. Seals are left out, even those of Lake Baikal and the Caspian Sea, and so are the sea otter and the marine otter. Minks and other hunters that visit the water are left out as well.",
+   "sources": [
+    "wiki:Carnivora",
+    "wiki:Otter"
+   ],
+   "photo": [
+    "72PQL",
+    "Lutra lutra"
+   ],
+   "written": "2027-01-01",
+   "mark": "d379b1bb9c79",
+   "status": "draft"
+  },
+  {
+   "id": "order:Monotremata",
+   "rank": "order",
+   "name": "Monotremata",
+   "text": "The only living mammals that lay eggs: the platypus and four species of echidnas, all from Australia and New Guinea. The young drink milk that seeps through the skin, since the mother has no teats. Adults have no teeth. Of the five, only the platypus lives in fresh water, and it is the only one on our maps. It feeds in rivers and creeks with its eyes closed, guided by an electric sense in its bill.",
+   "sources": [
+    "wiki:Monotreme",
+    "wiki:Platypus"
+   ],
+   "photo": [
+    "74WBV",
+    "Ornithorhynchus anatinus"
+   ],
+   "written": "2027-01-01",
+   "mark": "7117de33872b",
+   "status": "draft"
+  },
+  {
+   "id": "order:Rodentia",
+   "rank": "order",
+   "name": "Rodentia",
+   "text": "About four of every ten species of mammals are rodents. They gnaw with a pair of front teeth in each jaw that never stop growing. Most are small and live on land. Our maps hold the few that are bound to water: the two beavers, the muskrat, the nutria, the rakali of Australia and New Guinea, and the capybaras, the largest rodents alive. Beavers, muskrats and nutrias were carried to other continents, mostly for their fur, and settled there. Water voles and water rats of other genera are left out.",
+   "sources": [
+    "wiki:Rodent",
+    "wiki:Beaver",
+    "wiki:Capybara"
+   ],
+   "photo": [
+    "RQPW",
+    "Castor fiber"
+   ],
+   "written": "2027-01-01",
+   "mark": "91c64ab95767",
+   "status": "draft"
+  },
+  {
+   "id": "order:Artiodactyla",
+   "rank": "order",
+   "name": "Artiodactyla",
+   "text": "Even-toed hoofed animals: pigs, camels, deer, cattle, antelopes, giraffes and hippopotamuses. Only the two hippopotamuses are on our maps, since they depend on fresh water more than the others do. Most animals of this order stand on two toes of each foot, but hippopotamuses walk on four. Whales and dolphins are the nearest living relatives of hippopotamuses, and many zoologists put them in this order too. The Catalogue of Life keeps the two orders apart.",
+   "sources": [
+    "wiki:Artiodactyl",
+    "wiki:Hippopotamidae"
+   ],
+   "photo": [
+    "3M2JB",
+    "Hippopotamus amphibius"
+   ],
+   "written": "2027-01-01",
+   "mark": "a337272436a7",
+   "status": "draft"
+  },
+  {
+   "id": "order:Eulipotyphla",
+   "rank": "order",
+   "name": "Eulipotyphla",
+   "text": "Hedgehogs, shrews, moles and solenodons, once grouped with other insect eaters as Insectivora. Our maps hold two of them, the desmans: members of the mole family that took to the water and have webbed feet. One lives in European Russia, the other in mountain streams of the Pyrenees and of northwestern Spain and Portugal. Both are endangered. Water shrews are left out of this set, which is a choice of ours and says nothing of how well they swim.",
+   "sources": [
+    "wiki:Eulipotyphla",
+    "wiki:Desman"
+   ],
+   "photo": [
+    "3F3GC",
+    "Galemys pyrenaicus"
+   ],
+   "written": "2027-01-01",
+   "mark": "6eb20f56ed02",
+   "status": "draft"
+  },
+  {
+   "id": "order:Afrosoricida",
+   "rank": "order",
+   "name": "Afrosoricida",
+   "text": "An African order with three families: the tenrecs of Madagascar, the golden moles of southern Africa and the otter shrews of streams in West and Central Africa. Our maps hold the three otter shrews. They look like small otters but are related to neither otters nor shrews. They were once counted with hedgehogs and moles as Insectivora; today they stand in one large group with elephants, manatees and hyraxes, although they look nothing like them.",
+   "sources": [
+    "wiki:Afrosoricida",
+    "wiki:Otter_shrew"
+   ],
+   "photo": [
+    "6W7NC",
+    "Potamogale velox"
+   ],
+   "written": "2027-01-01",
+   "mark": "c78033574e8d",
    "status": "draft"
   },
   {
@@ -8095,6 +8333,260 @@
    ],
    "written": "2027-01-01",
    "mark": "ce63533453d1",
+   "status": "draft"
+  },
+  {
+   "id": "family:Iniidae",
+   "rank": "family",
+   "name": "Iniidae",
+   "common": "Amazon river dolphins",
+   "text": "The pink river dolphin, or boto, and its close kin in the Amazon and Orinoco basins. It is the largest river dolphin: males reach about two and a half meters. Young are dark gray, and adults turn pink. The bones of its neck are not fused, so it can turn its head sideways and hunt among the trees when the forest floods. It eats many kinds of fish, and crabs and turtles too.",
+   "sources": [
+    "wiki:Amazon_river_dolphin",
+    "wiki:River_dolphin"
+   ],
+   "photo": [
+    "3PQ9B",
+    "Inia geoffrensis"
+   ],
+   "written": "2027-01-01",
+   "mark": "b023d7c8447e",
+   "status": "draft"
+  },
+  {
+   "id": "family:Platanistidae",
+   "rank": "family",
+   "name": "Platanistidae",
+   "common": "South Asian river dolphins",
+   "text": "Two nearly blind dolphins, one in the Ganges, Brahmaputra and nearby rivers, the other in the Indus and the Beas. Their tiny eyes have no lens, and they find their way and their prey by sound. In shallow water they swim on their side. They were told apart as two species in 2021. Both are endangered: dams and barrages cut up their rivers, and many die in fishing nets.",
+   "sources": [
+    "wiki:South_Asian_river_dolphin"
+   ],
+   "photo": [
+    "6VNVB",
+    "Platanista gangetica"
+   ],
+   "written": "2027-01-01",
+   "mark": "ce4c0d02e414",
+   "status": "draft"
+  },
+  {
+   "id": "family:Lipotidae",
+   "rank": "family",
+   "name": "Lipotidae",
+   "common": "Baiji",
+   "text": "One species, the baiji of the Yangtze in China. A survey of its whole known range in 2006 found none, and it was declared functionally extinct. It was not a close relative of the river dolphins of South Asia: several lines of dolphins took to rivers separately, and the baiji was a line of its own.",
+   "sources": [
+    "wiki:River_dolphin",
+    "turvey2007"
+   ],
+   "written": "2027-01-01",
+   "mark": "85c1eae043e4",
+   "status": "draft"
+  },
+  {
+   "id": "family:Delphinidae",
+   "rank": "family",
+   "name": "Delphinidae",
+   "common": "Oceanic dolphins",
+   "text": "Dolphins of the sea, with one species that lives only in fresh water: the tucuxi of the Amazon and its tributaries, the only one on our maps. It is small, about one and a half meters long, and hunts fish in tight groups. It was long taken for one species with the Guiana dolphin of the coast, until genes showed in 2005 and 2007 that they are two.",
+   "sources": [
+    "wiki:Tucuxi"
+   ],
+   "photo": [
+    "6Z842",
+    "Sotalia fluviatilis"
+   ],
+   "written": "2027-01-01",
+   "mark": "4af06b0053d5",
+   "status": "draft"
+  },
+  {
+   "id": "family:Trichechidae",
+   "rank": "family",
+   "name": "Trichechidae",
+   "common": "Manatees",
+   "text": "Three large, slow plant eaters that never leave the water. The Amazonian manatee lives in fresh water alone; the West African one lives on coasts and far up rivers such as the Niger; the West Indian one moves between sea and rivers and is not on our maps. New cheek teeth push forward from the back all their lives. Their nearest living relatives, after the dugong, are elephants and hyraxes.",
+   "sources": [
+    "wiki:Manatee",
+    "wiki:Trichechidae"
+   ],
+   "photo": [
+    "58862",
+    "Trichechus inunguis"
+   ],
+   "written": "2027-01-01",
+   "mark": "7e3ca2ff0262",
+   "status": "draft"
+  },
+  {
+   "id": "family:Mustelidae",
+   "rank": "family",
+   "name": "Mustelidae",
+   "common": "Otters, weasels and kin",
+   "text": "The family of weasels, badgers and martens; only its otters are on our maps. Otters have webbed feet and a very dense underfur that holds air and keeps them warm and dry. They eat mostly fish, and some mainly crabs, crayfish or shellfish. The giant otter of South America is among the largest, the Asian small-clawed otter the smallest. Hunting for their fur has long threatened them. The sea otter and the marine otter are left out here.",
+   "sources": [
+    "wiki:Otter"
+   ],
+   "photo": [
+    "72PQL",
+    "Lutra lutra"
+   ],
+   "written": "2027-01-01",
+   "mark": "d27e41f2dc01",
+   "status": "draft"
+  },
+  {
+   "id": "family:Ornithorhynchidae",
+   "rank": "family",
+   "name": "Ornithorhynchidae",
+   "common": "Platypus",
+   "text": "One living species, the platypus of eastern Australia and Tasmania. It is a mammal that lays eggs, usually two, in a burrow dug into the bank. Under water it shuts its eyes, ears and nostrils and finds insect larvae, worms and crayfish by the weak electric fields they give off. Males carry a venomous spur on each hind foot.",
+   "sources": [
+    "wiki:Platypus"
+   ],
+   "photo": [
+    "74WBV",
+    "Ornithorhynchus anatinus"
+   ],
+   "written": "2027-01-01",
+   "mark": "ec11f4fd73c4",
+   "status": "draft"
+  },
+  {
+   "id": "family:Muridae",
+   "rank": "family",
+   "name": "Muridae",
+   "common": "Rats and mice",
+   "text": "The family of rats and mice of the Old World. Only the rakali, a water rat of Australia and New Guinea, is on our maps. It has partly webbed hind feet and a thick tail with a white tip, and it eats fish, crustaceans, mussels, insects, frogs and birds. It nests in burrows in the bank, sunken logs and drains.",
+   "sources": [
+    "wiki:Rakali"
+   ],
+   "photo": [
+    "3N7RM",
+    "Hydromys chrysogaster"
+   ],
+   "written": "2027-01-01",
+   "mark": "ff309bcb89b1",
+   "status": "draft"
+  },
+  {
+   "id": "family:Caviidae",
+   "rank": "family",
+   "name": "Caviidae",
+   "common": "Guinea pigs and capybaras",
+   "text": "A South American family of guinea pigs, rock cavies and, the only ones on our maps, two capybaras. The greater capybara is the largest living rodent, up to about 65 kilograms. Capybaras graze on grasses and water plants near rivers and swamps and live mostly in groups of ten to twenty, more in the dry season. They can stay under for up to five minutes.",
+   "sources": [
+    "wiki:Capybara"
+   ],
+   "photo": [
+    "6MK7J",
+    "Hydrochoerus hydrochaeris"
+   ],
+   "written": "2027-01-01",
+   "mark": "b584e929408b",
+   "status": "draft"
+  },
+  {
+   "id": "family:Echimyidae",
+   "rank": "family",
+   "name": "Echimyidae",
+   "common": "Spiny rats and nutria",
+   "text": "A family of South American rodents, most of them spiny rats. Only the nutria, or coypu, is on our maps. It once stood in a family of its own, Myocastoridae. Fur farms took it to North America, Europe and Asia, where animals that escaped or were set free settled. It eats the stems and roots of marsh plants, and can turn a marsh into open water.",
+   "sources": [
+    "wiki:Nutria"
+   ],
+   "photo": [
+    "6RRQT",
+    "Myocastor coypus"
+   ],
+   "written": "2027-01-01",
+   "mark": "a2c0ad550017",
+   "status": "draft"
+  },
+  {
+   "id": "family:Castoridae",
+   "rank": "family",
+   "name": "Castoridae",
+   "common": "Beavers",
+   "text": "Two living species, the North American and the Eurasian beaver, the largest rodents after the capybaras. They fell trees with front teeth that never stop growing, and dam streams to make ponds. Hunting for fur nearly wiped out both, and both have come back under protection. North American beavers were also released in Finland in 1937 and in Tierra del Fuego in 1946.",
+   "sources": [
+    "wiki:Beaver"
+   ],
+   "photo": [
+    "RQPW",
+    "Castor fiber"
+   ],
+   "written": "2027-01-01",
+   "mark": "7d073c10018a",
+   "status": "draft"
+  },
+  {
+   "id": "family:Cricetidae",
+   "rank": "family",
+   "name": "Cricetidae",
+   "common": "Voles, hamsters and muskrat",
+   "text": "A large family of rodents with voles, lemmings and hamsters. Only the muskrat is on our maps. It is a large relative of the voles, native to North America, with a scaly tail flattened from side to side that it uses as a rudder. It eats mostly cattails and other water plants. It digs into banks or builds lodges of plants and mud. It was brought to Europe early in the twentieth century.",
+   "sources": [
+    "wiki:Muskrat"
+   ],
+   "photo": [
+    "49JSC",
+    "Ondatra zibethicus"
+   ],
+   "written": "2027-01-01",
+   "mark": "05979c36abf0",
+   "status": "draft"
+  },
+  {
+   "id": "family:Hippopotamidae",
+   "rank": "family",
+   "name": "Hippopotamidae",
+   "common": "Hippopotamuses",
+   "text": "Two living species, both African. The common hippopotamus rests in rivers and lakes by day, while the much smaller pygmy hippopotamus lives in the forests of West Africa. Their skin has no sweat glands and dries out fast. Whales and dolphins are their closest living relatives, although they look more like pigs. Other species once lived in Europe, on Cyprus and on Madagascar.",
+   "sources": [
+    "wiki:Hippopotamidae"
+   ],
+   "photo": [
+    "3M2JB",
+    "Hippopotamus amphibius"
+   ],
+   "written": "2027-01-01",
+   "mark": "de915cd4fb9b",
+   "status": "draft"
+  },
+  {
+   "id": "family:Talpidae",
+   "rank": "family",
+   "name": "Talpidae",
+   "common": "Moles and desmans",
+   "text": "The mole family. Only its two desmans are on our maps, and they swim rather than dig: their paws are webbed. The Russian desman lives in European Russia and is critically endangered. The Pyrenean desman lives in streams of the Pyrenees and of northwestern Spain and Portugal, and is endangered too.",
+   "sources": [
+    "wiki:Desman"
+   ],
+   "photo": [
+    "3F3GC",
+    "Galemys pyrenaicus"
+   ],
+   "written": "2027-01-01",
+   "mark": "9368083bba69",
+   "status": "draft"
+  },
+  {
+   "id": "family:Potamogalidae",
+   "rank": "family",
+   "name": "Potamogalidae",
+   "common": "Otter shrews",
+   "text": "Three hunters of streams in Africa south of the Sahara, neither otters nor shrews. Their nearest relatives are the tenrecs of Madagascar. The giant otter shrew lives over a wide area, the Nimba and the Ruwenzori otter shrew in small ones. They swim by beating the tail from side to side, as a crocodile does, and find insects and other small animals with their whiskers.",
+   "sources": [
+    "wiki:Otter_shrew"
+   ],
+   "photo": [
+    "6W7NC",
+    "Potamogale velox"
+   ],
+   "written": "2027-01-01",
+   "mark": "2ebaa31f35f7",
    "status": "draft"
   },
   {

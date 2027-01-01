@@ -16,11 +16,15 @@ from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from species_lite import SKIP, get
+from species_lite import SKIP, USUAL, get
 
 DATA = Path(__file__).parents[1] / "src/frontend/data"
 # everyday words and people's names that the alias lists hold and the rule below lets through
 NOT_GENERA = {"Batman", "Bonnes", "Buits", "Buscks", "Buyuk", "Cave", "Kaklk", "Kantaka", "Korthaus", "Peru", "Somphongs", "Somphongss", "Sri", "Sultan", "Tarpon"}
+# the mammals map holds a chosen list, so the other species of its genera are named here (Catalogue of Life 2026-10-16 XR): key, name, 1 = extinct
+MAMMALS_ELSEWHERE = [("6YVS3", "Sotalia guianensis", 0), ("58863", "Trichechus manatus", 0), ("3VZKR", "Lontra felina", 0), ("VQFPD", "Lontra weiri", 1),
+                     ("3N7RV", "Hydromys hussoni", 0), ("PTWT2", "Hydromys lutrilla", 0), ("3N7S5", "Hydromys neobritannicus", 0), ("3N7S8", "Hydromys ziegleri", 0),
+                     ("PS39B", "Hippopotamus antiquus", 1), ("3M2JC", "Hippopotamus laloumena", 1), ("3M2JD", "Hippopotamus lemerlei", 1), ("PS3DF", "Hippopotamus madagascariensis", 1)]
 WATCH = "invasive-watch"  # it repeats other maps' species: used for those that no other map has
 GENUS = re.compile(r"^[A-Z][a-z]{2,}(?:-[a-z]+)?$")
 
@@ -65,7 +69,7 @@ def genera(maps: list, lite: dict, off_map: dict, killi: list) -> dict:
                 r["m"][mid] = r["m"].get(mid, 0) + 1
             if not had or n > had[3]:
                 iucn = s.get("iucn") or ""
-                r["s"][key] = [key, s["name"], (lite.get(key) or [""])[0], n, "" if iucn == "NE" else iucn, mid, int(bool(s.get("provisional")))]
+                r["s"][key] = [key, s["name"], (lite.get(key) or [USUAL.get(s["name"], "") if not n else ""])[0], n, "" if iucn == "NE" else iucn, mid, int(bool(s.get("provisional")))]
     for key, (name, family, flags) in off_map.get("species", {}).items():
         g = genus_of(name)
         if g and key not in now and not flags & 1:
@@ -73,6 +77,10 @@ def genera(maps: list, lite: dict, off_map: dict, killi: list) -> dict:
             r["x"].append([key, name, int(bool(flags & 2))])
             if off_map["families"][family] not in r["f"]:
                 r["f"].append(off_map["families"][family])
+
+    for key, name, gone in MAMMALS_ELSEWHERE:
+        if genus_of(name) in out and key not in now:
+            out[genus_of(name)]["x"].append([key, name, gone])
 
     def once(old: str, key: str, today: str) -> None:
         g = genus_of(old)
