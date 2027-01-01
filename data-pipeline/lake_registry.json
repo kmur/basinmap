@@ -77,6 +77,93 @@
   "etopo": {
    "n": "GEBCO 2022, surveyed lake depths, in NOAA's ETOPO 2022",
    "u": "https://www.ncei.noaa.gov/products/etopo-global-relief-model"
+  },
+  "pham-duc": {
+   "n": "Pham-Duc and others 2020, Scientific Reports 10: 5498, CC BY 4.0",
+   "u": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7099084"
+  },
+  "chua": {
+   "n": "Chua and others 2022, Hydrology and Earth System Sciences 26: 609, CC BY 4.0",
+   "u": "https://hess.copernicus.org/articles/26/609/2022/"
+  },
+  "gsw": {
+   "n": "Global Surface Water 1.4, EC JRC/Google (Pekel and others 2016)",
+   "u": "https://global-surface-water.appspot.com"
+  },
+  "barenbold": {
+   "n": "Bärenbold and others 2020, PLOS ONE",
+   "u": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7446963/"
+  },
+  "danley-kivu": {
+   "n": "Danley and others 2012, International Journal of Evolutionary Biology, CC BY",
+   "u": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3408716"
+  },
+  "ilec-albert": {
+   "n": "World Lake Database: Lake Albert",
+   "u": "https://wldb.ilec.or.jp/Display/html/3592"
+  },
+  "ilec-edward": {
+   "n": "World Lake Database: Lake Edward",
+   "u": "https://wldb.ilec.or.jp/Display/html/3593"
+  },
+  "feow-turkana": {
+   "n": "Freshwater Ecoregions of the World: Lake Turkana",
+   "u": "https://feow.org/ecoregions/details/530"
+  },
+  "poelstra": {
+   "n": "Poelstra, Richards and Martin 2018, Molecular Ecology",
+   "u": "https://ib.berkeley.edu/labs/martin/papers/Poelstra2018MEC.pdf",
+   "s": "Poelstra and others (2018)"
+  },
+  "stager": {
+   "n": "Stager and others 2018, Quaternary Research",
+   "u": "https://www.cambridge.org/core/journals/quaternary-research/article/on-the-age-and-origin-of-lake-ejagham-cameroon-and-its-endemic-fishes/9FC5F155D8B6386AB51D7C9EF35D72AB"
+  },
+  "fb-range": {
+   "n": "FishBase, distribution of each species (v25.04), CC BY-NC",
+   "u": "https://www.fishbase.se",
+   "s": "FishBase"
+  },
+  "nga-america": {
+   "n": "U.S. National Geospatial-Intelligence Agency, notice on Lake Ontario and Lake America, 2026",
+   "u": "https://www.nga.mil/news/NGA_updates_Lake_Ontario_to_Lake_America_in_offici.html"
+  },
+  "tabata": {
+   "n": "Tabata and others 2016, Ecology and Evolution",
+   "u": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4798153/"
+  },
+  "savvaitova": {
+   "n": "Savvaitova and Petr 1999, FAO Fisheries Technical Paper 385",
+   "u": "https://www.fao.org/3/x2614e/x2614e10.htm"
+  },
+  "pillco": {
+   "n": "Pillco Zolá and others 2018, Hydrology and Earth System Sciences Discussions",
+   "u": "https://hess.copernicus.org/preprints/hess-2018-127/"
+  },
+  "stelbrink": {
+   "n": "Stelbrink and others 2014, BMC Evolutionary Biology 14: 94, CC BY 4.0",
+   "u": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4029975"
+  },
+  "nasution": {
+   "n": "Nasution and others 2019, Berita Biologi 18(2)",
+   "u": "https://ejournal.brin.go.id/berita_biologi/article/view/17732"
+  },
+  "subetto": {
+   "n": "Subetto and others, paleolimnology of Lakes Ladoga and Onega",
+   "u": "https://core.ac.uk/download/197476433.pdf"
+  },
+  "fao-nigeria": {
+   "n": "FAO, Inland fishery resources of Nigeria, Table 4 (Hopson; Bukar and Gubio 1985)",
+   "u": "https://www.fao.org/4/t1230e/T1230E05.htm",
+   "s": "FAO"
+  },
+  "nies-carp": {
+   "n": "National Institute for Environmental Studies, Japan: Carps in Lake Biwa",
+   "u": "https://www.nies.go.jp/biwakoi/en/koi.html"
+  },
+  "loayza": {
+   "n": "Loayza 2019, bioRxiv 635821 (preprint)",
+   "u": "https://www.biorxiv.org/content/10.1101/635821v1.full-text"
   }
  },
  "lakes": [
@@ -634,7 +721,10 @@
     ]
    ],
    "area": 25767.8,
-   "shoalSource": "noaa-erie"
+   "shoalSource": "noaa-erie",
+   "above": [
+    8
+   ]
   },
   {
    "id": "bl-0007",
@@ -789,6 +879,1472 @@
     ]
    ],
    "area": 47.65
+  },
+  {
+   "id": "bl-0009",
+   "name": "Lake Chad",
+   "names": [
+    "Chad",
+    "Lac Tchad",
+    "Tchad"
+   ],
+   "hylak": [
+    15
+   ],
+   "countries": [
+    "TD",
+    "CM",
+    "NG",
+    "NE"
+   ],
+   "intro": "A shallow lake at the edge of the Sahara whose shore moves with the rains. Much of it is reeds, and its water has no way to the sea.",
+   "facts": [
+    {
+     "what": "maximum depth",
+     "value": "about 3",
+     "unit": "m",
+     "kind": "published",
+     "source": "pham-duc"
+    },
+    {
+     "what": "elevation",
+     "value": 282,
+     "unit": "m",
+     "kind": "modeled",
+     "source": "hydrolakes"
+    },
+    {
+     "what": "open water",
+     "value": "1,800 to 5,800",
+     "unit": "km²",
+     "kind": "published",
+     "source": "pham-duc",
+     "note": "Smallest in 2010, largest in 2001 and 2002, as seen from space; with flooded plants about 12,800 km² in October 2013. It was about 25,000 km² in the 1960s."
+    },
+    {
+     "what": "season",
+     "value": "the southern pool is smallest in August and largest in January",
+     "kind": "published",
+     "source": "pham-duc"
+    }
+   ],
+   "type": "Shallow lake without an outlet",
+   "label": "\\b(lake|l\\.?|lac) ?t?chad|ts?chad-?see",
+   "catchment": "basins",
+   "inflows": [
+    "Chari",
+    "Logone",
+    "Komadugu Yobe"
+   ],
+   "inflowSource": "pham-duc",
+   "outflowNote": "No river leaves it.",
+   "outflowSource": "pham-duc",
+   "list": "chad",
+   "missing": "GBIF has almost no fish record with a place in Lake Chad itself, so the small count says nothing of its richness. The fishes known from the lake are named further down, under “On the list, without a record in the lake”.",
+   "notes": [
+    {
+     "t": "About 80 kinds of fish were known from the lake and its rivers before the droughts that shrank it. A survey in 1985 found 19.",
+     "s": "fao-nigeria"
+    }
+   ],
+   "seasons": {
+    "box": [
+     12.7,
+     11.9,
+     15.8,
+     14.8
+    ],
+    "km": 30
+   },
+   "seasonNote": "Reeds and other plants hide much of the water from the satellites, so the lake is larger than what is drawn.",
+   "catchmentNote": "The basin is one of the largest in Africa without a way to the sea, so the rivers listed here run far to the south.",
+   "area": 18751.52
+  },
+  {
+   "id": "bl-0010",
+   "name": "Tonle Sap",
+   "names": [
+    "Tonlé Sap",
+    "Tonle Sap Lake",
+    "Great Lake",
+    "Grand Lac"
+   ],
+   "hylak": [
+    153
+   ],
+   "countries": [
+    "KH"
+   ],
+   "intro": "The great lake of Cambodia breathes with the Mekong: in the rains the river runs backward and fills it, and the lake floods the forests around it.",
+   "facts": [
+    {
+     "what": "mean depth",
+     "value": 12.7,
+     "unit": "m",
+     "kind": "published",
+     "source": "hydrolakes"
+    },
+    {
+     "what": "area",
+     "value": "about 2,500 to 15,000",
+     "unit": "km²",
+     "kind": "published",
+     "source": "chua",
+     "note": "In the dry season, and at the height of the flood."
+    },
+    {
+     "what": "elevation",
+     "value": 4,
+     "unit": "m",
+     "kind": "modeled",
+     "source": "hydrolakes"
+    },
+    {
+     "what": "water level",
+     "value": "0.6 to 7.5",
+     "unit": "m",
+     "kind": "published",
+     "source": "chua",
+     "note": "Mean lowest and highest level, 2010 to 2019."
+    },
+    {
+     "what": "season",
+     "value": "the river runs into the lake for about 112 days a year, mostly June to September",
+     "kind": "published",
+     "source": "chua",
+     "note": "Mean of 2010 to 2019; it was 125 days from 1962 to 1972."
+    }
+   ],
+   "type": "Floodplain lake",
+   "label": "tonl[eé] ?sap|great lake|grand lac",
+   "catchment": "basins",
+   "inflows": [
+    "Tonle Sap River (in the rains)",
+    "Sen",
+    "Pursat"
+   ],
+   "outflow": "Tonle Sap River, to the Mekong, in the dry season",
+   "outflowSource": "chua",
+   "fishbase": [
+    286
+   ],
+   "seasons": {
+    "box": [
+     102.9,
+     11.3,
+     105.4,
+     14.1
+    ],
+    "km": 45
+   },
+   "seasonNote": "Water under the flooded forest is not seen by the satellites, and some of what is drawn at the edge is rice fields under water.",
+   "catchmentNote": "In the rains much of the water comes up from the Mekong, whose land is not colored here.",
+   "area": 2415.98,
+   "reverses": true
+  },
+  {
+   "id": "bl-0011",
+   "name": "Lake Kivu",
+   "names": [
+    "Kivu",
+    "Kivusee",
+    "Lac Kivu"
+   ],
+   "hylak": [
+    163
+   ],
+   "countries": [
+    "CD",
+    "RW"
+   ],
+   "intro": "A deep lake between volcanoes. Lava cut off its way to the Nile, and its water now runs south to Lake Tanganyika.",
+   "facts": [
+    {
+     "what": "maximum depth",
+     "value": 485,
+     "unit": "m",
+     "kind": "published",
+     "source": "barenbold"
+    },
+    {
+     "what": "mean depth",
+     "value": 237.0,
+     "unit": "m",
+     "kind": "published",
+     "source": "hydrolakes"
+    },
+    {
+     "what": "area",
+     "value": 2401,
+     "unit": "km²",
+     "kind": "measured",
+     "source": "hydrolakes",
+     "note": "Of the outline drawn here."
+    },
+    {
+     "what": "elevation",
+     "value": 1461,
+     "unit": "m",
+     "kind": "modeled",
+     "source": "hydrolakes"
+    },
+    {
+     "what": "residence time",
+     "value": 280,
+     "unit": "years",
+     "kind": "modeled",
+     "source": "hydrolakes",
+     "note": "How long the water stays, at the modeled mean outflow."
+    },
+    {
+     "what": "age",
+     "value": "2 million years or more",
+     "kind": "published",
+     "source": "danley-kivu"
+    }
+   ],
+   "type": "Rift lake",
+   "label": "\\bkivu\\b(?! ?(nord|sud|province))",
+   "catchment": "basins",
+   "inflowsNote": "Many small rivers.",
+   "outflow": "Ruzizi, to Lake Tanganyika",
+   "outflowSource": "barenbold",
+   "fishbase": [
+    203
+   ],
+   "fullList": true,
+   "area": 2400.88
+  },
+  {
+   "id": "bl-0012",
+   "name": "Lake Albert",
+   "names": [
+    "Albert",
+    "Albert Nyanza",
+    "Lake Mobutu",
+    "Mwitanzige"
+   ],
+   "hylak": [
+    159
+   ],
+   "countries": [
+    "UG",
+    "CD"
+   ],
+   "intro": "A rift lake on the Nile. Its fishes are mostly those of the river, with a few found only here.",
+   "facts": [
+    {
+     "what": "maximum depth",
+     "value": 58,
+     "unit": "m",
+     "kind": "published",
+     "source": "ilec-albert"
+    },
+    {
+     "what": "mean depth",
+     "value": 25.0,
+     "unit": "m",
+     "kind": "published",
+     "source": "hydrolakes"
+    },
+    {
+     "what": "area",
+     "value": 5527,
+     "unit": "km²",
+     "kind": "measured",
+     "source": "hydrolakes",
+     "note": "Of the outline drawn here."
+    },
+    {
+     "what": "elevation",
+     "value": 615,
+     "unit": "m",
+     "kind": "modeled",
+     "source": "hydrolakes"
+    },
+    {
+     "what": "residence time",
+     "value": 2.0,
+     "unit": "years",
+     "kind": "modeled",
+     "source": "hydrolakes",
+     "note": "How long the water stays, at the modeled mean outflow."
+    }
+   ],
+   "type": "Rift lake",
+   "label": "\\b(lake|l\\.?|lac) ?(albert|mobutu)\\b|albert ?(nyanza|see)",
+   "catchment": "basins",
+   "inflows": [
+    "Victoria Nile",
+    "Semliki"
+   ],
+   "inflowSource": "ilec-albert",
+   "outflow": "Albert Nile",
+   "outflowSource": "ilec-albert",
+   "fishbase": [
+    1092
+   ],
+   "list": "albert",
+   "above": [
+    16,
+    162
+   ],
+   "catchmentNote": "The land of Lakes Victoria and Edward, whose water also passes through, is left out here.",
+   "area": 5526.92
+  },
+  {
+   "id": "bl-0013",
+   "name": "Lake Edward",
+   "names": [
+    "Edward",
+    "Edward Nyanza",
+    "Lake Rutanzige",
+    "Lake Idi Amin"
+   ],
+   "hylak": [
+    162
+   ],
+   "countries": [
+    "CD",
+    "UG"
+   ],
+   "intro": "A rift lake joined to small Lake George by a channel. Waterfalls below it keep out the large fishes of the Nile.",
+   "facts": [
+    {
+     "what": "maximum depth",
+     "value": 112,
+     "unit": "m",
+     "kind": "published",
+     "source": "ilec-edward",
+     "note": "Another FAO table gives 117 m."
+    },
+    {
+     "what": "mean depth",
+     "value": 34.2,
+     "unit": "m",
+     "kind": "published",
+     "source": "hydrolakes"
+    },
+    {
+     "what": "area",
+     "value": 2242,
+     "unit": "km²",
+     "kind": "measured",
+     "source": "hydrolakes",
+     "note": "Of the outline drawn here."
+    },
+    {
+     "what": "elevation",
+     "value": 912,
+     "unit": "m",
+     "kind": "modeled",
+     "source": "hydrolakes"
+    },
+    {
+     "what": "residence time",
+     "value": 12,
+     "unit": "years",
+     "kind": "modeled",
+     "source": "hydrolakes",
+     "note": "How long the water stays, at the modeled mean outflow."
+    }
+   ],
+   "type": "Rift lake",
+   "label": "\\b(lake|l\\.?|lac) ?(edward|eduard|[eé]douard)|(edward|eduard) ?(nyanza|see)",
+   "catchment": "basins",
+   "inflows": [
+    "Nyamugasani",
+    "Ishasha",
+    "Rutshuru",
+    "Rwindi"
+   ],
+   "inflowSource": "ilec-edward",
+   "outflow": "Semliki, to Lake Albert",
+   "outflowSource": "ilec-edward",
+   "fishbase": [
+    1093
+   ],
+   "fullList": true,
+   "area": 2241.98,
+   "recheck": {
+    "native": [
+     "Haplochromis taurinus",
+     "Haplochromis pharyngalis",
+     "Haplochromis squamipinnis"
+    ],
+    "left": [
+     "Haplochromis akika",
+     "Haplochromis katonga",
+     "Haplochromis placodus"
+    ]
+   }
+  },
+  {
+   "id": "bl-0014",
+   "name": "Lake Turkana",
+   "names": [
+    "Turkana",
+    "Lake Rudolf",
+    "Rudolf",
+    "Jade Sea"
+   ],
+   "hylak": [
+    158
+   ],
+   "countries": [
+    "KE",
+    "ET"
+   ],
+   "intro": "A large, slightly salty lake in the desert. It has no outlet, and nearly all its water comes down the Omo.",
+   "facts": [
+    {
+     "what": "maximum depth",
+     "value": 114,
+     "unit": "m",
+     "kind": "published",
+     "source": "feow-turkana"
+    },
+    {
+     "what": "mean depth",
+     "value": 31.8,
+     "unit": "m",
+     "kind": "published",
+     "source": "hydrolakes"
+    },
+    {
+     "what": "area",
+     "value": 7473,
+     "unit": "km²",
+     "kind": "measured",
+     "source": "hydrolakes",
+     "note": "Of the outline drawn here."
+    },
+    {
+     "what": "elevation",
+     "value": 361,
+     "unit": "m",
+     "kind": "modeled",
+     "source": "hydrolakes"
+    },
+    {
+     "what": "salinity",
+     "value": "1.7 to 2.7",
+     "unit": "g/L",
+     "kind": "published",
+     "source": "feow-turkana",
+     "note": "Samples of 1931 to 1975; the saltiest of the large African lakes."
+    },
+    {
+     "what": "season",
+     "value": "the level moves about 1 to 1.5 m in a year, and far more over the decades",
+     "kind": "published",
+     "source": "feow-turkana"
+    }
+   ],
+   "type": "Rift lake without an outlet",
+   "label": "\\b(lake|l\\.?|lac) ?(turkana|rudolf|rudolph)|rudolf ?see",
+   "catchment": "basins",
+   "salinity": "Slightly salty",
+   "inflows": [
+    "Omo",
+    "Turkwel",
+    "Kerio"
+   ],
+   "inflowSource": "feow-turkana",
+   "outflowNote": "No river leaves it.",
+   "outflowSource": "feow-turkana",
+   "fishbase": [
+    212
+   ],
+   "fullList": true,
+   "area": 7473.43,
+   "recheck": {
+    "sure": [
+     "Lates niloticus"
+    ],
+    "native": [],
+    "left": [
+     "Afronemacheilus kaffa",
+     "Chiloglanis kerioensis",
+     "Garra chebera"
+    ]
+   }
+  },
+  {
+   "id": "bl-0015",
+   "name": "Lake Ejagham",
+   "names": [
+    "Ejagham",
+    "Ijagham"
+   ],
+   "hylak": [
+    1405815
+   ],
+   "countries": [
+    "CM"
+   ],
+   "intro": "A small forest lake, perhaps made by a meteorite. In about 9,000 years two kinds of cichlid that came from the river have become several.",
+   "facts": [
+    {
+     "what": "maximum depth",
+     "value": 18,
+     "unit": "m",
+     "kind": "published",
+     "source": "poelstra"
+    },
+    {
+     "what": "area",
+     "value": 0.49,
+     "unit": "km²",
+     "kind": "published",
+     "source": "poelstra"
+    },
+    {
+     "what": "elevation",
+     "value": 141,
+     "unit": "m",
+     "kind": "published",
+     "source": "poelstra",
+     "note": "About 60 m above the nearest river."
+    },
+    {
+     "what": "age",
+     "value": "about 9,000 years",
+     "kind": "published",
+     "source": "poelstra"
+    }
+   ],
+   "type": "Small isolated lake",
+   "label": "e[jd]?jagham|ijagham",
+   "catchment": "crater",
+   "inflowsNote": "No stream is described.",
+   "outflow": "A stream toward the Munaya, when the rains are heavy",
+   "outflowSource": "poelstra",
+   "list": "ejagham",
+   "area": 0.51,
+   "hollow": true,
+   "notes": [
+    {
+     "t": "The lake has a hollow of its own, but what made it is not settled. The shape of its bed and marks on quartz grains suggest a meteorite more than a volcano.",
+     "s": "stager"
+    }
+   ]
+  },
+  {
+   "id": "bl-0016",
+   "name": "Lake Superior",
+   "names": [
+    "Superior",
+    "Lac Supérieur",
+    "Gichigami"
+   ],
+   "hylak": [
+    5
+   ],
+   "countries": [
+    "US",
+    "CA"
+   ],
+   "intro": "The largest freshwater lake on Earth by area, cold and deep, at the head of the Great Lakes.",
+   "facts": [
+    {
+     "what": "maximum depth",
+     "value": 406,
+     "unit": "m",
+     "kind": "published",
+     "source": "epa"
+    },
+    {
+     "what": "mean depth",
+     "value": 147,
+     "unit": "m",
+     "kind": "published",
+     "source": "epa"
+    },
+    {
+     "what": "area",
+     "value": 82100,
+     "unit": "km²",
+     "kind": "published",
+     "source": "epa"
+    },
+    {
+     "what": "volume",
+     "value": 12100,
+     "unit": "km³",
+     "kind": "published",
+     "source": "epa"
+    },
+    {
+     "what": "elevation",
+     "value": 179,
+     "unit": "m",
+     "kind": "modeled",
+     "source": "hydrolakes"
+    },
+    {
+     "what": "residence time",
+     "value": 191,
+     "unit": "years",
+     "kind": "published",
+     "source": "epa"
+    }
+   ],
+   "type": "Lake left by glaciers",
+   "label": "\\b(lake|l\\.?) ?superior|lac sup[eé]rieur",
+   "catchment": "basins",
+   "inflows": [
+    "Nipigon",
+    "Saint Louis",
+    "Kaministiquia"
+   ],
+   "outflow": "Saint Marys, to Lake Huron",
+   "fishbase": [
+    1163
+   ],
+   "system": "Great Lakes",
+   "area": 81843.92
+  },
+  {
+   "id": "bl-0017",
+   "name": "Lake Michigan",
+   "names": [
+    "Michigan",
+    "Lac Michigan"
+   ],
+   "hylak": [
+    6
+   ],
+   "countries": [
+    "US"
+   ],
+   "intro": "The only one of the Great Lakes wholly in the United States, joined to Lake Huron at the Straits of Mackinac.",
+   "facts": [
+    {
+     "what": "maximum depth",
+     "value": 282,
+     "unit": "m",
+     "kind": "published",
+     "source": "epa"
+    },
+    {
+     "what": "mean depth",
+     "value": 85,
+     "unit": "m",
+     "kind": "published",
+     "source": "epa"
+    },
+    {
+     "what": "area",
+     "value": 57800,
+     "unit": "km²",
+     "kind": "published",
+     "source": "epa"
+    },
+    {
+     "what": "volume",
+     "value": 4920,
+     "unit": "km³",
+     "kind": "published",
+     "source": "epa"
+    },
+    {
+     "what": "elevation",
+     "value": 175,
+     "unit": "m",
+     "kind": "modeled",
+     "source": "hydrolakes"
+    },
+    {
+     "what": "residence time",
+     "value": 99,
+     "unit": "years",
+     "kind": "published",
+     "source": "epa"
+    }
+   ],
+   "type": "Lake left by glaciers",
+   "label": "\\b(lake|l\\.?) ?michigan|lac michigan",
+   "catchment": "basins",
+   "inflows": [
+    "Fox",
+    "Grand",
+    "Muskegon"
+   ],
+   "outflow": "Straits of Mackinac, to Lake Huron",
+   "fishbase": [
+    1164
+   ],
+   "system": "Great Lakes",
+   "area": 57726.84
+  },
+  {
+   "id": "bl-0018",
+   "name": "Lake Huron",
+   "names": [
+    "Huron",
+    "Lac Huron"
+   ],
+   "hylak": [
+    8
+   ],
+   "countries": [
+    "US",
+    "CA"
+   ],
+   "intro": "The Great Lake of bays and islands. Georgian Bay, in the northeast, is almost a lake of its own.",
+   "facts": [
+    {
+     "what": "maximum depth",
+     "value": 229,
+     "unit": "m",
+     "kind": "published",
+     "source": "epa"
+    },
+    {
+     "what": "mean depth",
+     "value": 59,
+     "unit": "m",
+     "kind": "published",
+     "source": "epa"
+    },
+    {
+     "what": "area",
+     "value": 59600,
+     "unit": "km²",
+     "kind": "published",
+     "source": "epa"
+    },
+    {
+     "what": "volume",
+     "value": 3540,
+     "unit": "km³",
+     "kind": "published",
+     "source": "epa"
+    },
+    {
+     "what": "elevation",
+     "value": 175,
+     "unit": "m",
+     "kind": "modeled",
+     "source": "hydrolakes"
+    },
+    {
+     "what": "residence time",
+     "value": 22,
+     "unit": "years",
+     "kind": "published",
+     "source": "epa"
+    }
+   ],
+   "type": "Lake left by glaciers",
+   "label": "\\b(lake|l\\.?) ?huron|lac huron|georgian bay|saginaw bay",
+   "catchment": "basins",
+   "inflows": [
+    "Saint Marys",
+    "French",
+    "Saginaw"
+   ],
+   "outflow": "Saint Clair, to Lake Erie",
+   "fishbase": [
+    1165
+   ],
+   "above": [
+    5,
+    6
+   ],
+   "catchmentNote": "This is the land that drains straight to Lake Huron. Water also arrives from Lakes Superior and Michigan; what lives up there is not counted here.",
+   "system": "Great Lakes",
+   "area": 59399.3
+  },
+  {
+   "id": "bl-0019",
+   "name": "Lake Ontario",
+   "names": [
+    "Ontario",
+    "Lac Ontario",
+    "Lake America"
+   ],
+   "hylak": [
+    7
+   ],
+   "countries": [
+    "US",
+    "CA"
+   ],
+   "intro": "The last of the Great Lakes before the sea, below Niagara Falls.",
+   "facts": [
+    {
+     "what": "maximum depth",
+     "value": 244,
+     "unit": "m",
+     "kind": "published",
+     "source": "epa"
+    },
+    {
+     "what": "mean depth",
+     "value": 86,
+     "unit": "m",
+     "kind": "published",
+     "source": "epa"
+    },
+    {
+     "what": "area",
+     "value": 18960,
+     "unit": "km²",
+     "kind": "published",
+     "source": "epa"
+    },
+    {
+     "what": "volume",
+     "value": 1640,
+     "unit": "km³",
+     "kind": "published",
+     "source": "epa"
+    },
+    {
+     "what": "elevation",
+     "value": 73,
+     "unit": "m",
+     "kind": "modeled",
+     "source": "hydrolakes"
+    },
+    {
+     "what": "residence time",
+     "value": 6,
+     "unit": "years",
+     "kind": "published",
+     "source": "epa"
+    }
+   ],
+   "type": "Lake left by glaciers",
+   "label": "\\b(lake|l\\.?) ?(ontario|america)\\b|lac ontario|bay of quinte",
+   "catchment": "basins",
+   "inflows": [
+    "Niagara",
+    "Genesee",
+    "Oswego",
+    "Trent"
+   ],
+   "outflow": "Saint Lawrence, to the Atlantic",
+   "fishbase": [
+    1167
+   ],
+   "above": [
+    9
+   ],
+   "notes": [
+    {
+     "t": "Agencies of the United States have called it Lake America since August 2026. Canada, with the other shore, keeps Lake Ontario, and so does this page.",
+     "s": "nga-america"
+    }
+   ],
+   "catchmentNote": "This is the land that drains straight to Lake Ontario. Water also arrives from the other Great Lakes over Niagara Falls; what lives up there is not counted here.",
+   "system": "Great Lakes",
+   "area": 19347.36
+  },
+  {
+   "id": "bl-0020",
+   "name": "Lake Biwa",
+   "names": [
+    "Biwa",
+    "Biwa-ko",
+    "琵琶湖"
+   ],
+   "hylak": [
+    1381
+   ],
+   "countries": [
+    "JP"
+   ],
+   "intro": "The oldest and largest lake of Japan, with a giant catfish and other fishes found nowhere else.",
+   "facts": [
+    {
+     "what": "maximum depth",
+     "value": 104,
+     "unit": "m",
+     "kind": "published",
+     "source": "tabata"
+    },
+    {
+     "what": "mean depth",
+     "value": 41.6,
+     "unit": "m",
+     "kind": "published",
+     "source": "hydrolakes"
+    },
+    {
+     "what": "area",
+     "value": 673,
+     "unit": "km²",
+     "kind": "measured",
+     "source": "hydrolakes",
+     "note": "Of the outline drawn here."
+    },
+    {
+     "what": "elevation",
+     "value": 81,
+     "unit": "m",
+     "kind": "modeled",
+     "source": "hydrolakes"
+    },
+    {
+     "what": "residence time",
+     "value": 7.9,
+     "unit": "years",
+     "kind": "modeled",
+     "source": "hydrolakes",
+     "note": "How long the water stays, at the modeled mean outflow."
+    },
+    {
+     "what": "age",
+     "value": "at least 4 million years",
+     "kind": "published",
+     "source": "tabata",
+     "note": "The lake as it is now began about 400,000 years ago."
+    }
+   ],
+   "type": "Ancient lake",
+   "label": "biwa|琵琶",
+   "catchment": "basins",
+   "inflows": [
+    "Yasu",
+    "Ado",
+    "Ane"
+   ],
+   "outflow": "Seta, later Yodo, to Osaka Bay",
+   "fishbase": [
+    214
+   ],
+   "notes": [
+    {
+     "t": "More than 60 kinds of fish live in and around the lake, and 16 of them live only here or nearly so. Some of those are forms below the species, which this site does not list apart.",
+     "s": "tabata"
+    },
+    {
+     "t": "The carp here are of two kinds: a wild Japanese one that still lives in the deep open water, and a Eurasian one that people brought. Records do not tell them apart.",
+     "s": "nies-carp"
+    }
+   ],
+   "area": 673.48,
+   "recheck": {
+    "native": [
+     "Nipponocypris sieboldii",
+     "Parabotia curtus",
+     "Rhodeus smithii"
+    ],
+    "left": [
+     "Cyprinus carpio"
+    ]
+   }
+  },
+  {
+   "id": "bl-0021",
+   "name": "Issyk-Kul",
+   "names": [
+    "Issyk Kul",
+    "Lake Issyk-Kul",
+    "Ysyk-Köl",
+    "Issykkul"
+   ],
+   "hylak": [
+    136
+   ],
+   "countries": [
+    "KG"
+   ],
+   "intro": "A deep, slightly salty mountain lake without an outlet. Trout, pikeperch and other fishes brought in by people have pressed hard on its own.",
+   "facts": [
+    {
+     "what": "maximum depth",
+     "value": 668,
+     "unit": "m",
+     "kind": "published",
+     "source": "savvaitova"
+    },
+    {
+     "what": "mean depth",
+     "value": 278.4,
+     "unit": "m",
+     "kind": "published",
+     "source": "savvaitova"
+    },
+    {
+     "what": "area",
+     "value": 6196,
+     "unit": "km²",
+     "kind": "measured",
+     "source": "hydrolakes",
+     "note": "Of the outline drawn here."
+    },
+    {
+     "what": "elevation",
+     "value": 1608,
+     "unit": "m",
+     "kind": "published",
+     "source": "savvaitova"
+    },
+    {
+     "what": "salinity",
+     "value": "about 6",
+     "unit": "g/L",
+     "kind": "published",
+     "source": "savvaitova"
+    }
+   ],
+   "type": "Mountain lake without an outlet",
+   "label": "[iy]ss?[iy]k[ -]?k[uoö]l|иссык|ысык",
+   "catchment": "basins",
+   "salinity": "Slightly salty",
+   "inflowsNote": "About a hundred rivers and streams; many are used up in the fields before they arrive.",
+   "outflowSource": "savvaitova",
+   "outflowNote": "No river leaves it.",
+   "fishbase": [
+    348
+   ],
+   "list": "issyk",
+   "area": 6195.93
+  },
+  {
+   "id": "bl-0022",
+   "name": "Lake Titicaca",
+   "names": [
+    "Titicaca",
+    "Lago Titicaca",
+    "Titiqaqa"
+   ],
+   "hylak": [
+    78
+   ],
+   "countries": [
+    "PE",
+    "BO"
+   ],
+   "intro": "A great lake 3,800 m up in the Andes. About two dozen kinds of small killifish, the Orestias, live only here.",
+   "facts": [
+    {
+     "what": "maximum depth",
+     "value": 284,
+     "unit": "m",
+     "kind": "published",
+     "source": "pillco"
+    },
+    {
+     "what": "mean depth",
+     "value": 105,
+     "unit": "m",
+     "kind": "published",
+     "source": "pillco"
+    },
+    {
+     "what": "area",
+     "value": "7,000 to 9,000",
+     "unit": "km²",
+     "kind": "published",
+     "source": "pillco",
+     "note": "By the level of the water."
+    },
+    {
+     "what": "elevation",
+     "value": 3810,
+     "unit": "m",
+     "kind": "published",
+     "source": "pillco"
+    },
+    {
+     "what": "residence time",
+     "value": 52,
+     "unit": "years",
+     "kind": "modeled",
+     "source": "hydrolakes",
+     "note": "How long the water stays, at the modeled mean outflow."
+    },
+    {
+     "what": "water lost to the air",
+     "value": "more than 90%",
+     "kind": "published",
+     "source": "pillco",
+     "note": "The rest leaves by the Desaguadero."
+    }
+   ],
+   "type": "High mountain lake",
+   "label": "titi[ck]a[ck]a",
+   "catchment": "basins",
+   "inflows": [
+    "Ramis",
+    "Coata",
+    "Ilave",
+    "Suches"
+   ],
+   "inflowSource": "pillco",
+   "outflow": "Desaguadero, to Lake Poopó",
+   "outflowSource": "pillco",
+   "list": "titicaca",
+   "fullList": true,
+   "notes": [
+    {
+     "t": "23 kinds of Orestias have been described from the lake. Many look alike, and how many are truly separate species is still debated.",
+     "s": "loayza"
+    }
+   ],
+   "area": 8002.51
+  },
+  {
+   "id": "bl-0023",
+   "name": "Lake Matano",
+   "names": [
+    "Matano",
+    "Danau Matano",
+    "Matana"
+   ],
+   "hylak": [
+    1600
+   ],
+   "countries": [
+    "ID"
+   ],
+   "intro": "The uppermost and deepest of the Malili lakes of Sulawesi, with silversides that live nowhere else.",
+   "facts": [
+    {
+     "what": "mean depth",
+     "value": 61.3,
+     "unit": "m",
+     "kind": "modeled",
+     "source": "hydrolakes",
+     "note": "Estimated from the slopes around the lake, not sounded."
+    },
+    {
+     "what": "area",
+     "value": 161,
+     "unit": "km²",
+     "kind": "measured",
+     "source": "hydrolakes",
+     "note": "Of the outline drawn here."
+    },
+    {
+     "what": "elevation",
+     "value": 394,
+     "unit": "m",
+     "kind": "modeled",
+     "source": "hydrolakes"
+    },
+    {
+     "what": "residence time",
+     "value": 12,
+     "unit": "years",
+     "kind": "modeled",
+     "source": "hydrolakes",
+     "note": "How long the water stays, at the modeled mean outflow."
+    },
+    {
+     "what": "age",
+     "value": "1 to 2 million years or more",
+     "kind": "published",
+     "source": "stelbrink",
+     "note": "Of the lakes of this system; Matano is thought to be the oldest."
+    }
+   ],
+   "type": "Ancient lake",
+   "label": "matann?[ao]",
+   "catchment": "basins",
+   "inflowsNote": "Small streams.",
+   "outflow": "Petea, to Lake Mahalona",
+   "list": "matano",
+   "outflowSource": "stelbrink",
+   "system": "Malili lakes",
+   "area": 160.89
+  },
+  {
+   "id": "bl-0024",
+   "name": "Lake Mahalona",
+   "names": [
+    "Mahalona",
+    "Danau Mahalona"
+   ],
+   "hylak": [
+    15998
+   ],
+   "countries": [
+    "ID"
+   ],
+   "intro": "A small lake between Matano and Towuti, on the river that joins them.",
+   "facts": [
+    {
+     "what": "mean depth",
+     "value": 27.3,
+     "unit": "m",
+     "kind": "modeled",
+     "source": "hydrolakes",
+     "note": "Estimated from the slopes around the lake, not sounded."
+    },
+    {
+     "what": "area",
+     "value": 22.8,
+     "unit": "km²",
+     "kind": "measured",
+     "source": "hydrolakes",
+     "note": "Of the outline drawn here."
+    },
+    {
+     "what": "elevation",
+     "value": 324,
+     "unit": "m",
+     "kind": "modeled",
+     "source": "hydrolakes"
+    },
+    {
+     "what": "residence time",
+     "value": 0.5,
+     "unit": "years",
+     "kind": "modeled",
+     "source": "hydrolakes",
+     "note": "How long the water stays, at the modeled mean outflow."
+    }
+   ],
+   "type": "Ancient lake",
+   "label": "mahalona",
+   "catchment": "basins",
+   "inflows": [
+    "Petea, from Lake Matano"
+   ],
+   "outflow": "Tominanga, to Lake Towuti",
+   "outflowSource": "stelbrink",
+   "list": "mahalona",
+   "above": [
+    1600
+   ],
+   "system": "Malili lakes",
+   "area": 22.76
+  },
+  {
+   "id": "bl-0025",
+   "name": "Lake Towuti",
+   "names": [
+    "Towuti",
+    "Danau Towuti"
+   ],
+   "hylak": [
+    1602
+   ],
+   "countries": [
+    "ID"
+   ],
+   "intro": "The largest of the Malili lakes of Sulawesi. Its silversides, gobies and halfbeaks are found in these lakes alone.",
+   "facts": [
+    {
+     "what": "mean depth",
+     "value": 120.0,
+     "unit": "m",
+     "kind": "published",
+     "source": "hydrolakes"
+    },
+    {
+     "what": "area",
+     "value": 560,
+     "unit": "km²",
+     "kind": "measured",
+     "source": "hydrolakes",
+     "note": "Of the outline drawn here."
+    },
+    {
+     "what": "elevation",
+     "value": 319,
+     "unit": "m",
+     "kind": "modeled",
+     "source": "hydrolakes"
+    },
+    {
+     "what": "residence time",
+     "value": 15,
+     "unit": "years",
+     "kind": "modeled",
+     "source": "hydrolakes",
+     "note": "How long the water stays, at the modeled mean outflow."
+    },
+    {
+     "what": "age",
+     "value": "at least 600,000 years",
+     "kind": "published",
+     "source": "stelbrink"
+    }
+   ],
+   "type": "Ancient lake",
+   "label": "tow[ou]e?ti",
+   "catchment": "basins",
+   "inflows": [
+    "Tominanga, from Lake Mahalona"
+   ],
+   "inflowSource": "stelbrink",
+   "outflow": "Larona, to the Gulf of Bone",
+   "list": "towuti",
+   "above": [
+    15998
+   ],
+   "system": "Malili lakes",
+   "area": 559.75
+  },
+  {
+   "id": "bl-0026",
+   "name": "Lake Ladoga",
+   "names": [
+    "Ladoga",
+    "Ladozhskoye Ozero",
+    "Laatokka"
+   ],
+   "hylak": [
+    10
+   ],
+   "countries": [
+    "RU"
+   ],
+   "intro": "The largest lake in Europe, left behind by the ice sheet.",
+   "facts": [
+    {
+     "what": "maximum depth",
+     "value": 235,
+     "unit": "m",
+     "kind": "published",
+     "source": "subetto"
+    },
+    {
+     "what": "mean depth",
+     "value": 47,
+     "unit": "m",
+     "kind": "published",
+     "source": "subetto"
+    },
+    {
+     "what": "area",
+     "value": 18740,
+     "unit": "km²",
+     "kind": "published",
+     "source": "subetto",
+     "note": "The outline drawn here covers 17,444 km²."
+    },
+    {
+     "what": "volume",
+     "value": 848,
+     "unit": "km³",
+     "kind": "published",
+     "source": "subetto"
+    },
+    {
+     "what": "residence time",
+     "value": 10,
+     "unit": "years",
+     "kind": "modeled",
+     "source": "hydrolakes",
+     "note": "How long the water stays, at the modeled mean outflow."
+    },
+    {
+     "what": "age",
+     "value": "about 14,000 years",
+     "kind": "published",
+     "source": "subetto",
+     "note": "Since the ice left."
+    }
+   ],
+   "type": "Lake left by glaciers",
+   "label": "ladoga|laatokka|ладо(га|ж)",
+   "catchment": "basins",
+   "inflows": [
+    "Svir",
+    "Vuoksa",
+    "Volkhov"
+   ],
+   "inflowSource": "subetto",
+   "outflow": "Neva, to the Gulf of Finland",
+   "outflowSource": "subetto",
+   "fishbase": [
+    484
+   ],
+   "above": [
+    100
+   ],
+   "catchmentNote": "The land of Lake Onega, whose water arrives by the Svir, is left out here.",
+   "area": 17444.01
+  },
+  {
+   "id": "bl-0027",
+   "name": "Lake Onega",
+   "names": [
+    "Onega",
+    "Onego",
+    "Ääninen",
+    "Onezhskoye Ozero"
+   ],
+   "hylak": [
+    100
+   ],
+   "countries": [
+    "RU"
+   ],
+   "intro": "The second largest lake in Europe, upstream of Lake Ladoga.",
+   "facts": [
+    {
+     "what": "maximum depth",
+     "value": 120,
+     "unit": "m",
+     "kind": "published",
+     "source": "subetto"
+    },
+    {
+     "what": "mean depth",
+     "value": 30,
+     "unit": "m",
+     "kind": "published",
+     "source": "subetto"
+    },
+    {
+     "what": "area",
+     "value": 9720,
+     "unit": "km²",
+     "kind": "published",
+     "source": "subetto"
+    },
+    {
+     "what": "volume",
+     "value": 295,
+     "unit": "km³",
+     "kind": "published",
+     "source": "subetto"
+    },
+    {
+     "what": "elevation",
+     "value": 13,
+     "unit": "m",
+     "kind": "modeled",
+     "source": "hydrolakes"
+    },
+    {
+     "what": "residence time",
+     "value": 13,
+     "unit": "years",
+     "kind": "modeled",
+     "source": "hydrolakes",
+     "note": "How long the water stays, at the modeled mean outflow."
+    },
+    {
+     "what": "age",
+     "value": "about 15,000 years",
+     "kind": "published",
+     "source": "subetto",
+     "note": "It began as a lake dammed by ice."
+    }
+   ],
+   "type": "Lake left by glaciers",
+   "label": "\\b(lake|ozero|oz\\.?) ?oneg|one(ga|go|zhskoe|zhskoye) (lake|see|ozero)|онежск|ääninen",
+   "catchment": "basins",
+   "inflows": [
+    "Shuya",
+    "Suna",
+    "Vodla"
+   ],
+   "outflow": "Svir, to Lake Ladoga",
+   "fishbase": [
+    496
+   ],
+   "area": 9961.85
   }
  ],
  "lists": {
@@ -886,6 +2442,228 @@
     "Trichogaster labiosa",
     "Trichopodus pectoralis"
    ]
+  },
+  "albert": {
+   "source": "fb-range",
+   "about": "Fishes known from this lake alone.",
+   "endemic": [
+    "Engraulicypris bredoi",
+    "Haplochromis albertianus",
+    "Haplochromis avium",
+    "Haplochromis bullatus",
+    "Haplochromis mahagiensis",
+    "Lates macrophthalmus"
+   ],
+   "native": [],
+   "introduced": []
+  },
+  "ejagham": {
+   "source": "fb-range",
+   "about": "The cichlids known from this lake alone.",
+   "endemic": [
+    "Coptodon deckerti",
+    "Coptodon ejagham",
+    "Coptodon fusiforme",
+    "Coptodon nigrans",
+    "Sarotherodon knauerae",
+    "Sarotherodon lamprechti"
+   ],
+   "native": [],
+   "introduced": []
+  },
+  "issyk": {
+   "source": "fb-range",
+   "about": "Fishes known from this lake alone.",
+   "endemic": [
+    "Leuciscus bergi",
+    "Leuciscus schmidti",
+    "Triplophysa pedaschenkoi",
+    "Triplophysa ulacholica"
+   ],
+   "native": [],
+   "introduced": []
+  },
+  "titicaca": {
+   "source": "fb-range",
+   "about": "Fishes known from this lake alone, and others of its basin; those brought in are from Loayza (2019).",
+   "endemic": [
+    "Orestias albus",
+    "Orestias crawfordi",
+    "Orestias ctenolepis",
+    "Orestias cuvieri",
+    "Orestias forgeti",
+    "Orestias frontosus",
+    "Orestias gracilis",
+    "Orestias imarpe",
+    "Orestias incae",
+    "Orestias ispi",
+    "Orestias minimus",
+    "Orestias minutus",
+    "Orestias mooni",
+    "Orestias mulleri",
+    "Orestias taquiri",
+    "Orestias tchernavini",
+    "Orestias tomcooni",
+    "Orestias tschudii",
+    "Orestias tutini",
+    "Orestias uruni"
+   ],
+   "native": [
+    "Astroblepus stuebeli",
+    "Orestias agassizii",
+    "Orestias gilsoni",
+    "Orestias luteus",
+    "Orestias multiporis",
+    "Orestias olivaceus",
+    "Orestias pentlandii",
+    "Orestias puni",
+    "Orestias richersoni",
+    "Orestias robustus",
+    "Orestias silustani",
+    "Trichomycterus rivulatus"
+   ],
+   "introduced": [
+    "Odontesthes bonariensis",
+    "Oncorhynchus mykiss"
+   ]
+  },
+  "matano": {
+   "source": "fb-range",
+   "about": "Fishes known from this lake alone; those brought in are from Nasution and others (2019).",
+   "endemic": [
+    "Mugilogobius adeia",
+    "Nomorhamphus weberi",
+    "Telmatherina abendanoni",
+    "Telmatherina albolabiosa",
+    "Telmatherina antoniae",
+    "Telmatherina prognatha",
+    "Telmatherina sarasinorum",
+    "Telmatherina wahjui"
+   ],
+   "native": [
+    "Glossogobius matanensis"
+   ],
+   "introduced": [
+    "Cyprinus carpio",
+    "Oreochromis niloticus",
+    "Trichopodus trichopterus"
+   ]
+  },
+  "mahalona": {
+   "source": "fb-range",
+   "about": "Fishes known from this lake alone, or from the Malili lakes.",
+   "endemic": [
+    "Glossogobius mahalonensis",
+    "Tominanga aurea"
+   ],
+   "native": [
+    "Glossogobius intermedius",
+    "Glossogobius matanensis",
+    "Paratherina cyanea",
+    "Paratherina striata",
+    "Paratherina wolterecki",
+    "Telmatherina bonti",
+    "Telmatherina celebensis"
+   ],
+   "introduced": []
+  },
+  "towuti": {
+   "source": "fb-range",
+   "about": "Fishes known from this lake alone, or from the Malili lakes.",
+   "endemic": [
+    "Glossogobius flavipinnis",
+    "Mugilogobius hitam",
+    "Nomorhamphus megarrhamphus",
+    "Tominanga sanguicauda"
+   ],
+   "native": [
+    "Glossogobius intermedius",
+    "Glossogobius matanensis",
+    "Paratherina cyanea",
+    "Paratherina striata",
+    "Paratherina wolterecki",
+    "Telmatherina bonti",
+    "Telmatherina celebensis"
+   ],
+   "introduced": []
+  },
+  "chad": {
+   "source": "fao-nigeria",
+   "about": "Fishes of the lake and its inflowing rivers, under the names used today. Some older names we could not match are left out.",
+   "endemic": [],
+   "native": [
+    "Alestes baremoze",
+    "Alestes dentex",
+    "Auchenoglanis biscutatus",
+    "Auchenoglanis occidentalis",
+    "Bagrus bajad",
+    "Brevimyrus niger",
+    "Brycinus macrolepidotus",
+    "Brycinus nurse",
+    "Chrysichthys auratus",
+    "Citharinus citharus",
+    "Citharinus distichodoides",
+    "Citharinus latus",
+    "Clarias anguillaris",
+    "Clarias gariepinus",
+    "Clarotes laticeps",
+    "Coptodon zillii",
+    "Ctenopoma petherici",
+    "Distichodus brevipinnis",
+    "Distichodus rostratus",
+    "Enteromius anema",
+    "Enteromius callipterus",
+    "Enteromius leonensis",
+    "Enteromius pleuropholis",
+    "Enteromius stigmatopygus",
+    "Epiplatys bifasciatus",
+    "Gymnarchus niloticus",
+    "Hemichromis bimaculatus",
+    "Hemichromis fasciatus",
+    "Heterobranchus bidorsalis",
+    "Heterotis niloticus",
+    "Hydrocynus brevis",
+    "Hydrocynus forskahlii",
+    "Hyperopisus bebe",
+    "Ichthyborus besse",
+    "Labeo coubie",
+    "Labeo senegalensis",
+    "Lates niloticus",
+    "Leptocypris niloticus",
+    "Malapterurus electricus",
+    "Marcusenius cyprinoides",
+    "Marcusenius senegalensis",
+    "Micralestes acutidens",
+    "Micropanchax kingii",
+    "Mochokus niloticus",
+    "Mormyrops anguilloides",
+    "Mormyrus rume",
+    "Nannaethiops unitaeniatus",
+    "Oreochromis niloticus",
+    "Parachanna obscura",
+    "Petrocephalus bane",
+    "Petrocephalus bovei",
+    "Pollimyrus isidori",
+    "Polypterus bichir",
+    "Polypterus endlicheri",
+    "Polypterus senegalus",
+    "Protopterus annectens",
+    "Raiamas senegalensis",
+    "Sarotherodon galilaeus",
+    "Schilbe mystus",
+    "Siluranodon auritus",
+    "Synodontis batensoda",
+    "Synodontis clarias",
+    "Synodontis eupterus",
+    "Synodontis frontosus",
+    "Synodontis membranacea",
+    "Synodontis ocellifer",
+    "Synodontis schall",
+    "Tetraodon lineatus",
+    "Thoracochromis wingatii",
+    "Xenomystus nigri"
+   ],
+   "introduced": []
   }
  },
  "alsoNamed": {

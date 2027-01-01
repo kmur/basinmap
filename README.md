@@ -107,7 +107,7 @@ These are on staging since December 24 and 25, 2026. Only the 13 new maps are on
 - **December 2026: a shared basin base and two new maps.** The world's river basin data (outlines, climate,
   environment and river network) is now built once and shared; new maps carry only the basins with records, about
   a third of the size. Suckers and sticklebacks are the first maps built this way (19 maps in all).
-- **January 2027: lakes with pages of their own** (`/lakes`, `/lake?id=bl-0002`), eight to start: what lives in the lake
+- **January 2027: lakes with pages of their own** (`/lakes`, `/lake?id=bl-0002`), 27 so far, Lake Chad and Tonle Sap with the shore that moves with the seasons: what lives in the lake
   itself, apart from its rivers, its shores shaded by species, shoals where depths were measured, and a source for each fact. Each page has a detailed
   map with the basins that run in and lead out in two colors, and opens the main map on the lake (`show=rivers,lakes&lake=bl-0002`).
 - **December 2026: species pages, map keys and sampling gaps.** Species pages list their **records on GBIF** (type
