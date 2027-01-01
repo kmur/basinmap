@@ -2,6 +2,7 @@
 // collectors and authors; this is only the page of one person. A drawing is a historical document: it is never counted as a
 // record, and today's name beside it says where that name comes from. Data: data-pipeline/illustrators.py.
 // The drawings themselves are drawn by drawings.ts.
+import { pageUnder, peopleIndex } from "./people.ts";
 import { connectionsHtml } from "./connections.ts";
 import { askedKind, esc, figure, fillKinds, finding, fish, isKind, kindLists, many, plain, printed, sheets, speciesDrawn } from "./drawings.ts";
 import type { Card, Drawing, Illustrator } from "./drawings.ts";
@@ -55,7 +56,7 @@ async function start(): Promise<void> {
   try {
     const { people }: { people: Card[] } = await read("illustrators");
     const who = plain(new URLSearchParams(window.location.search).get("who")), here = people.find((p) => p.id === who);
-    if (!here) { window.location.replace("/collector?role=illustrators"); return; }
+    if (!here) { window.location.replace((who && pageUnder(await peopleIndex(), who, "/illustrators")) || "/collector?role=illustrators"); return; }
     const p: Illustrator = await read(`illustrator-${here.id}`);
     document.title = `${p.name}, illustrator · basinmap.org`;
     $("col-title").textContent = p.name;
