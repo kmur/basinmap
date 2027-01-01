@@ -9,7 +9,7 @@ export const LISTS = {
   nas: { name: "USGS Nonindigenous Aquatic Species", url: "https://nas.er.usgs.gov/", about: "where crayfishes and mussels were introduced in the United States, by watershed, and where the best-known crayfishes are native" },
   santos: { name: "Santos and others 2009", url: "https://doi.org/10.1371/journal.pbio.1000056", about: "poison frogs: the countries where wild ones were collected or are known" },
   fishbase: { name: "FishBase 2025", url: "https://www.fishbase.org/", about: "native or introduced by country" },
-  sealife: { name: "SeaLifeBase 2024", url: "https://www.sealifebase.org/", about: "native or introduced by country, for crayfishes and mussels" },
+  sealife: { name: "SeaLifeBase 2024", url: "https://www.sealifebase.org/", about: "native or introduced by country, for crayfishes, mussels, shrimp and crocodilians" },
 };
 /** Ends the source of a label that holds for a whole country, not for this river. */
 export const BY_COUNTRY = ", by country";

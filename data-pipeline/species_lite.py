@@ -23,6 +23,12 @@ from guessed_places import by_basin, placed, sound
 # The Catalogue of Life's first everyday name is often a local or rare one ("Lake trout" for the brown trout): the
 # usual English names of much recorded, much fished, much kept and much introduced species.
 USUAL = {
+    "Paratya curvirostris": "New Zealand freshwater shrimp",
+    "Atya gabonensis": "Vampire shrimp",
+    "Caridina dennerli": "Cardinal shrimp",
+    "Caridina mariae": "Tiger shrimp",
+    "Caridina logemanni": "Bee shrimp",
+    "Atya scabra": "Camacuto shrimp",
     "Alligator mississippiensis": "American alligator",
     "Alligator sinensis": "Chinese alligator",
     "Caiman crocodilus": "Spectacled caiman",

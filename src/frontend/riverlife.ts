@@ -538,7 +538,7 @@ const FAR_NOTE = "Either few have looked in between, or it is a mistake.";
 export function standingOf(sp: RawSpecies, hybasId: unknown, countries: string[], griis: string[], away = "", pfaf = "", sea = false, said: Said | null = null): Stand {
   const rule = ruleOf(sp, hybasId, countries, griis, away, pfaf, sea);
   if (rule.standing === "introduced" && !rule.checked && (rule.by === "local" || rule.by === "rule") && USGS_HOME.has(String(sp.scientificName))) rule.checked = LISTS.nas.name;
-  return farAlone(settle(rule, said, sp.map === "dendrobatidae" || sp.family === "Dendrobatidae" ? "santos" : /^(Astacidae|Cambaridae|Cambaroididae|Parastacidae|Unionidae|Margaritiferidae|Atyidae)$/.test(String(sp.family)) || ["crayfish", "unionida", "atyidae"].includes(String(sp.map)) ? "sealife" : "fishbase", Number(sp.count) || 0), said);
+  return farAlone(settle(rule, said, sp.map === "dendrobatidae" || sp.family === "Dendrobatidae" ? "santos" : /^(Astacidae|Cambaridae|Cambaroididae|Parastacidae|Unionidae|Margaritiferidae|Atyidae|Crocodylidae|Alligatoridae|Gavialidae)$/.test(String(sp.family)) || ["crayfish", "unionida", "atyidae", "crocodilians"].includes(String(sp.map)) ? "sealife" : "fishbase", Number(sp.count) || 0), said);
 }
 
 /** Far from home here: the USGS species profile (nas.er.usgs.gov) says which part of the world they are native to. */

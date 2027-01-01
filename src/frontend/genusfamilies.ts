@@ -6,7 +6,6 @@ export const FAMILY_GENERA: Record<string, string> = {
   Atherinidae: "Atherina Leptatherina",
   Atherinomoridae: "Alepidomus Teramulus",
   Alligatoridae: "Alligator Caiman Melanosuchus Paleosuchus",
-  Atyidae: "",
   Belonidae: "Belonion Potamorrhaphis Pseudotylosurus Xenentodon",
   Carcharhinidae: "Carcharhinus Glyphis",
   Channidae: "Channa",
