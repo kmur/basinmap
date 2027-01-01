@@ -1364,3 +1364,12 @@ Steps 3 (map views and links to tools) and 4 (a list of gaps) of the plan are **
   recorded in it, never `unseen`, `elsewhere` or "needs checking", and `ev`, `st` and `said` are not passed on, since they can rest on FishBase's lists (CC BY-NC).
 - `pageUnder` in people.ts: /collector?who=poll leads to /ichthyologists?who=poll. Ids are one per page, except `day`, a person and a group of artists.
 - The foot of each page names the source code, its license and the list of maps with their GBIF downloads.
+
+## 2027-01-01: museums and publications in the registry (knowledge graph, phase 1)
+
+- The registry has four new kinds of thing: museums (`institution`), their `collection`s, publications (`bp-0001`, publications.json) and single specimens (`jar:`, specimens.json). Rules 14 to 16 of data-pipeline/registry/README.md.
+- `/museum` and `/publication` (museum.html, publication.html, `registrypages.ts`): a list without `id`, a page with it. Data: `registry-pages.json` and `connections.json`, both written by `registry_site.py`, split by `registry_pages()` in build_dist.py. The build stops when one page would read more than 60 KB.
+- Links come from one row and stand on both pages. `implied()` in registry.py makes them; never add them by hand on a page.
+- Which species a publication described comes from the Catalogue of Life's citations (`publications.py`). Many species have none, *Neolamprologus toae* among them, so the lists are not complete and say so.
+- The counts on a museum's page are of the one first specimen we show per species, not of its collection.
+- Not built: the Tanganyika expedition and its stations, `reports` and `mentions` links, a public schema.

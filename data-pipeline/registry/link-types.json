@@ -594,6 +594,157 @@
    ],
    "rests_on": "The record names them as the one who identified the specimen.",
    "together": "no"
+  },
+  "wrote": {
+   "label": "wrote",
+   "inverse": "written by",
+   "from": [
+    "person",
+    "group"
+   ],
+   "to": [
+    "publication"
+   ],
+   "note": "Author of the text. Says nothing of who collected, and nothing of who went along.",
+   "roles": [
+    "author",
+    "publication"
+   ],
+   "rests_on": "The title page.",
+   "together": "no"
+  },
+  "describes": {
+   "label": "first described",
+   "inverse": "first described in",
+   "from": [
+    "publication"
+   ],
+   "to": [
+    "taxon",
+    "specimen"
+   ],
+   "note": "The name was first published there. Not that the species was found by its author.",
+   "roles": [
+    "publication",
+    "name"
+   ],
+   "rests_on": "The citation of the original description in the Catalogue of Life, or the publication itself.",
+   "together": "no"
+  },
+  "reports": {
+   "label": "reports records of",
+   "inverse": "recorded in",
+   "from": [
+    "publication"
+   ],
+   "to": [
+    "taxon",
+    "lake",
+    "place"
+   ],
+   "note": "The text itself documents that the species was there. A mention is not enough.",
+   "roles": [
+    "publication",
+    "species or water"
+   ],
+   "rests_on": "A page that gives the place and who found it.",
+   "together": "no"
+  },
+  "mentions": {
+   "label": "mentions",
+   "inverse": "mentioned in",
+   "from": [
+    "publication"
+   ],
+   "to": [
+    "taxon",
+    "person",
+    "group",
+    "expedition",
+    "lake",
+    "place",
+    "specimen",
+    "institution"
+   ],
+   "note": "Named in the text, and nothing more. The default where a text was not read closely.",
+   "roles": [
+    "publication",
+    "subject"
+   ],
+   "rests_on": "The name stands in the text.",
+   "together": "no"
+  },
+  "results-of": {
+   "label": "reports results of",
+   "inverse": "results published in",
+   "from": [
+    "publication"
+   ],
+   "to": [
+    "expedition",
+    "program"
+   ],
+   "note": "Reports on the journey or on what it brought back. Its author need not have gone along.",
+   "roles": [
+    "publication",
+    "journey"
+   ],
+   "rests_on": "Its title or text says so.",
+   "together": "no"
+  },
+  "worked-at": {
+   "label": "worked at",
+   "inverse": "visited by",
+   "from": [
+    "expedition",
+    "program"
+   ],
+   "to": [
+    "lake",
+    "place"
+   ],
+   "note": "The journey worked there. What lives there is another question.",
+   "roles": [
+    "journey",
+    "water"
+   ],
+   "rests_on": "The report or its list of stations.",
+   "together": "no"
+  },
+  "held-in": {
+   "label": "is kept in",
+   "inverse": "keeps",
+   "from": [
+    "specimen"
+   ],
+   "to": [
+    "collection",
+    "institution"
+   ],
+   "note": "Where the jar stands, not where the fish was caught.",
+   "roles": [
+    "specimen",
+    "collection"
+   ],
+   "rests_on": "The museum’s own record.",
+   "together": "no"
+  },
+  "type-of": {
+   "label": "is a type specimen of",
+   "inverse": "has the type specimen",
+   "from": [
+    "specimen"
+   ],
+   "to": [
+    "taxon"
+   ],
+   "note": "As the museum records it, for the name as first published.",
+   "roles": [
+    "specimen",
+    "name"
+   ],
+   "rests_on": "The museum’s record, or the publication.",
+   "together": "no"
   }
  }
 }
