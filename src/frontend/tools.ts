@@ -2,7 +2,7 @@
 // that needs a species or two river basins first asks for them on the map, one step at a time (toolStep). app.ts opens
 // them; ?tool=<id> in an address does the same. Unit-tested in tests/tools.test.mts.
 
-export type ToolId = "habitat" | "compare" | "with" | "screen" | "basins" | "countries" | "list" | "web" | "gaps" | "points" | "digitise" | "satellite" | "new" | "together" | "story" | "bag" | "collectors" | "names" | "genus";
+export type ToolId = "habitat" | "compare" | "with" | "screen" | "basins" | "countries" | "list" | "web" | "gaps" | "points" | "digitise" | "satellite" | "new" | "together" | "story" | "bag" | "collectors" | "killicollectors" | "names" | "genus";
 
 export interface Tool { id: ToolId; title: string; what: string; group: string; href?: string }
 
@@ -29,6 +29,7 @@ export const TOOLS: Tool[] = [
     href: EXTENSION_URL },
   { id: "story", group: "Tell a story", title: "Make a map story", what: "A few map views with your own words, shared as one link. No account needed." },
   { id: "collectors", group: "People and collections", title: "Historical collectors and collections", what: "Who caught the fishes and who named them, by kind of fish: Bates, Scheel, Günther, Trewavas and many more." },
+  { id: "killicollectors", group: "Killifish specialist tools", title: "Killifish collectors", what: "Scheel, Roloff, Radda and more: what they found, where and when." },
   { id: "bag", group: "Killifish specialist tools", title: "What’s behind the name on the bag?", what: "For killifish keepers: a label such as Fp. gardneri Makurdi, and the river, seasons and neighbors of that place." },
   { id: "names", group: "Killifish specialist tools", title: "Old killifish names", what: "How Haplochilus, Fundulus, Roloffia, Cynolebias and Rivulus were split, and what an old name is called today." },
 ];

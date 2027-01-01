@@ -8,7 +8,7 @@ export interface Claim { kind: "records" | "documented" | "inferred" | "unverifi
 /** The dam that made a lake. Its dates stay apart: a river is closed, a lake fills and a dam opens in different years. */
 export interface Dam {
   id: string; name: string; grand?: number; gdw?: number; at: [number, number]; river: string; height?: number; heightSource?: string; purpose?: string; purposeSource?: string;
-  periods: { before: number; after: number; why: string }; dates: { when: string; what: string; s: string }[]; passage?: string; passageSource?: string; claims: Claim[];
+  periods: { before: number; after: number; why: string; /** why the two times were sampled too differently to compare */ unlike?: string }; dates: { when: string; what: string; s: string }[]; passage?: string; passageSource?: string; claims: Claim[];
 }
 /** What kind of lake, as far as a source says: several values may hold at once. `s` is the source, `n` a note. */
 export type Kinds = Partial<Record<"origin" | "formed" | "water" | "flow" | "time", { v: string[]; s: string; n?: string }>>;

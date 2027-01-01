@@ -344,6 +344,9 @@
   {"id": "bm-0348", "type": "dam", "name": "Aswan High Dam", "same": {"grand": "4478"}},
   {"id": "bm-0349", "type": "lake-group", "name": "Lakes of Mexico’s central highlands"},
   {"id": "bm-0350", "type": "lake-group", "name": "Malili lakes"},
-  {"id": "bm-0351", "type": "dam", "name": "Itaipu Dam", "same": {"grand": "2432"}}
+  {"id": "bm-0351", "type": "dam", "name": "Itaipu Dam", "same": {"grand": "2432"}},
+  {"id": "bm-0352", "type": "dam", "name": "Cahora Bassa Dam", "same": {"grand": "4505"}},
+  {"id": "bm-0353", "type": "dam", "name": "Tucuruí Dam", "same": {"grand": "2365"}},
+  {"id": "bm-0354", "type": "dam", "name": "Hoover Dam", "same": {"grand": "610"}}
  ]
 }
