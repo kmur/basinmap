@@ -297,7 +297,8 @@ export function parseView(search: string, today: string): ViewState {
   const show = (p.get("show") || "").split(",").filter((x, i, all) => (x === "rivers" || x === "lakes") && all.indexOf(x) === i);
   if (show.length) v.show = show;
   if (/^bl-\d{4}$/.test(p.get("lake") || "")) v.lake = p.get("lake")!;
-  const pl = parseCountryCodes(p.get("pl") || "");
+  // 2027-01-01: "country=MY" beside no report was dropped without a word; it is read as pl=MY, which the address then says
+  const pl = parseCountryCodes(p.get("pl") || (p.get("report") ? "" : p.get("country") || p.get("countries")) || "");
   if (pl.length) {
     v.place = pl;
     if (p.get("pm") === "fade") v.placeMode = "fade";

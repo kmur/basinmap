@@ -403,10 +403,11 @@ class LocalBasinmapHandler(http.server.BaseHTTPRequestHandler):
             target = self.dist_dir / "index.html"
         if not target.is_file() and target.with_name(target.name + ".html").is_file():  # /river, as the site's host does
             target = target.with_name(target.name + ".html")
-        if not target.is_file():
-            target = self.dist_dir / "index.html"
+        known = target.is_file()
+        if not known:  # 2027-01-01: the page that says so, as the site's host does
+            target = self.dist_dir / ("404.html" if (self.dist_dir / "404.html").is_file() else "index.html")
         data = target.read_bytes()
-        self.send_response(200)
+        self.send_response(200 if known else 404)
         self.send_header("Content-Type", _guess_mime(target))
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "no-cache")

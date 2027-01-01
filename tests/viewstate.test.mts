@@ -184,3 +184,11 @@ test("2027-01-01: another map keeps the view and drops the species of the map le
   assert.equal(next("report=basin&level=06&basin=7060073990&shard=basins/7060073990.json"), "report=basin&level=06&basin=7060073990&shard=basins%2F7060073990.json");
   assert.equal(next("hl=1&dg=Nothobranchius&ov=cichlidae&rk=intro&taxon=family:Percidae&y=1900-1950"), "taxon=family%3APercidae&y=1900-1950");
 });
+
+test("2027-01-01: a country written in full in the address is the same as pl, once", () => {
+  for (const q of ["country=MY", "countries=MY,US-FL", "pl=MY&country=TH"]) assert.ok(parseView(`?dataset=gobies&taxon=genus:Periophthalmus&${q}`, "2027-01-01").place, q);
+  assert.equal(encodeView(parseView("?taxon=genus:Periophthalmus&country=MY", "2027-01-01")), "taxon=genus:Periophthalmus&pl=MY");
+  assert.deepEqual(parseView("?pl=MY&country=TH", "2027-01-01").place, ["MY"]);
+  assert.equal(parseView("?report=country&country=MY", "2027-01-01").place, undefined);
+  assert.equal(parseView("?country=Malaysia", "2027-01-01").place, undefined);
+});

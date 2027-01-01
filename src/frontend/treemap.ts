@@ -212,7 +212,7 @@ export function mountTree(outer: HTMLElement, o: TreeOptions): void {
             { id: "shore", type: "line", source: "cells", filter: ["==", ["get", "kind"], "shore"], layout: { "line-cap": "round", "line-join": "round", "line-sort-key": ["get", "on"] }, paint: { "line-color": ["get", "c"], "line-width": ["interpolate", ["linear"], ["zoom"], 3, 2.5, 6, 5, 10, 9], "line-opacity": ["interpolate", ["linear"], ["get", "o"], 0.18, 0.3, 0.5, 0.95] } },
             { id: "place", type: "line", source: "place", paint: { "line-color": "#0b2538", "line-width": 2 } }, { id: "names", type: "raster", source: "names" },
             { id: "spots", type: "circle", source: "spots", layout: { "circle-sort-key": ["get", "on"] }, paint: { "circle-radius": ["interpolate", ["linear"], ["get", "n"], 1, 5, 40, 11], "circle-color": ["get", "c"], "circle-opacity": ["get", "o"], "circle-stroke-color": "#fff", "circle-stroke-width": 1.2, "circle-stroke-opacity": ["get", "o"] } }] } });
-    } catch (_err) { map = null; el.innerHTML = `<p class="rv-loading">This browser cannot draw the map. The numbers are below.</p>`; return; }
+    } catch (_err) { map = null; el.innerHTML = `<p class="rv-loading">This browser cannot draw the map, which needs WebGL graphics. The numbers are below.</p>`; return; }
     map.addControl(new lib.NavigationControl({ showCompass: false }));
     map.touchZoomRotate.disableRotation();
     (el as any).map = map;

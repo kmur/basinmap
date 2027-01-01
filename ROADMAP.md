@@ -85,6 +85,20 @@ To evaluate, in this order:
 **Kept with every attribution** (`attributions.json`, checked by `registry.py`): the GBIF record it began with; when it was made there; the version of the source, which names who made it, and
 the day we read it; and our own review, apart from Bionomia's. Places of sensitive species follow the policy above, since the packages hold coordinates.
 
+## After the quality passes of January 1, 2027
+
+What was found and done: [docs/quality-passes-tracker.md](docs/quality-passes-tracker.md). Left for later, none of it approved yet:
+
+- **People and institutions from the regions themselves.** Counted on January 1, 2027: of 68 authors of names, 57 collectors and 18 illustrators with a page, 46 authors and collectors are from the United States and none is from Ghana, Nigeria, Cameroon, Mexico or Nicaragua. Candidates to check against sources before any page:
+  - *Mexico, goodeids and Lake Pátzcuaro:* José Álvarez del Villar and the Escuela Nacional de Ciencias Biológicas ([its Anales](https://biblat.unam.mx/hevila/AnalesdelaEscuelaNacionaldeCienciasBiologicas/1973/vol20/no1-4/9.pdf)), Fernando de Buen.
+  - *Nicaragua, cichlids of the lakes:* Jaime Villa ([bibliography](https://repositories.lib.utexas.edu/bitstream/2152/85521/2/Sunyer_etal_2021_JamieDVilla_bibliography.pdf)), author of a book on the country's freshwater fishes.
+  - *Ghana, Lake Volta:* [Letitia Obeng](https://en.wikipedia.org/wiki/Letitia_Obeng) and the Volta Basin Research Project. Their work was on the lake rather than on naming fishes, so a page has to say what it was.
+  A page is made where the records, names or papers carry it, not to fill a country.
+- **Lakes and type specimens.** A lake page links specimens only through the shared registry. Lake Volta has none, which is no fault: its fishes were named from the rivers long before the dam. To do: list for each lake the species described from it, with the specimen's GBIF number, and review by hand.
+- **Identifiers still missing:** 188 genera without a Catalogue of Life number (links search by name); IUCN assessment numbers, which need a key for the Red List's interface.
+- **Whole rivers:** land and climate for a whole river need BasinATLAS values added up over its basins by area. Only some columns may be averaged.
+- **Endemics that are no fishes:** read from the literature for Poso and Pátzcuaro. Towuti, Matano, Tanganyika and Baikal have published lists as well.
+
 ## Release checklist
 
 Each step waits for the one before it. Steps 3 to 8 need the owner.

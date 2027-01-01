@@ -8,7 +8,7 @@ import {
   OccurrenceProperties,
   ReleaseManifest,
   basinShardPath,
-  deduplicateApprovedOverlay,
+  approvedOnMap, deduplicateApprovedOverlay,
   layerPartitions,
   parsePmtilesHeaderBytes,
   resolveDataUrl,
@@ -294,7 +294,8 @@ interface AppState {
   manifest: ReleaseManifest | null;
   basinsGeojson: GeoJsonFeature[];
   snapshotOccurrences: GeoJsonFeature[];
-  approvedOccurrences: GeoJsonFeature[];
+  approvedOccurrences: GeoJsonFeature[]; // those of this map (showApproved)
+  approvedEverywhere: GeoJsonFeature[];
   deduplicatedCount: number;
   selectedMetric: string;
   selectedSpecies: string;
@@ -384,6 +385,7 @@ const state: AppState = {
   basinsGeojson: [],
   snapshotOccurrences: [],
   approvedOccurrences: [],
+  approvedEverywhere: [],
   deduplicatedCount: 0,
   selectedMetric: DEFAULT_METRIC,
   selectedSpecies: "",
@@ -8124,7 +8126,7 @@ function composeExport(mapCanvas: HTMLCanvasElement, ratio: number, title: strin
   const rf = describeFilters(state.recordFilters);
   const refs = referenceLayerNames(shownReferenceLayers()); // 2026-12-21: e.g. "HydroRIVERS rivers"
   const of = onOpeningView() || (coloursOverEveryMap() && !state.showOccurrences) ? "" : `${state.dataset ? state.dataset.title + " · " : ""}release ${manifest.current_version} · `;
-  const sub = `${of}basins: ${traceKey()?.label || metric.label}${refs.length ? ` · ${refs.join(" · ")}` : ""}${state.selection ? ` · species: ${state.selection.label}` : ""}${areasShown ? ` · shaded areas: ${areaRecords().toLocaleString("en-US")} records without coordinates` : ""}${rf ? ` · ${rf}` : ""}`;
+  const sub = `${of}basins: ${traceKey()?.label || metric.label}${refs.length ? ` · ${refs.join(" · ")}` : ""}${state.selection ? ` · species: ${state.selection.label}` : ""}${state.placeFilter ? ` · ${placeFilterText()}` : ""}${areasShown ? ` · shaded areas: ${areaRecords().toLocaleString("en-US")} records without coordinates` : ""}${rf ? ` · ${rf}` : ""}`;
   ctx.fillText(sub, pad, Math.round(29 * r), out.width - 2 * pad);
   ctx.drawImage(mapCanvas, 0, headerH);
   if (qrText) {
@@ -16680,7 +16682,10 @@ function renderBasemapSelector(): void {
 function populateSpeciesFilter(): void {
   const select = getEl("filter-species");
   if (!select) return;
+  const was = String((select as any).value || "");
+  select.querySelectorAll("option[value]:not([value=''])").forEach((o: any) => o.remove()); // 2027-01-01: filled again for the map's own names
   const names = new Set<string>();
+  if (state.taxonEntries.length) { getEl("filter-species-row")?.classList.add("hidden"); return; } // the taxon search takes its place
   for (const f of state.snapshotOccurrences) {
     const s = (f.properties as any).scientificName;
     if (typeof s === "string" && s) names.add(s);
@@ -16697,6 +16702,17 @@ function populateSpeciesFilter(): void {
       opt.textContent = name;
       select.appendChild(opt);
     });
+  if (names.has(was)) (select as any).value = was;
+  getEl("filter-species-row")?.classList.toggle("hidden", !names.size);
+}
+
+/** 2027-01-01: visitors' approved observations, only those of this map's species: as dots, in the species filter and in counts. */
+function setApproved(all: GeoJsonFeature[]): void {
+  state.approvedEverywhere = all;
+  state.approvedOccurrences = approvedOnMap(all, state.taxonEntries as any[], String(state.dataset?.id || "") === "invasive-watch");
+  populateSpeciesFilter();
+  const map = state.mapInstance;
+  if (state.usingMapLibre && map && map.getSource("approved")) map.getSource("approved").setData({ type: "FeatureCollection", features: state.approvedOccurrences });
 }
 
 /** Refresh the provisional overlay after a review decision (bypasses the 60 s edge cache once). */
@@ -16706,14 +16722,9 @@ async function reloadApprovedOverlay(): Promise<void> {
   try {
     const fc = await fetchJsonWithTimeout(`${url}?t=${Date.now()}`, 5000);
     const dedup = deduplicateApprovedOverlay(fc.features || [], state.snapshotOwnIds);
-    state.approvedOccurrences = dedup.uniqueFeatures;
+    setApproved(dedup.uniqueFeatures);
     state.deduplicatedCount = dedup.duplicateCount;
-    const map = state.mapInstance;
-    if (state.usingMapLibre && map && map.getSource("approved")) {
-      map.getSource("approved").setData({ type: "FeatureCollection", features: state.approvedOccurrences });
-    } else {
-      renderSvgMapFallback();
-    }
+    if (!state.usingMapLibre) renderSvgMapFallback();
   } catch (_err) {
     // The overlay refreshes on the next page load; the review itself is already saved.
   }
@@ -16910,6 +16921,9 @@ async function bootstrap(): Promise<void> {
   state.initialView = parseView(window.location.search, isoDate(new Date()));
   if (!embedMode) mapViewsLoad = fetchJsonWithTimeout("/map-views.json", 8000).catch(() => null);
   applyViewEarly(state.initialView);
+  if (named && !embedMode && state.datasets.length > 1 && !state.datasets.some((d) => d.id === named)) { // 2027-01-01: the killifish map stood there without a word
+    linkNote(`<p>We have no map called “${escapeHtml(named.slice(0, 60))}”. This is ${escapeHtml(String(state.dataset?.title || "another map"))}. <button type="button" class="link-btn" data-choose-map>Choose a map</button></p>`);
+  }
   state.countriesReady = loadCountries(manifest).catch(() => undefined);
 
   const versionBadge = getEl("badge-version");
@@ -16980,14 +16994,9 @@ async function bootstrap(): Promise<void> {
   }
   state.snapshotOwnIds = snapshotIds;
   const dedup = deduplicateApprovedOverlay(approvedFc.features || [], snapshotIds);
-  state.approvedOccurrences = dedup.uniqueFeatures;
   state.deduplicatedCount = dedup.duplicateCount;
-
-  populateSpeciesFilter();
-  const speciesRow = getEl("filter-species-row");
-  if (speciesRow && state.snapshotOccurrences.length === 0 && state.approvedOccurrences.length === 0) {
-    speciesRow.classList.add("hidden");
-  }
+  setApproved(state.taxonEntries.length || state.snapshotOccurrences.length ? dedup.uniqueFeatures : []);
+  void taxonomyReady.then(() => { if (!state.approvedEverywhere.length) setApproved(dedup.uniqueFeatures); }); // the map's names say which are its own
 
   if (embedMode && !webglAvailable()) showEmbedNoMap(); // 2026-12-14
   // 2026-12-24: the opening view first, so the map starts there: it used to open on the world, load its tiles, and fly
@@ -17001,7 +17010,7 @@ async function bootstrap(): Promise<void> {
   await taxonomyReady;
   if (!embedMode) setTimeout(() => void loadSpeciesLite(), 4000); // the fit of a species chosen later leaves its strays out
   // The taxon search replaces the old name dropdown when the release has a species index.
-  if (speciesRow && state.taxonEntries.length) speciesRow.classList.add("hidden");
+  populateSpeciesFilter();
   if (!mlReady) {
     switchToSvgFallback("Interactive Vector SVG (PMTiles-backed)");
   }

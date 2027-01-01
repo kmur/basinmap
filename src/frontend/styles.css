@@ -2761,3 +2761,8 @@ body.simple-map-on .needs-webgl { display: none; }
 .ties-list, .ties-more { margin: 0 0 0.5rem; padding-left: 1.1rem; font-size: 0.85rem; }
 .ties-list li, .ties-more li { margin: 0.15rem 0; }
 .ties p { margin: 0.35rem 0; }
+
+/* 2027-01-01: crosses that close something are as large as a fingertip on a phone */
+@media (max-width: 700px), (pointer: coarse) {
+  button[aria-label^="Close"] { min-width: 44px; min-height: 44px; }
+}

@@ -299,3 +299,16 @@ export function deduplicateApprovedOverlay(
 
   return { uniqueFeatures, duplicateCount };
 }
+
+/** 2027-01-01: the approved observations that belong on this map. Visitors send in any species, and one file serves every map:
+ *  a coho salmon stood among the gobies, as a dot and as the only name in "Filter species". A species, synonym or genus of the
+ *  map decides; the watch list takes its own species only. Without a list of names (the small demo) all stay. */
+export function approvedOnMap(features: GeoJsonFeature[], entries: { kind: string; label: string }[], watchList = false): GeoJsonFeature[] {
+  if (!entries.length) return features;
+  const plain = (s: unknown) => String(s ?? "").trim().toLowerCase();
+  const names = new Set(entries.filter((e) => e.kind !== "common" && e.kind !== "family" && !(watchList && e.kind === "genus")).map((e) => plain(e.label)));
+  return features.filter((f) => {
+    const name = plain((f.properties as any)?.scientificName);
+    return names.has(name) || names.has(name.split(" ").slice(0, 2).join(" ")) || (!watchList && names.has(name.split(" ")[0]));
+  });
+}

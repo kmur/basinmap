@@ -320,7 +320,7 @@ function tripMap(el: any, spots: [number, number][], dots: any): any {
   try {
     if (!v) throw new Error("no place");
     return pageMap(el, v, dots, [{ id: "dots", type: "circle", source: "dots", layout: { "circle-sort-key": ["get", "on"] }, paint: { "circle-radius": ["case", ["==", ["get", "on"], 1], 11, ["==", ["get", "no"], ""], 5, 7], "circle-color": ["case", ["==", ["get", "on"], 1], "#c2410c", ["==", ["get", "no"], ""], "#94a3b8", "#0b2c42"], "circle-opacity": 0.9, "circle-stroke-color": "#fff", "circle-stroke-width": 1.5 } }]);
-  } catch (_err) { el.innerHTML = `<p class="rv-loading">This browser cannot draw the map. The stops are in the list.</p>`; return null; }
+  } catch (_err) { el.innerHTML = `<p class="rv-loading">This browser cannot draw the map, which needs WebGL graphics. The stops are in the list.</p>`; return null; }
 }
 
 const GAPS: Record<Gap, [string, string]> = { point: ["Without coordinates", "without coordinates"], year: ["Without a year", "without a year of collecting"], place: ["Without a place name", "without a place name"],
