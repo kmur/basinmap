@@ -135,6 +135,8 @@ def main() -> None:
         root = f"/releases/{d['version']}"
         taxa = taxa_of((man["provenance"].get("gbif_query") or {}).get("predicate"))
         assert taxa, d["id"]
+        # species the map lists without dots are not in its GBIF query (datasets.py no_points)
+        taxa += [str(x["key"]) for x in (man["counts"].get("record_rules") or {}).get("no_points") or []]
         return (get(a.data, f"{root}/species_index.json")["species"], get(a.data, f"{root}/species_basins.json")["species"], by_species(taxa, []),
                 by_species(taxa, [("hasCoordinate", "true"), ("hasGeospatialIssue", "false")]))
 

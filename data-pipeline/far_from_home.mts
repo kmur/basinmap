@@ -8,14 +8,14 @@
 // Reads species_index.json and species_basins.json of every map (about 100 files), so give it a local copy where there is
 // one. Run it after nativity.py and nativity_more.py whenever maps are new. It uses the site's own rules (riverlife.ts).
 import { readFileSync, writeFileSync } from "node:fs";
-import { NOT_FISH_MAPS } from "../src/frontend/animals.ts";
 import { judgeBasins } from "../src/frontend/profilesets.ts";
 
 /** Further than this from every basin with a source, and with fewer records than that: uncertain. The distance is that of
  *  far_records.py beyond which a record never comes back; ten records at one place are no slip of the pen. */
 const FAR_KM = 1500;
-/** Mussels, crayfishes and the other animals that are no fishes have lists for the United States and Europe alone, so a gap elsewhere says less. */
+/** Mussels and crayfishes have lists for the United States and Europe alone, so a gap elsewhere says less. */
 const FAR_KM_SHELL = 3000;
+const SHELL = new Set(["unionida", "crayfish"]);
 /** They swim from river to river through the sea (ROVERS in species_lite.py). */
 const ROVERS = new Set(["Mugilidae", "Kuhliidae", "Megalopidae", "Centropomidae", "Syngnathidae", "Pristidae", "Carcharhinidae"]);
 const FEW = 10;
@@ -50,7 +50,7 @@ for (const [id, version] of local("basin-maps").maps as string[][]) {
     const uses = judgeBasins({ key: s.key, name: s.name, family: s.family, map: id }, basins.species[s.key] || [], basins.basin_info || {}, env, lite, lists);
     const home = uses.filter((b) => b.standing === "wild" && b.checked).map((b) => env.get(b.id)).filter((x) => typeof x?.[1] === "number") as any[][];
     if (!home.length) continue; // no source anywhere: nothing to measure from
-    const away = uses.filter((b) => { const at = env.get(b.id); return b.standing === "wild" && !b.checked && typeof at?.[1] === "number" && home.every((h) => km(at, h) > (NOT_FISH_MAPS.has(id) ? FAR_KM_SHELL : FAR_KM)); });
+    const away = uses.filter((b) => { const at = env.get(b.id); return b.standing === "wild" && !b.checked && typeof at?.[1] === "number" && home.every((h) => km(at, h) > (SHELL.has(id) ? FAR_KM_SHELL : FAR_KM)); });
     // much of the species lies out there: then the lists are poor, not the records
     const sum = (list: { records: number }[]) => list.reduce((a, b) => a + b.records, 0);
     if (sum(away) > SHARE * sum(uses.filter((b) => b.standing === "wild"))) continue;

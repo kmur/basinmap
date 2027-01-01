@@ -20,6 +20,8 @@ const SHORT: [RegExp, string][] = [
   [/^records on gbif/i, "GBIF records"],
   [/^records without coord/i, "Without coordinates"],
   [/^family tree/i, "Family tree"],
+  [/^its relatives/i, "Relatives"],
+  [/^how it is tied to fresh water/i, "Ties to water"],
   [/^(how this .* reached science|its name through time)/i, "History"],
   [/^historical drawings/i, "Drawings"],
   [/^photos/i, "Photos"],
