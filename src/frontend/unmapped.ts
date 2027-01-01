@@ -16,9 +16,9 @@ import { countryOf, placeOn } from "./labelplaces.ts";
 export interface NoPoint { key: string; code: string; state: string; locality: string; words: string; water: string; held: boolean; skip: "" | "captive" | "fossil" | "kept" }
 /** {folded name of a state or province: "key key"} of one country: /state-names/<CC>.json. */
 export type StateNames = Record<string, string>;
-export type Tier = "basin" | "river" | "state" | "country";
+export type Tier = "shore" | "basin" | "river" | "state" | "country" | "lake"; // shore, lake: only for fishes of one lake (lakeshore.ts)
 export interface Area { tier: Tier; ids: string[]; code: string; label: string; how: string; quote?: string;
-  basins?: string; placed?: boolean } // `basins`: their names, where the label above is the places'; `placed`: the record names a place closer than a state
+  at?: [number, number]; basins?: string; placed?: boolean } // `basins`: their names, where the label above is the places'; `placed`: the record names a place closer than a state
 
 const s = (v: any) => (v === undefined || v === null ? "" : String(v).trim());
 const plain = (t: any) => s(t).replace(/ß/g, "ss").replace(/æ/gi, "ae").replace(/œ/gi, "oe").replace(/ø/gi, "o").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
@@ -216,7 +216,7 @@ async function basinArea(points: [number, number][], code: string, how: string, 
   const ids = [...new Set(hits.map((h) => h.id))];
   if (!ids.length || ids.length > most || hits.length < points.length / 2) return null;
   const label = named || [...new Set(hits.map((h) => h.name))].join(" or ");
-  return { tier: "basin", ids, code, label, how, quote, basins: [...new Set(hits.map((h) => h.name))].join(" or ") };
+  return { tier: "basin", ids, code, label, how, quote, at: points[0], basins: [...new Set(hits.map((h) => h.name))].join(" or ") };
 }
 
 let countryWords: Map<string, string> | null = null;
@@ -260,7 +260,8 @@ async function betweenArea(p: NoPoint, code: string, look: Lookups): Promise<Are
   }
   if ( km(at[0], at[1]) > APART) return null;
   const steps = Math.max(1, Math.ceil(km(at[0], at[1]) / 8)), way = Array.from({ length: steps + 1 }, (_x, i): [number, number] => [at[0][0] + ((at[1][0] - at[0][0]) * i) / steps, at[0][1] + ((at[1][1] - at[0][1]) * i) / steps]);
-  return basinArea(way, code, `The label says ${UNSURE.test(plain(p.locality)) ? "“presumably” " : ""}between these two places. Shaded are the river basins on the way.`, p.locality, look, ON_THE_WAY, `Between ${two[0]} and ${two[1]}`);
+  const on = await basinArea(way, code, `The label says ${UNSURE.test(plain(p.locality)) ? "“presumably” " : ""}between these two places. Shaded are the river basins on the way.`, p.locality, look, ON_THE_WAY, `Between ${two[0]} and ${two[1]}`);
+  return on && { ...on, at: undefined }; // no one place
 }
 
 const MUCH = /\b(river|rio|riv|creek|lake|lac|lago|laguna|province|prov|state|district|county|co|chiefdom|region|department|dept|division|mountains?|mount|mt|islands?|isle|isla|ile|national|park|forest|reserve|basin|drainage|delta|africa|afrika|america|amerika|asia|asien|europe|europa|coast|bay|gulf|sea|ocean|road|route|highway|hwy|bridge|swamp|stream|pond|ponds|market|museum|aquarium|north|south|east|west|northern|southern|eastern|western|upper|lower|central|locality|station|site|expedition|collected|type|valley|plateau|street|university|farm|between|type locality|colony|parish|township|municipio|mun|sheet|feuille|canal|crique|chaung|atoll|islet|kabupaten|kecamatan|camp|beach|falls|harbou?r|port|tributary|affluent|affl|zufluss)\b/;
@@ -315,7 +316,7 @@ async function townArea(p: NoPoint, code: string, names: StateNames | null, own:
   const shared = found[0].ids.filter((id) => found.every((f) => f.ids.includes(id))), ids = shared.length ? shared : [...new Set(found.flatMap((f) => f.ids))];
   if (ids.length > MOST_BASINS) return null;
   const labels = shared.length ? shared.map((id) => found[0].labels[found[0].ids.indexOf(id)] || found[0].labels[0]) : found.flatMap((f) => f.labels);
-  return { tier: "basin", ids, code, label: [...new Set(labels)].join(" or "), how: `The label names ${[...new Set(found.map((f) => f.name))].join(" and ")}.`, quote: p.locality };
+  return { tier: "basin", ids, code, at: points[0], label: [...new Set(labels)].join(" or "), how: `The label names ${[...new Set(found.map((f) => f.name))].join(" and ")}.`, quote: p.locality };
 }
 
 const BORDER = /\b(border|grenz[a-z]*|frontier|frontiere|frontera|fronteira)\b/;
@@ -361,7 +362,7 @@ export type Care = "" | "basin" | "country";
 export async function areaOf(p: NoPoint, look: Lookups, o: { careful: Care; country: (code: string) => string; far?: boolean }): Promise<Area | null> {
   const a = await closestArea(p, look, o);
   if (!a || o.careful !== "basin") return a;
-  return { ...a, label: a.basins || a.label, how: a.tier === "basin" ? "The basin of the place on the label." : a.tier === "river" ? a.how : "", quote: "" };
+  return { ...a, at: undefined, label: a.basins || a.label, how: a.tier === "basin" ? "The basin of the place on the label." : a.tier === "river" ? a.how : "", quote: "" };
 }
 /** The country of a record without one in its country field, when a part of its label is the name of just one: "Cameroon, Bonge". */
 function soleCountry(text: string): string {
@@ -413,7 +414,7 @@ async function closestArea(p: NoPoint, look: Lookups, o: { careful: Care; countr
 }
 
 export interface AreaGroup { area: Area; records: number; keys: string[]; quotes: string[]; placed?: boolean }
-const RANK: Record<Tier, number> = { basin: 0, river: 1, state: 2, country: 3 };
+const RANK: Record<Tier, number> = { shore: 0, basin: 0, river: 1, state: 2, country: 3, lake: 4 };
 
 /** Areas with their records, the most exact first. */
 export function groupAreas(found: { area: Area | null; list: NoPoint[] }[]): AreaGroup[] {
@@ -455,11 +456,11 @@ const many = (n: number, one: string, more = `${one}s`) => `${n.toLocaleString("
 export const AREAS_NOTE = "Shaded areas are our reading of the words on these records. The fish was found somewhere inside them, if the label and its name are right; it was not found all over them. They count in no basin and in no number on this site.";
 export const WITHHELD_NOTE = "The authors of this species keep its site back, so we show the country only.";
 export const CAREFUL_NOTE = "This species is threatened or traded, so we stop at the river basin and do not say which place on a label led to it.";
-const WHAT: Record<Tier, string> = { basin: "River basin", river: "River named on the label", state: "State or province", country: "Country only" };
+const WHAT: Record<Tier, string> = { basin: "River basin", river: "River named on the label", state: "State or province", country: "Country only", shore: "Shore", lake: "No closer place than the lake" };
 
 /** The list of areas. `id` of a button is its place in `groups`. */
 export function areasHtml(groups: AreaGroup[], esc: (v: any) => string): string {
-  return `<ul class="np-list">${groups.map((g, i) => `<li><span class="np-swatch np-${g.area.tier} ${g.area.tier === "country" || g.area.tier === "state" ? "np-open" : `np-n${shadeOf(g.records)}`}" aria-hidden="true"></span><div><button type="button" class="link-btn" data-np-area="${i}">${esc(g.area.label)}</button>
+  return `<ul class="np-list">${groups.map((g, i) => `<li><span class="np-swatch np-${g.area.tier} ${["country", "state", "lake"].includes(g.area.tier) ? "np-open" : `np-n${shadeOf(g.records)}`}" aria-hidden="true"></span><div><button type="button" class="link-btn" data-np-area="${i}">${esc(g.area.label)}</button>
       <span class="muted">${esc(WHAT[g.area.tier])} · ${esc(many(g.records, "record"))}</span>
       ${g.quotes.length || g.area.how ? `<div class="muted-note">${g.quotes.length ? `“${g.quotes.slice(0, 3).map(esc).join("”, “")}”${g.quotes.length > 3 ? ` and ${g.quotes.length - 3} more` : ""}. ` : ""}${g.quotes.length > 1 ? "" : esc(g.area.how)}</div>` : ""}</div></li>`).join("")}</ul>`;
 }
