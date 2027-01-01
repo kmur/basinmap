@@ -318,6 +318,29 @@ def first_years(dist: Path) -> None:
     (dist / "ichthyologists.json").write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
 
+def lake_ways(data: Path, dist: Path) -> None:
+    """2027-01-01: lake-ways.json for lakeways.ts: the lakes with a page by species, genus, country and level 6 basin, read from the files
+    of the lakes. Only species their pages count as recorded in the lake, and nothing of a published list (FishBase's is CC BY-NC)."""
+    if not (data / "lake-pages.json").exists():
+        return
+    lakes = json.loads((data / "lake-pages.json").read_text(encoding="utf-8"))["lakes"]
+    out: dict = {"lakes": {k["id"]: k["name"] for k in lakes}, "species": {}, "genera": {}, "countries": {}, "basins": {}}
+    for lake in lakes:
+        doc, genera = json.loads((data / f"lake-{lake['id']}.json").read_text(encoding="utf-8")), {}
+        for s in doc["species"]:
+            if s.get("ev") in ("published", "recorded") and not s.get("home") and not s.get("said"):
+                out["species"].setdefault(s["k"], []).append(lake["id"])
+                genus = s["n"].split()[0]
+                genera[genus] = genera.get(genus, 0) + 1
+        for genus, n in genera.items():
+            out["genera"].setdefault(genus, []).append([lake["id"], n])
+        for code in lake["countries"]:
+            out["countries"].setdefault(code, []).append(lake["id"])
+        for basin, _ in doc["basins"]:
+            out["basins"].setdefault(str(basin), []).append(lake["id"])
+    (dist / "lake-ways.json").write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+
 def people_index(data: Path, dist: Path) -> None:
     """2026-12-31: people-index.json, by which every page recognizes the people who have a page here (people.ts): made at each build from
     the registry and the lists on their pages (data-pipeline/people_index.py). A clash stops the build."""
@@ -732,6 +755,7 @@ def build_dist() -> Dict[str, Path]:
     page_families(FRONTEND_DIR / "data", DIST_DIR)
     person_pictures(FRONTEND_DIR / "data", DIST_DIR)
     people_index(FRONTEND_DIR / "data", DIST_DIR)
+    lake_ways(FRONTEND_DIR / "data", DIST_DIR)
     split_villages(FRONTEND_DIR / "data" / "killi-villages.txt", DIST_DIR / "villages")
     split_shapes(FRONTEND_DIR / "data", DIST_DIR)
     split_states(FRONTEND_DIR / "data" / "state-names.json", DIST_DIR / "state-names")

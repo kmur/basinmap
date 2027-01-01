@@ -4,7 +4,7 @@
 // 2026-12-26: a person with `all` (George Latimer Bates, Dirk Thys van den Audenaerde, William John Ansorge) has every fish they collected, not only killifishes: their page adds
 // the groups of fishes, the rivers with their names today, the years in which the museum entered the fish, and their other animals and plants.
 
-import { authorHtml } from "./people.ts";
+import { authorHtml, pageUnder, peopleIndex } from "./people.ts";
 import { beforeCollections } from "./beforecollections.ts";
 import { addWorldNames, nameOfBasin, parseBasinNames } from "./basinnames.ts";
 import { askedKind, fillKinds, fishThumb, fishesDrawn, isKind, kindLists, type Card as Drawer, type Drawn } from "./drawings.ts";
@@ -503,6 +503,8 @@ async function start(): Promise<void> {
     const p: Person | undefined = card && (await read(`collector-${card.id}`)).people[0];
     $("col-data").innerHTML = `Records: <a href="https://www.gbif.org">GBIF</a>, read on ${esc(new Date(`${p?.read || front.read}T12:00:00Z`).toLocaleDateString("en-US", { day: "numeric", month: "long", year: "numeric" }))}. <details class="col-more"><summary>The ${front.datasets.length} collections and lists they come from</summary>${front.datasets.map((d) => `<a href="https://www.gbif.org/dataset/${esc(d.key)}">${esc(d.title)}</a> (${esc(d.licence)})`).join(", ")}.</details>`;
     if (p) $("col-data").insertAdjacentHTML("beforeend", origins("collector"));
+    const other = !p && who ? pageUnder(await peopleIndex(), who, "/collector") : "";
+    if (other) { window.location.replace(other); return; }
     if (!p) {
       const [named, drew] = await Promise.all([read("ichthyologists"), read("illustrators").catch(() => ({ people: [] }))]);
       drawAll(front.people, drew.people, named.people, { role: ask.get("role") || "", group: ask.get("group") || "", decade: ask.get("decade") || "", nation: ask.get("nation") || "" }); return; }
