@@ -2410,6 +2410,10 @@
    "t": "Cook and others (2024), Sound production in Danionella cerebrum, PNAS 121",
    "u": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10927587"
   },
+  "degrave2008": {
+   "t": "De Grave, Cai and Anker (2008), Global diversity of shrimps in freshwater, Hydrobiologia 595",
+   "u": "https://doi.org/10.1007/s10750-007-9024-2"
+  },
   "electriceel": {
    "t": "Wikipedia: Electric eel",
    "u": "https://en.wikipedia.org/wiki/Electric_eel"
@@ -2418,6 +2422,10 @@
    "t": "FishBase, version 04/2025, table of orders",
    "u": "https://www.fishbase.org"
   },
+  "fws2025shrimp": {
+   "t": "U.S. Fish and Wildlife Service (2025), Ecological risk screening summary: cherry shrimp",
+   "u": "https://www.fws.gov/sites/default/files/documents/2025-06/ecological-risk-screening-summary-cherry-shrimp-june-2025.pdf"
+  },
   "graf2006": {
    "t": "Graf and Cummings (2006), Palaeoheterodont diversity, Zoological Journal of the Linnean Society",
    "u": "https://experts.illinois.edu/en/publications/palaeoheterodont-diversity-mollusca-trigonioida-unionoida-what-we/"
@@ -2425,6 +2433,14 @@
   "helpers2005": {
    "t": "Stiver and others (2005), Relatedness and helping in fish, Proceedings of the Royal Society B 272",
    "u": "https://pmc.ncbi.nlm.nih.gov/articles/PMC1559835"
+  },
+  "iucncsg": {
+   "t": "IUCN Crocodile Specialist Group, Crocodilian species",
+   "u": "https://www.iucncsg.org/pages/Crocodilian-Species.html"
+  },
+  "iucngisd1206": {
+   "t": "IUCN Global Invasive Species Database: Caiman crocodilus",
+   "u": "https://www.iucngisd.org/gisd/species.php?sc=1206"
   },
   "lacantunia2005": {
    "t": "Rodiles-Hernández and others (2005), Lacantunia enigmatica, Zootaxa 1000",
@@ -2466,6 +2482,14 @@
    "t": "Wikipedia: Alaska blackfish",
    "u": "https://en.wikipedia.org/wiki/Alaska_blackfish"
   },
+  "wiki:Alligator": {
+   "t": "Wikipedia: Alligator",
+   "u": "https://en.wikipedia.org/wiki/Alligator"
+  },
+  "wiki:Alligatoridae": {
+   "t": "Wikipedia: Alligatoridae",
+   "u": "https://en.wikipedia.org/wiki/Alligatoridae"
+  },
   "wiki:Aphaniidae": {
    "t": "Wikipedia: Aphaniidae",
    "u": "https://en.wikipedia.org/wiki/Aphaniidae"
@@ -2489,6 +2513,10 @@
   "wiki:Astacopsis_gouldi": {
    "t": "Wikipedia: Astacopsis gouldi",
    "u": "https://en.wikipedia.org/wiki/Astacopsis_gouldi"
+  },
+  "wiki:Atyidae": {
+   "t": "Wikipedia: Atyidae",
+   "u": "https://en.wikipedia.org/wiki/Atyidae"
   },
   "wiki:Ayu_sweetfish": {
    "t": "Wikipedia: Ayu sweetfish",
@@ -2514,6 +2542,10 @@
    "t": "Wikipedia: Butidae",
    "u": "https://en.wikipedia.org/wiki/Butidae"
   },
+  "wiki:Caiman": {
+   "t": "Wikipedia: Caiman",
+   "u": "https://en.wikipedia.org/wiki/Caiman"
+  },
   "wiki:Campellolebias": {
    "t": "Wikipedia: Campellolebias",
    "u": "https://en.wikipedia.org/wiki/Campellolebias"
@@ -2521,6 +2553,10 @@
   "wiki:Candiru_(fish)": {
    "t": "Wikipedia: Candiru (fish)",
    "u": "https://en.wikipedia.org/wiki/Candiru_(fish)"
+  },
+  "wiki:Caridina": {
+   "t": "Wikipedia: Caridina",
+   "u": "https://en.wikipedia.org/wiki/Caridina"
   },
   "wiki:Central_stoneroller": {
    "t": "Wikipedia: Central stoneroller",
@@ -2553,6 +2589,18 @@
   "wiki:Crenichthys_baileyi": {
    "t": "Wikipedia: Crenichthys baileyi",
    "u": "https://en.wikipedia.org/wiki/Crenichthys_baileyi"
+  },
+  "wiki:Crocodile": {
+   "t": "Wikipedia: Crocodile",
+   "u": "https://en.wikipedia.org/wiki/Crocodile"
+  },
+  "wiki:Crocodilia": {
+   "t": "Wikipedia: Crocodilia",
+   "u": "https://en.wikipedia.org/wiki/Crocodilia"
+  },
+  "wiki:Crocodylus": {
+   "t": "Wikipedia: Crocodylus",
+   "u": "https://en.wikipedia.org/wiki/Crocodylus"
   },
   "wiki:Cualac_tessellatus": {
    "t": "Wikipedia: Cualac tessellatus",
@@ -2614,6 +2662,10 @@
    "t": "Wikipedia: Gastromyzontidae",
    "u": "https://en.wikipedia.org/wiki/Gastromyzontidae"
   },
+  "wiki:Gharial": {
+   "t": "Wikipedia: Gharial",
+   "u": "https://en.wikipedia.org/wiki/Gharial"
+  },
   "wiki:Gobionidae": {
    "t": "Wikipedia: Gobionidae",
    "u": "https://en.wikipedia.org/wiki/Gobionidae"
@@ -2666,6 +2718,10 @@
    "t": "Wikipedia: Limnothrissa",
    "u": "https://en.wikipedia.org/wiki/Limnothrissa"
   },
+  "wiki:List_of_crocodilians": {
+   "t": "Wikipedia: List of crocodilians",
+   "u": "https://en.wikipedia.org/wiki/List_of_crocodilians"
+  },
   "wiki:Mahseer": {
    "t": "Wikipedia: Mahseer",
    "u": "https://en.wikipedia.org/wiki/Mahseer"
@@ -2697,6 +2753,10 @@
   "wiki:Nematogenys_inermis": {
    "t": "Wikipedia: Nematogenys inermis",
    "u": "https://en.wikipedia.org/wiki/Nematogenys_inermis"
+  },
+  "wiki:Neocaridina_davidi": {
+   "t": "Wikipedia: Neocaridina davidi",
+   "u": "https://en.wikipedia.org/wiki/Neocaridina_davidi"
   },
   "wiki:New_Zealand_grayling": {
    "t": "Wikipedia: New Zealand grayling",
@@ -2737,6 +2797,10 @@
   "wiki:Parastacidae": {
    "t": "Wikipedia: Parastacidae",
    "u": "https://en.wikipedia.org/wiki/Parastacidae"
+  },
+  "wiki:Paratya_curvirostris": {
+   "t": "Wikipedia: Paratya curvirostris",
+   "u": "https://en.wikipedia.org/wiki/Paratya_curvirostris"
   },
   "wiki:Paretroplus": {
    "t": "Wikipedia: Paretroplus",
@@ -3122,9 +3186,10 @@
    "id": "order:Decapoda",
    "rank": "order",
    "name": "Decapoda",
-   "text": "Crayfishes stand for this order here. It also holds crabs, shrimps and lobsters, which are not on our maps. Freshwater crayfishes are crustaceans with a hard shell and a pair of strong claws. More than 640 species are known, in two separate groups: one in the Northern Hemisphere, richest in eastern North America, and one in the Southern, richest in Australia. Africa has no native crayfish, apart from Madagascar. Some species that were moved to other countries have done great harm to native crayfishes.",
+   "text": "Crayfishes and one family of freshwater shrimp, the Atyidae, stand for this order here. It also holds crabs, lobsters, river prawns and the shrimps of the sea, which are not on our maps. More than 640 crayfishes are known, in two separate groups: one in the Northern Hemisphere, richest in eastern North America, and one in the Southern, richest in Australia. Africa has no native crayfish, apart from Madagascar, but it has many freshwater shrimp. Some species that were moved to other countries have done great harm to native crayfishes.",
    "sources": [
     "crandall2016",
+    "degrave2008",
     "wiki:Parastacidae",
     "wiki:Crayfish"
    ],
@@ -3134,8 +3199,8 @@
     "6163317296",
     0
    ],
-   "written": "2026-12-27",
-   "mark": "f09368904804",
+   "written": "2027-01-01",
+   "mark": "8019855ed2c8",
    "status": "draft"
   },
   {
@@ -3695,6 +3760,24 @@
    ],
    "written": "2026-12-31",
    "mark": "3bffcd8fd44f",
+   "status": "draft"
+  },
+  {
+   "id": "order:Crocodylia",
+   "rank": "order",
+   "name": "Crocodylia",
+   "text": "Crocodiles, alligators, caimans and gharials: reptiles, not fishes, that share the warm rivers and lakes where many of our fishes live. Birds are their closest living relatives. About 26 species are recognized, most of them in fresh water; the American and the saltwater crocodile also swim out to sea. Females lay eggs in a hole or a mound of plants and carry the young to the water in the mouth. Nest temperature decides their sex. Hunting for skins and the loss of wetlands brought many species close to extinction.",
+   "sources": [
+    "iucncsg",
+    "wiki:Crocodilia",
+    "wiki:List_of_crocodilians"
+   ],
+   "photo": [
+    "ZKNP",
+    "Crocodylus porosus"
+   ],
+   "written": "2027-01-01",
+   "mark": "1d197964b9ed",
    "status": "draft"
   },
   {
@@ -7939,6 +8022,79 @@
    ],
    "written": "2026-12-31",
    "mark": "a16a48dcc4bf",
+   "status": "draft"
+  },
+  {
+   "id": "family:Atyidae",
+   "rank": "family",
+   "name": "Atyidae",
+   "common": "Freshwater shrimp",
+   "text": "The largest family of shrimp in fresh water, richest in southern and eastern Asia. Brushes on the first two pairs of legs sweep up thin films of microbes or filter food from the current. Some species grow up entirely in fresh water; the young of many others need brackish or sea water first. Dozens live only in caves, and a few in salty pools near the coast. River prawns are another family.",
+   "sources": [
+    "degrave2008",
+    "wiki:Atyidae"
+   ],
+   "photo": [
+    "8VKZ6",
+    "Paratya curvirostris"
+   ],
+   "written": "2027-01-01",
+   "mark": "172e79b05af0",
+   "status": "draft"
+  },
+  {
+   "id": "family:Crocodylidae",
+   "rank": "family",
+   "name": "Crocodylidae",
+   "common": "True crocodiles",
+   "text": "Crocodiles of Africa, Asia, Australia and the Americas, from dwarf crocodiles under two meters to the saltwater crocodile, which can pass six. Glands on the tongue get rid of salt, and two species travel by sea. When the mouth is closed the lower teeth still show, which tells them from alligators. The female guards her nest of eggs in sand or in a heap of plants.",
+   "sources": [
+    "iucncsg",
+    "wiki:Crocodile"
+   ],
+   "photo": [
+    "ZKNP",
+    "Crocodylus porosus"
+   ],
+   "written": "2027-01-01",
+   "mark": "8426e7d9f325",
+   "status": "draft"
+  },
+  {
+   "id": "family:Alligatoridae",
+   "rank": "family",
+   "name": "Alligatoridae",
+   "common": "Alligators and caimans",
+   "text": "Two alligators, one of the southeastern United States and one of the Yangtze valley in China, and six caimans of Central and South America. They live in fresh water: rivers, lakes, swamps and marshes. Cuvier's dwarf caiman stays under about a meter and a half, while the American alligator and the black caiman can grow longer than four. In the wild the Chinese alligator is among the rarest reptiles.",
+   "sources": [
+    "wiki:Alligatoridae",
+    "wiki:Alligator",
+    "wiki:Caiman"
+   ],
+   "photo": [
+    "BTRB",
+    "Alligator mississippiensis"
+   ],
+   "written": "2027-01-01",
+   "mark": "29007e84ee47",
+   "status": "draft"
+  },
+  {
+   "id": "family:Gavialidae",
+   "rank": "family",
+   "name": "Gavialidae",
+   "common": "Gharials",
+   "text": "Two crocodilians with long, very narrow jaws. The gharial of the rivers of northern India and Nepal eats mainly fish, and old males carry a knob on the tip of the snout. Its range shrank to about one fiftieth of what it was, and it is critically endangered. The false gharial lives in Southeast Asia; whether it belongs here was long debated.",
+   "sources": [
+    "wiki:Gharial",
+    "wiki:List_of_crocodilians"
+   ],
+   "photo": [
+    "3FFQ3",
+    "Gavialis gangeticus"
+   ],
+   "written": "2027-01-01",
+   "mark": "ce63533453d1",
    "status": "draft"
   },
   {
@@ -12392,6 +12548,125 @@
    ],
    "written": "2026-12-31",
    "mark": "8b6d6d9fdd01",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Caridina",
+   "rank": "genus",
+   "name": "Caridina",
+   "text": "The largest genus of freshwater shrimp, with about 340 species in the tropics and subtropics of Asia, Africa and Oceania. Many live among the plants along lake shores. They filter the water and eat what they find. More than fifty are threatened.",
+   "sources": [
+    "wiki:Caridina",
+    "degrave2008"
+   ],
+   "photo": [
+    "8VKDB",
+    "Caridina pseudodenticulata"
+   ],
+   "written": "2027-01-01",
+   "mark": "f644a7c278e7",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Neocaridina",
+   "rank": "genus",
+   "name": "Neocaridina",
+   "text": "Small shrimp of eastern Asia. The cherry shrimp is brown or greenish in the wild, and breeders have made red, yellow and blue ones. Released from aquariums, it now lives in warm waters of Europe and Hawaii. Its young hatch as tiny adults.",
+   "sources": [
+    "wiki:Neocaridina_davidi",
+    "fws2025shrimp"
+   ],
+   "photo": [
+    "8VBCW",
+    "Neocaridina denticulata"
+   ],
+   "written": "2027-01-01",
+   "mark": "b880ed5d55b9",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Paratya",
+   "rank": "genus",
+   "name": "Paratya",
+   "text": "Freshwater shrimp of Australia, New Zealand and eastern Asia. New Zealand has one species, found nowhere else, whose young are thought to grow up in salt water at river mouths and then move upstream. Australia's hide several lineages that look alike.",
+   "sources": [
+    "wiki:Paratya_curvirostris",
+    "degrave2008"
+   ],
+   "photo": [
+    "8VKZ6",
+    "Paratya curvirostris"
+   ],
+   "written": "2027-01-01",
+   "mark": "e7fe1ae35b19",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Crocodylus",
+   "rank": "genus",
+   "name": "Crocodylus",
+   "text": "The largest genus of crocodiles, with 13 or 14 living species in Africa, southern Asia, Australia, New Guinea and the tropical Americas. Their forebears are thought to have spread by sea, helped by glands on the tongue that get rid of salt.",
+   "sources": [
+    "wiki:Crocodylus",
+    "wiki:Crocodile",
+    "iucncsg"
+   ],
+   "photo": [
+    "ZKNP",
+    "Crocodylus porosus"
+   ],
+   "written": "2027-01-01",
+   "mark": "b648074ef5a1",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Alligator",
+   "rank": "genus",
+   "name": "Alligator",
+   "text": "Two living species an ocean apart: the American alligator of the southeastern United States, and the much smaller Chinese alligator, of which few remain in the wild along the lower Yangtze. They stand colder winters than most crocodilians and rest through them.",
+   "sources": [
+    "wiki:Alligator"
+   ],
+   "photo": [
+    "BTRB",
+    "Alligator mississippiensis"
+   ],
+   "written": "2027-01-01",
+   "mark": "b00a0e3b2518",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Caiman",
+   "rank": "genus",
+   "name": "Caiman",
+   "text": "Three crocodilians of Central and South America: the spectacled, the yacare and the broad-snouted caiman. They live in marshes, lakes and slow rivers and eat mostly fish. Spectacled caimans have been brought to Florida, Cuba and Puerto Rico.",
+   "sources": [
+    "wiki:Caiman",
+    "wiki:Alligatoridae",
+    "iucngisd1206"
+   ],
+   "photo": [
+    "PBBP",
+    "Caiman crocodilus"
+   ],
+   "written": "2027-01-01",
+   "mark": "71e58e553757",
+   "status": "draft"
+  },
+  {
+   "id": "genus:Gavialis",
+   "rank": "genus",
+   "name": "Gavialis",
+   "text": "The gharial, a fish eater with very narrow jaws, once lived from the Indus to the Irrawaddy. By 1976 about two percent of that range was left. Most of the survivors live in a few rivers of northern India and Nepal.",
+   "sources": [
+    "wiki:Gharial"
+   ],
+   "photo": [
+    "3FFQ3",
+    "Gavialis gangeticus"
+   ],
+   "written": "2027-01-01",
+   "mark": "6263ec603fa5",
    "status": "draft"
   },
   {

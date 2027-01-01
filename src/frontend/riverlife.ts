@@ -183,7 +183,7 @@ const NATIVE_REGIONS: Record<string, string> = {
   "Procambarus clarkii": "7", "Procambarus virginalis": "7", "Faxonius limosus": "7", "Faxonius virilis": "7", "Faxonius rusticus": "7", "Faxonius immunis": "7", "Pacifastacus leniusculus": "7", "Cherax destructor": "5", "Cherax quadricarinatus": "5", "Pontastacus leptodactylus": "234", "Astacus astacus": "2",
   // the cherry shrimp: U.S. Fish and Wildlife Service 2025 (risk screening); crocodilians: ranges of the IUCN Crocodile Specialist Group
   "Neocaridina davidi": "34",
-  "Alligator mississippiensis": "7", "Alligator sinensis": "4", "Caiman crocodilus": "67", "Caiman latirostris": "6", "Caiman yacare": "6", "Melanosuchus niger": "6", "Paleosuchus palpebrosus": "6", "Paleosuchus trigonatus": "6", "Crocodylus acutus": "67", "Crocodylus intermedius": "6", "Crocodylus johnstoni": "5", "Crocodylus moreletii": "7", "Crocodylus niloticus": "12", "Crocodylus suchus": "12", "Crocodylus novaeguineae": "5", "Crocodylus halli": "5", "Crocodylus palustris": "24", "Crocodylus porosus": "45", "Crocodylus mindorensis": "45", "Crocodylus siamensis": "45", "Crocodylus rhombifer": "7", "Mecistops cataphractus": "1", "Mecistops leptorhynchus": "1", "Osteolaemus tetraspis": "1", "Osteolaemus osborni": "1", "Gavialis gangeticus": "4", "Tomistoma schlegelii": "45",
+  "Alligator mississippiensis": "7", "Alligator sinensis": "4", "Caiman crocodilus": "67", "Caiman latirostris": "6", "Caiman yacare": "6", "Melanosuchus niger": "6", "Paleosuchus palpebrosus": "6", "Paleosuchus trigonatus": "6", "Crocodylus acutus": "67", "Crocodylus intermedius": "6", "Crocodylus johnstoni": "5", "Crocodylus moreletii": "7", "Crocodylus niloticus": "12", "Crocodylus suchus": "12", "Crocodylus novaeguineae": "5", "Crocodylus halli": "5", "Crocodylus palustris": "24", "Crocodylus porosus": "45", "Crocodylus mindorensis": "45", "Crocodylus siamensis": "45", "Crocodylus rhombifer": "7", "Mecistops cataphractus": "1", "Mecistops leptorhynchus": "1", "Osteolaemus osborni": "1", "Gavialis gangeticus": "4",
   "Sinanodonta woodiana": "34", "Anguilla anguilla": "123", "Anguilla rostrata": "6789", "Anguilla japonica": "345",
 };
 
@@ -329,6 +329,9 @@ const LOCAL: { at: string; standing: Standing; names: string[]; why: string; che
   { at: "232", standing: "wild", names: ["Salmo trutta", "Salmo salar"], why: "Native here, and also stocked." },
   { at: "233", standing: "wild", names: ["Salmo trutta", "Salmo salar"], why: "Native here, and also stocked." },  // freshwater shrimp: the one of western Mediterranean rivers that came north and east by the ship canals, and the cherry shrimp
   ...["2326", "2327", "2328", "227"].map((at) => ({ at, standing: "introduced" as Standing, names: ["Atyaephyra desmarestii"], why: "Native to rivers around the western Mediterranean; it spread to this river through the canals that join Europe's rivers.", checked: "Bláha and others 2025, doi 10.1051/kmae/2025004" })),
+  // crocodilians that never lived where a museum's label puts them (their labels, read 2027-01-01)
+  { at: "732577", standing: "doubtful", names: ["Tomistoma schlegelii"], why: "Native to Southeast Asia. These are bones from a phosphate mine, collected in 1915: fossils of an extinct relative, filed under the living species." },
+  { at: "742", standing: "doubtful", names: ["Osteolaemus tetraspis"], why: "Native to Africa. These specimens are animals of a zoo in Nebraska, or have no closer place than the country." },
   { at: "413", standing: "introduced", names: ["Neocaridina davidi"], why: "Native to China, Korea, Taiwan and Vietnam; brought to Japan as bait and for aquariums.", checked: "U.S. Fish and Wildlife Service 2025, Ecological Risk Screening Summary" },
 ];
 
@@ -358,6 +361,8 @@ const BEYOND: Beyond[] = [
   { at: ["7256", "7257", "7258", "7259", "7326", "7327", "7328", "7329", "741", "742", "743", "751", "752"], from: "the Atlantic coast", names: ["Alosa sapidissima", "Alosa pseudoharengus", "Alosa aestivalis"] },
   { at: ["1", "2", "3", "4", "5", "7", "8"], from: "South America", families: ["Potamotrygonidae"] },
   { at: ["2", "3", "4", "5", "6", "7", "8"], from: "West Africa", names: ["Periophthalmus barbarus", "Pelmatolapia mariae"] },
+  { at: ["2", "3", "4", "5", "6", "7", "8"], from: "West and Central Africa", names: ["Osteolaemus tetraspis"], never: true },
+  { at: ["1", "2", "3", "6", "7", "8"], from: "Southeast Asia", names: ["Tomistoma schlegelii"], never: true },
   { at: ["71", "72", "73", "74", "762", "765"], from: "Mexico to South America", names: ["Caiman crocodilus"] }, // Florida, Cuba and Puerto Rico: USGS, IUCN GISD
   { at: ["444", "5"], from: "China, Korea, Taiwan and Vietnam", names: ["Neocaridina davidi"] },
   { at: ["5"], from: "the North Pacific and its rivers", names: ["Oncorhynchus nerka", "Oncorhynchus keta", "Oncorhynchus gorbuscha", "Oncorhynchus kisutch"] },
@@ -424,7 +429,7 @@ function beyond(sp: RawSpecies, pfaf: string): Beyond | undefined {
 
 /** Extinct for millions of years: fossils that a museum recorded as plain specimens. */
 const FOSSIL_GENERA = new Set(["Amiopsis", "Solnhofenamia", "Caturus", "Lepidotes", "Vorhisia", "Dastilbe", "Notogoneus", "Erismatopterus", "Percopsiformorum", "Tarsichthys", "Taubateia"]);
-const FOSSIL_SPECIES = new Set(["Acipenser albertensis"]); // of genera that still live
+const FOSSIL_SPECIES = new Set(["Acipenser albertensis", "Alligator hailensis", "Melanosuchus latrubessei", "Crocodylus anthropophagus", "Crocodylus falconensis", "Crocodylus selaslophensis", "Crocodylus solaris", "Crocodilus humilis"]); // of genera that still live
 export const isFossil = (name: unknown): boolean => FOSSIL_GENERA.has(String(name).split(" ")[0]) || FOSSIL_SPECIES.has(String(name).split(" ").slice(0, 2).join(" "));
 export const FOSSIL_WHY = "A fossil: this animal died out millions of years ago.";
 
