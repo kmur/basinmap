@@ -9,6 +9,8 @@ import { authorHtml, inAuthority, linkedHtml, pageOf, type PeopleIndex } from ".
 
 export interface Beginning {
   t?: string; m?: string; l?: number; c?: number; land?: string; w?: string; d?: 1; who?: [string, string]; by?: [string, string, string][]; at?: [string, string, string?][]; y?: number; e?: number; x?: 1; p?: string; g?: number; n?: string; now?: [string, string[], string, string, string, string];
+  /** The pages of its museum [id, name] and of the publication that named it [id, title, year]. */
+  mu?: [string, string]; pub?: [string, string, number];
   o?: string; was?: string[]; after?: [string, string][]; genus?: [string, string, string, string][];
   found?: Find; in?: [string, string][]; out?: [string, string, string, string][];
 }
@@ -103,14 +105,14 @@ export function stripHtml(b: Beginning, s: Today, x: Extras, esc: Esc): string {
     else if (!b.w) gaps.push("The museum’s record on GBIF does not say who collected it.");
     const code = b.m && b.m.length < 36 ? b.m : "", museum = b.m ? MUSEUMS[b.m] || x.museums?.[b.m] || code : "";
     const number = b.n ? (code && !b.n.toUpperCase().includes(code.toUpperCase()) && code !== "PUC-RS" ? `${code} ${b.n}` : b.n) : "";
-    out.push(step(sent ? esc(sent.when) : "", museum ? `Kept in <strong>${esc(museum)}</strong>` : "Kept in a museum", [`${esc(typeWords(b.t, b.l))}.${b.c && b.c > 1 ? ` ${many(b.c, "specimen")} under this number.` : ""}`,
+    out.push(step(sent ? esc(sent.when) : "", museum ? `Kept in <strong>${b.mu ? `<a href="${esc(home)}/museum?id=${esc(b.mu[0])}">${esc(museum)}</a>` : esc(museum)}</strong>` : "Kept in a museum", [`${esc(typeWords(b.t, b.l))}.${b.c && b.c > 1 ? ` ${many(b.c, "specimen")} under this number.` : ""}`,
       sent ? `Sent by <a href="${esc(home + sent.by[1])}">${esc(sent.by[0])}</a>. ${esc(sent.note)} ${sourced(sent.sources, esc)}` : "", sent && place ? `Place on the label: ${esc(b.p && x.country && b.p.includes(x.country(b.land || "")) ? b.p : place)}` : "",
       b.g && !b.x ? `<a href="https://www.gbif.org/occurrence/${Number(b.g)}" target="_blank" rel="noopener noreferrer">${esc(number || "The record on GBIF")} ↗</a>` : ""]));
   } else gaps.push("We found no type specimen of it on GBIF, so the story starts with the name.");
   const by = authors(s, x, esc);
   const moved = s.authorship.trim().startsWith("(");
   out.push(step(named ? String(named) : "", by ? `Named by <strong>${by}</strong>` : "Named", [b.o && b.o !== s.name ? `as <em>${esc(b.o)}</em>` : moved ? "in another genus than today’s" : "",
-    b.after?.length ? `after ${listed(b.after.map(([n, url]) => `<a href="${esc(home + url)}">${esc(n)}</a>`))}` : "", x.paper ? `<a href="${esc(x.paper)}" target="_blank" rel="noopener noreferrer">First description ↗</a>` : ""]));
+    b.after?.length ? `after ${listed(b.after.map(([n, url]) => `<a href="${esc(home + url)}">${esc(n)}</a>`))}` : "", b.pub ? `in <a href="${esc(home)}/publication?id=${esc(b.pub[0])}">${esc(b.pub[1])}</a>, ${Number(b.pub[2])}` : "", x.paper ? `<a href="${esc(x.paper)}" target="_blank" rel="noopener noreferrer">First description ↗</a>` : ""]));
   const honors = (b.genus || []).map(([n, url, g, who]) => `The genus <em>${esc(g)}</em> (${authorHtml(who, esc, { name: g })}) honors <a href="${esc(home + url)}">${esc(n)}</a>.`).join(" "); // the genus, not this species
   out.push(step("Today", `Known as <strong><em>${esc(s.name)}</em></strong>`, [honors, `${many(s.records, "record")} in ${many(s.basins, "basin")} on this map`, b.was?.length ? `Also placed in ${listed(b.was.map((g) => `<em>${esc(g)}</em>`))} at one time` : ""]));
   const lead = leadOf(b, named);

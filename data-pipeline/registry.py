@@ -32,6 +32,9 @@ DATA = ROOT / "src/frontend/data"
 # the three people files, and the page a card of each has
 LISTS = {"collector": ("killi_collectors.json", "/collector?who="), "ichthyologists": ("ichthyologists.json", "/ichthyologists?who="), "illustrators": ("illustrators.json", "/illustrators?who=")}
 ID = re.compile(r"^bm-\d{4,}$")
+PUB = re.compile(r"^bp-\d{4,}$")
+JAR = re.compile(r"^jar:(bm-\d{4,})/[\w.-]+$")  # one jar: its collection and its catalogue number
+OUTSIDE = {"grscicoll": r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", "wikidata": r"Q\d+", "ror": r"0[a-z0-9]{8}", "doi": r"10\.\d{4,}/\S+", "bhl": r"(?:page|part|item|title|bibliography)/\d+", "bionomia": r"1"}
 
 IDENTITY = ("confirmed", "probable", "ambiguous", "unresolved", "rejected")  # is this name this person? Says nothing about a link
 REVIEW = ("unreviewed", "confirmed", "disputed", "rejected")  # is this link true? Says nothing about who the two are
@@ -49,7 +52,46 @@ def load(home: Path = HOME) -> Dict[str, Any]:
     read = lambda name: json.loads((home / name).read_text(encoding="utf-8"))  # noqa: E731
     return {"entities": read("entities.json")["entities"], "names": read("names.json")["names"], "types": read("entity-types.json")["types"],
             "links": read("link-types.json")["types"], "relations": read("relations.json")["relations"], "rules": read("rules.json")["rules"],
-            "eponyms": read("eponyms.json")["eponyms"], "facets": read("facets.json")["facets"], "sources": read("sources.json")["sources"], "attributions": read("attributions.json")["attributions"]}
+            "eponyms": read("eponyms.json")["eponyms"], "facets": read("facets.json")["facets"], "sources": read("sources.json")["sources"], "attributions": read("attributions.json")["attributions"],
+            "publications": read("publications.json")["publications"], "specimens": read("specimens.json")["specimens"]}
+
+
+def things(reg: Dict[str, Any]) -> Dict[str, Dict[str, Any]]:
+    """Everything with a row of its own, by its id: people, journeys, museums and collections, and also publications and single specimens."""
+    return {**{e["id"]: e for e in reg["entities"]}, **{p["id"]: {**p, "type": "publication", "name": p.get("title", "")} for p in reg.get("publications", [])},
+            **{s["id"]: {**s, "type": "specimen"} for s in reg.get("specimens", [])}}
+
+
+def implied(reg: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """The links that a row of a publication, a collection or a specimen already states, so that nobody writes them a second time."""
+    out: List[Dict[str, Any]] = []
+    add = lambda kind, a, b, by, proof, **more: out.append({"id": f"{a}>{kind}>{b}", "type": kind, "from": a, "to": b, "origin": "source", "review": "confirmed", "by": by.get("by", ""), "on": by.get("on") or by.get("read", ""), "evidence": proof, **more})  # noqa: E731
+    for p in reg.get("publications", []):
+        proof = [{"title": "the publication" if address(p) else "the Catalogue of Life’s citation", "url": address(p) or "https://www.catalogueoflife.org" + (f"/data/taxon/{p['example']}" if p.get("example") else "")}]
+        for a in p.get("authors", []):
+            if a.get("entity"):
+                add("wrote", a["entity"], p["id"], p, proof, **({"exception": p["exception"]} if p.get("exception") else {}))
+        if p.get("of"):
+            add("results-of", p["id"], p["of"], p, proof)
+    for e in reg["entities"]:
+        if e["type"] == "collection" and e.get("of"):
+            add("part-of", e["id"], e["of"], {"by": "GRSciColl", "on": e.get("read", "")}, [{"title": "GRSciColl", "url": f"https://www.gbif.org/grscicoll/collection/{e.get('same', {}).get('grscicoll', '')}"}])
+    for s in reg.get("specimens", []):
+        record = {"species": s.get("species", ""), "record": next(iter(s.get("records", [])), ""), "sensitive": s.get("sensitive")}
+        proof = [{"title": "the museum’s record", "url": "https://www.gbif.org/occurrence/" + record["record"][5:], **record}]
+        add("held-in", s["id"], s["id"][4:].split("/")[0], s, proof)
+        if s.get("taxon"):
+            add("type-of", s["id"], s["taxon"], s, proof, **({"note": f"{s['what'].lower()} of {s['name']}"} if s.get("what") and s.get("name") else {}))
+        if s.get("publication"):
+            paper = next((address(p) for p in reg.get("publications", []) if p["id"] == s["publication"]), "")
+            add("describes", s["publication"], s["id"], s, [{"title": "the publication", "url": paper}] if paper else proof)
+    return out
+
+
+def address(p: Dict[str, Any]) -> str:
+    """Where a publication can be read or looked up: its own address, then its DOI, then the Biodiversity Heritage Library."""
+    same = p.get("same", {})
+    return p.get("url") or (f"https://doi.org/{same['doi']}" if same.get("doi") else f"https://www.biodiversitylibrary.org/{same['bhl']}" if same.get("bhl") else "")
 
 
 def cards(root: Path = ROOT) -> Dict[Tuple[str, str], Dict[str, Any]]:
@@ -140,7 +182,7 @@ def ref_kind(ref: str, types: Dict[str, Any]) -> str:
 
 
 def end_type(ref: str, entities: Dict[str, Dict[str, Any]], types: Dict[str, Any]) -> str:
-    return entities[ref]["type"] if ref in entities else ref_kind(ref, types)
+    return entities[ref]["type"] if ref in entities else "" if ref.startswith("jar:") else ref_kind(ref, types)
 
 
 def link_key(r: Dict[str, Any], links: Dict[str, Any]) -> tuple:
@@ -159,6 +201,76 @@ def unguarded(e: Dict[str, Any]) -> str:
         return "does not say whether its species is sensitive"
     lists = load_list()
     return "is of a sensitive species" if any(_matches(t, [e.get("species", "")]) for k in ("cites", "trade", "withheld") for t in lists.get(k, [])) else ""
+
+
+def outside_problems(w: str, same: Dict[str, Any]) -> List[str]:
+    return [f"{w}: no outside number called {k}" for k in same if k not in OUTSIDE] + [f"{w}: {v} is not a {k} number" for k, v in same.items() if k in OUTSIDE and not re.fullmatch(OUTSIDE[k], str(v))]
+
+
+def record_problems(reg: Dict[str, Any]) -> List[str]:
+    """Museums, collections, publications and single specimens: whole, sourced, each only once, and nothing of a sensitive species."""
+    out: List[str] = []
+    ents = {e["id"]: e for e in reg["entities"]}
+    codes: Dict[str, str] = {}
+    numbers: Dict[tuple, str] = {}
+    for e in [*reg["entities"], *reg.get("publications", [])]:
+        out += outside_problems(e["id"], e.get("same", {}))
+        for k in ("grscicoll", "wikidata", "ror"):
+            v = e.get("same", {}).get(k)
+            if v and numbers.setdefault((k, v), e["id"]) != e["id"]:
+                out.append(f"{e['id']}: {k} {v} is already {numbers[k, v]}")
+    for e in reg["entities"]:
+        if e["type"] == "institution":
+            for c in e.get("codes", []):
+                if codes.setdefault(c, e["id"]) != e["id"]:
+                    out.append(f"{e['id']}: the code {c} is already {codes[c]}")
+            out += [f"{e['id']}: a museum has {k}" for k in ("city", "country") if not e.get(k)]
+        if e["type"] == "collection" and ents.get(e.get("of", ""), {}).get("type") != "institution":
+            out.append(f"{e['id']}: a collection belongs to a museum (`of`), and is not the museum itself")
+    seen: Dict[str, str] = {}
+    dois: Counter = Counter()
+    for p in reg.get("publications", []):
+        w = str(p.get("id"))
+        if not PUB.match(w) or seen.get(w):
+            out.append(f"{w}: a number looks like bp-0001 and is given once")
+        seen[w] = w
+        out += [f"{w}: no {k}" for k in ("title", "year", "authors", "by", "on") if not p.get(k)]
+        if not (p.get("cited") or p.get("source")):
+            out.append(f"{w}: say where its title was read: `cited` or `source`")
+        if p.get("access") not in (None, "free") or (p.get("access") and not address(p)):
+            out.append(f"{w}: access is free and has an address, or is left out")
+        if p.get("url") and not p["url"].startswith("https://"):
+            out.append(f"{w}: an address begins with https://")
+        if p.get("of") and ents.get(p["of"], {}).get("type") not in ("expedition", "program"):
+            out.append(f"{w}: reports the results of an expedition or program, not of {p['of']}")
+        for a in p.get("authors", []):
+            if a.get("entity") and (ents.get(a["entity"], {}).get("type") != "person" or parts(ents[a["entity"]]["name"])[1] != parts(a["name"])[1]):
+                out.append(f"{w}: {a['name']} is not {a['entity']}")
+        for c in p.get("cited", []):
+            k = letters(c)
+            if len(k) < 20:
+                out.append(f"{w}: “{c}” is too short to find one publication")
+            out += [f"{w}: “{c}” also finds {i}" for k2, i in seen.items() if k2 != i and i != w and (k2.startswith(k) or k.startswith(k2))]
+            seen[k] = w
+    jars: Counter = Counter()
+    for s in reg.get("specimens", []):
+        w, m = str(s.get("id")), JAR.match(str(s.get("id")))
+        jars.update([w, *s.get("records", [])])
+        if not m or ents.get(m[1], {}).get("type") != "collection":
+            out.append(f"{w}: looks like jar:bm-0001/123, with the number of a collection")
+        if not s.get("records") or any(not re.fullmatch(r"gbif:\d+", r) for r in s["records"]):
+            out.append(f"{w}: the GBIF records are missing")
+        if s.get("publication") and not seen.get(s["publication"]):
+            out.append(f"{w}: no {s['publication']}")
+        if s.get("sensitive") is not False or unguarded({"species": s.get("species", ""), "sensitive": False}):
+            out.append(f"{w}: a single specimen is shown with its place, so none of a sensitive species")
+        out += [f"{w}: no {k}" for k in ("species", "by", "on") if not s.get(k)]
+    return out + [f"{j}: stands twice among the specimens" for j, n in jars.items() if n > 1]
+
+
+def letters(text: str) -> str:
+    """A citation without its punctuation, accents and capitals, to compare two writings of it."""
+    return re.sub(r"[^a-z0-9]", "", plain(text))
 
 
 def attribution_problems(reg: Dict[str, Any], public: bool = True) -> List[str]:
@@ -202,7 +314,7 @@ def problems(reg: Dict[str, Any], site: Optional[Dict[Tuple[str, str], Any]] = N
     out: List[str] = []
     types, links = reg["types"], reg["links"]
     ids = Counter(e["id"] for e in reg["entities"])
-    ents = {e["id"]: e for e in reg["entities"]}
+    ents, ends = {e["id"]: e for e in reg["entities"]}, things(reg)
     out += [f"{i}: this number is given twice" for i, n in ids.items() if n > 1]
     pages: Dict[Tuple[str, str], str] = {}
     for e in reg["entities"]:
@@ -273,21 +385,21 @@ def problems(reg: Dict[str, Any], site: Optional[Dict[Tuple[str, str], Any]] = N
     rel_ids = Counter(r.get("id") for r in reg["relations"])
     out += [f"link {i}: this id is given twice" for i, n in rel_ids.items() if n > 1]
     keys: Dict[tuple, str] = {}
-    for r in reg["relations"]:
+    for r in [*reg["relations"], *implied(reg)]:
         w = f"link {r.get('id')}"
         d = links.get(r.get("type"))
         if not d:
             out.append(f"{w}: no link type {r.get('type')}")
             continue
         for end in ("from", "to"):
-            kind = end_type(r.get(end, ""), ents, types)
+            kind = end_type(r.get(end, ""), ends, types)
             if not kind:
                 out.append(f"{w}: {r.get(end)} is unknown")
             elif kind not in d[end]:
                 out.append(f"{w}: {r['type']} does not go {end} a {kind}")
         if r.get("from") == r.get("to"):
             out.append(f"{w}: joins a thing to itself")
-        if r.get("context") and not end_type(r["context"], ents, types):
+        if r.get("context") and not end_type(r["context"], ends, types):
             out.append(f"{w}: the context {r['context']} is unknown")
         if r.get("origin") not in ORIGIN:
             out.append(f"{w}: origin is one of {', '.join(ORIGIN)}")
@@ -308,7 +420,7 @@ def problems(reg: Dict[str, Any], site: Optional[Dict[Tuple[str, str], Any]] = N
         if k in keys:
             out.append(f"{w}: the same link as {keys[k]}")
         keys[k] = r.get("id", "")
-    return out + attribution_problems(reg, public) + eponym_problems(reg, site) + time_problems(reg, lives(reg, site or {}))
+    return out + record_problems(reg) + attribution_problems(reg, public) + eponym_problems(reg, site) + time_problems(reg, lives(reg, site or {}))
 
 
 # ---------------------------------------------------------------- names that honor people
@@ -389,13 +501,16 @@ def time_problems(reg: Dict[str, Any], life: Dict[str, Dict[str, Any]]) -> List[
     out: List[str] = []
     ents = {e["id"]: e for e in reg["entities"]}
     person = lambda i: ents.get(i, {}).get("type") == "person"  # noqa: E731
-    for r in reg["relations"]:
+    years = {p["id"]: p.get("year", 0) for p in reg.get("publications", [])}
+    for r in [*reg["relations"], *implied(reg)]:
         d, a, b = reg["links"].get(r.get("type"), {}), r.get("from"), r.get("to")
         w = f"link {r.get('id')}"
         if r.get("exception"):
             if not r["exception"].get("why") or not r["exception"].get("url"):
                 out.append(f"{w}: an exception says why, and has a source")
             continue
+        if r["type"] == "wrote":
+            out += [f"{w}: {bad}" for bad in [alive(life.get(a, {}), years.get(b, 0), LATE)] if bad]
         la, lb = life.get(a, {}) if person(a) else {}, life.get(b, {}) if person(b) else {}
         if d.get("together") == "yes" and la.get("of") == lb.get("of") == "life":
             if la["from"] + GROWN > lb.get("to", 9999) or lb["from"] + GROWN > la.get("to", 9999):
@@ -446,9 +561,9 @@ def shown(evidence: Iterable[Dict[str, Any]]) -> List[Dict[str, Any]]:
 
 def both_ways(reg: Dict[str, Any], public: bool = True) -> Dict[str, List[Dict[str, Any]]]:
     """The links of each thing, read from its own side. One row is kept for a link; the way back is made here, never written by hand."""
-    ents = {e["id"]: e for e in reg["entities"]}
+    ents = things(reg)
     out: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
-    for r in reg["relations"]:
+    for r in [*reg["relations"], *implied(reg)]:
         if public and not may_show(r, reg):
             continue
         d, a, b = reg["links"][r["type"]], whole(r["from"], ents), whole(r["to"], ents)

@@ -57,6 +57,7 @@ test("what the pages show has an address on the site and no unreviewed word", ()
   for (const [page, ties] of Object.entries(doc.pages)) for (const t of ties.links || []) {
     assert.ok(t.u !== page, page);
     if (/^https:/.test(t.u || "")) assert.match(t.u!, /^https:\/\/bionomia\.net\/Q\d+$/);
+    else if (t.u?.startsWith("/?report=species&species=")) continue; // a species report tells it with the first specimen
     else if (t.u) assert.ok(doc.pages[t.u]?.links?.some((x) => x.u === page), `${t.u} does not lead back to ${page}`);
   }
   assert.ok(Object.keys(doc.specimens).length > 1500);
