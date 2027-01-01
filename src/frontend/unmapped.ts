@@ -251,16 +251,16 @@ async function betweenArea(p: NoPoint, code: string, look: Lookups): Promise<Are
 
 const MUCH = /\b(river|rio|riv|creek|lake|lac|lago|laguna|province|prov|state|district|county|co|chiefdom|region|department|dept|division|mountains?|mount|mt|islands?|isle|isla|ile|national|park|forest|reserve|basin|drainage|delta|africa|afrika|america|amerika|asia|asien|europe|europa|coast|bay|gulf|sea|ocean|road|route|highway|hwy|bridge|swamp|stream|pond|ponds|market|museum|aquarium|north|south|east|west|northern|southern|eastern|western|upper|lower|central|locality|station|site|expedition|collected|type|valley|plateau|street|university|farm|between|type locality|colony|parish|township|municipio|mun|sheet|feuille|canal|crique|chaung|atoll|islet|kabupaten|kecamatan|camp|beach|falls|harbou?r|port|tributary|affluent|affl|zufluss)\b/;
 const POINTS: Record<string, [number, number]> = { n: [0, 1], s: [0, -1], e: [1, 0], w: [-1, 0], ne: [0.7, 0.7], nw: [-0.7, 0.7], se: [0.7, -0.7], sw: [-0.7, -0.7] };
-const WAY = "(?:(N|S|E|W|NE|NW|SE|SW|NNE|ENE|ESE|SSE|SSW|WSW|WNW|NNW|[Nn]orth|[Ss]outh|[Ee]ast|[Ww]est|[Nn]orth-?[Ee]ast|[Nn]orth-?[Ww]est|[Ss]outh-?[Ee]ast|[Ss]outh-?[Ww]est)\\.?)?";
-const OFF = new RegExp(`(\\d+(?:[.,]\\d+)?)\\s*(kms?|[Kk]ilom\\p{L}+|mi|mls?|[Mm]iles?)\\.?\\s*${WAY}\\s*(?:of|from|de|von|to|do|da)?\\s+(${NAME})$`, "u");
+const WAY = "(?:(N|S|E|W|NE|NW|SE|SW|NNE|ENE|ESE|SSE|SSW|WSW|WNW|NNW|[Nn]orth|[Ss]outh|[Ee]ast|[Ww]est|[Nn]orth-?[Ee]ast|[Nn]orth-?[Ww]est|[Ss]outh-?[Ee]ast|[Ss]outh-?[Ww]est|[Nn]ord(?:öst|west)?(?:l(?:ich)?)?|[Ss]üd(?:öst|west)?(?:l(?:ich)?)?|(?:[Öö]st|[Ww]est)l(?:ich)?|SO|NO|O)\\.?)?";
+const OFF = new RegExp(`(\\d+(?:[.,]\\d+)?)\\s*(kms?|[Kk]ilom\\p{L}+|mi|mls?|[Mm]iles?)\\.?\\s*${WAY}\\s*(?:of|from|de|von|to|do|da)?\\s+(${NAME})(?:$|\\s+(?:am|an|on|nach|auf|along|bei|at)\\s)`, "u");
 const BY = new RegExp(`(?:^|\\s)(?:[Nn]ear|[Nn]r\\.?|[Aa]t|[Bb]ei|[Pp]rès de|[Uu]mgebung von|[Vv]icinity of|[Cc]lose to|[Ee]nv\\. de|[Cc]erca de|[Pp]erto de|[Oo]ut\\p{L}*rts of)\\s+(${NAME})$`, "u"), WHOLLY = new RegExp(`^${NAME}$`, "u");
 /** The towns and villages inside a longer label: "Nigeria, 6 miles west of Ughelli, Delta Province" has Ughelli, and how far from it. */
 export function townsIn(text: string, names: StateNames | null = null): { name: string; km: number; way: [number, number] | null }[] {
   const out: { name: string; km: number; way: [number, number] | null }[] = [];
-  for (const raw of s(text).split(/[,;:()[\]|/]|\s[-–]\s|(?<=\p{L}{4})\.\s(?=\p{Lu}\p{L}{3})/u)) {
+  for (const raw of s(text).split(/[,;:()[\]|/]|\s[-–]\s|(?<=\p{L}{4})(?<!\b\p{L}*(?:dl|stl))\.\s(?=\p{Lu}\p{L}{3})/u)) {
     const part = raw.trim().replace(/[.\s]+$/, ""), off = part.match(OFF), name = off ? off[4] : part.match(BY)?.[1] || (WHOLLY.test(part) ? part : "");
     if (!name || name.length < 2 || MUCH.test(plain(name)) || NOWHERE.test(plain(name)) || countriesIn(name).length || statesOf(names, name).length || out.some((x) => x.name === name)) continue;
-    const long = (off?.[3] || "").toLowerCase().replace(/north/, "n").replace(/south/, "s").replace(/east/, "e").replace(/west/, "w").replace(/-/g, "");
+    const long = (off?.[3] || "").replace(/^([NS]?)O$/, "$1E").toLowerCase().replace(/l(ich)?$/, "").replace(/nord/, "n").replace(/süd/, "s").replace(/(?<!w)[öo]st$/, "e").replace(/north/, "n").replace(/south/, "s").replace(/east/, "e").replace(/west/, "w").replace(/-/g, "");
     const d = off ? Number(off[1].replace(",", ".")) * (/^k/i.test(off[2]) ? 1 : 1.609) : 0;
     if (d <= 100) out.push({ name, km: d, way: POINTS[long.length > 2 ? long.slice(1) : long] || null });
   }
@@ -329,6 +329,14 @@ async function riverArea(p: NoPoint, code: string, states: string[], look: Looku
   return null;
 }
 
+/** "78 km northwest of Kahama, Malagarasi system": a basin found by the town's name must lie in the river system that the label names too, or the
+ *  town is another of the name (GBIF's Kahama drains to Lake Victoria). Told by the first three digits of the Pfafstetter codes. */
+async function otherSystem(p: NoPoint, code: string, ids: string[], look: Lookups): Promise<boolean> {
+  const rivers = await look.rivers(code).catch(() => null), head = (id: string) => (rivers?.pfaf.get(id) || "").slice(0, 3);
+  const said = rivers ? riversNamed([p.locality, p.water].join(" ; "), rivers, p.water).flatMap((r) => r.ids.map(head)).filter(Boolean) : [], here = ids.map(head).filter(Boolean);
+  return said.length > 0 && here.length > 0 && !here.some((h) => said.includes(h));
+}
+
 /** Fishes whose authors keep the site back: the country, and no question is asked (careful-species.json, "withheld"). */
 export const WITHHELD = ["Betta mulyadii", "Betta iaspis"];
 /** How much we tell: everything; for threatened and traded species the basin without the village that led to it (owner, 2027-01-01:
@@ -368,16 +376,16 @@ async function closestArea(p: NoPoint, look: Lookups, o: { careful: Care; countr
   }
   let silent = false;
   if (o.far !== false && !p.held) { const way = await betweenArea(p, code, look); if (way) return way; }
-  if (!p.held && townsIn(p.locality, names).some((q) => placeOn({ p: q.name, c: code })?.at)) { const town = await townArea(p, code, names, statesOf(names, p.state), look, false); if (town) return town; } // our own table before GBIF: Mamfe
+  if (!p.held && townsIn(p.locality, names).some((q) => placeOn({ p: q.name, c: code })?.at)) { const town = await townArea(p, code, names, statesOf(names, p.state), look, false); if (town && !(await otherSystem(p, code, town.ids, look))) return town; } // our own table before GBIF: Mamfe
   if (o.far !== false && !p.held && code === p.code && placed) {
     const doc = await look.ask(placeParams(p)).catch(() => { silent = true; return null; }), a = doc ? agreed(p, doc.results, names) : null;
     const basin = a ? await basinArea(a.points, code, `${a.records === 1 ? "Another record" : `${Number(doc.count) > 100 ? "Many" : a.records} other records`} of a place with this name ${a.records === 1 ? "has" : "have"} coordinates there.`, p.locality, look) : null;
-    if (basin) return basin;
+    if (basin && !(await otherSystem(p, code, basin.ids, look))) return basin;
   }
   if (was.length) return { tier: "state", ids: was, code, placed, label: `${known!.state}, ${o.country(code)}`, how: `${known!.sure === "likely" ? "Probably" : "Today"} ${known!.now}.`, quote: p.locality };
   const own = statesOf(names, p.state);
   const town = p.held ? null : await townArea(p, code, names, own, look, o.far !== false);
-  if (town) return town;
+  if (town && !(await otherSystem(p, code, town.ids, look))) return town;
   const river = p.held ? null : await riverArea(p, code, own, look, o.country(code));
   if (river) return river;
   const part = own.length ? "" : [p.locality, ...p.locality.split(/[,;:()/]/)].map((x) => x.trim()).find((x) => plain(x) !== plain(o.country(code)) && !countriesIn(x).some((c) => c !== "GE") && statesOf(names, x).length) || "";
@@ -464,8 +472,21 @@ export const strayHtml = (stray: AreaGroup[], esc: (v: any) => string): string =
 
 /** Owner, 2027-01-01: "something like chloropleth shading to reflect more records". The shade is the number of records; how exact an area
  *  is shows in its outline. A country has an outline alone (owner: "a country level highlight doesn't make sense compared with regions"). */
-export const SHADES: [number, string, number][] = [[1, "1", 0.1], [2, "2 to 4", 0.22], [5, "5 to 19", 0.38], [20, "20 or more", 0.56]];
+export const SHADES: [number, string, number][] = [[1, "1", 0.1], [2, "2 to 4", 0.22], [5, "5 to 19", 0.38], [20, "20 to 99", 0.54], [100, "100 or more", 0.7]];
 export const shadeOf = (n: number): number => SHADES.reduce((at, [from], i) => (n >= from ? i : at), 0);
+
+/** Records per basin for one species on the map: those with dots (rows of species_basins.json: basin, first year, records) and, where a
+ *  label names a basin that has dots too, both together, so that a basin has one shade. The second answer: the areas so counted. */
+export function basinRecords(rows: [any, any, any, any?][], groups: AreaGroup[]): { records: Map<string, number>; within: Set<AreaGroup> } {
+  const records = new Map(rows.filter((r) => Number(r[2]) > 0).map((r) => [String(r[0]), Number(r[2])] as [string, number])), within = new Set<AreaGroup>();
+  for (const g of groups) {
+    const id = String(g.area.ids[0]);
+    if (g.area.tier !== "basin" || g.area.ids.length !== 1 || !records.has(id)) continue;
+    records.set(id, records.get(id)! + g.records);
+    within.add(g);
+  }
+  return { records, within };
+}
 
 /** "4 more records: 3 from aquariums, 1 without a country." */
 export function leftOutLine(list: NoPoint[], homeless: number): string {
