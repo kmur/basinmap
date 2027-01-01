@@ -338,6 +338,11 @@
   {"id": "bm-0342", "type": "lake-group", "name": "Crater lakes of Cameroon"},
   {"id": "bm-0343", "type": "lake-group", "name": "Lakes of Nicaragua"},
   {"id": "bm-0344", "type": "lake-group", "name": "Ancient lakes of Sulawesi"},
-  {"id": "bm-0345", "type": "lake-group", "name": "North American Great Lakes"}
+  {"id": "bm-0345", "type": "lake-group", "name": "North American Great Lakes"},
+  {"id": "bm-0346", "type": "dam", "name": "Akosombo Dam", "same": {"grand": "3667"}},
+  {"id": "bm-0347", "type": "dam", "name": "Kariba Dam", "same": {"grand": "4056"}},
+  {"id": "bm-0348", "type": "dam", "name": "Aswan High Dam", "same": {"grand": "4478"}},
+  {"id": "bm-0349", "type": "lake-group", "name": "Lakes of Mexico’s central highlands"},
+  {"id": "bm-0350", "type": "lake-group", "name": "Malili lakes"}
  ]
 }

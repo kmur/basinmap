@@ -35,6 +35,14 @@ export const LAKE_PAGES: [string, string, string[]][] = [
   ["bl-0030", "Lake Apoyo", ["Apoyo", "Laguna de Apoyo"]],
   ["bl-0031", "Lake Xiloá", ["Xiloá", "Jiloá", "Laguna de Xiloá", "Laguna de Jiloá"]],
   ["bl-0032", "Gatún Lake", ["Gatún", "Gatun", "Lago Gatún", "Lago Gatun"]],
+  ["bl-0033", "Lake Volta", ["Volta Lake", "Volta Reservoir", "Lac Volta"]],
+  ["bl-0034", "Lake Kariba", ["Kariba", "Kariba Reservoir"]],
+  ["bl-0035", "Lake Nasser and Lake Nubia", ["Lake Nasser", "Lake Nubia", "Nasser", "Nubia", "Aswan High Dam Reservoir", "Nassersee"]],
+  ["bl-0036", "Lake Tana", ["Tana", "T'ana", "Ṭana Hayḳ", "Tsana", "Lago Tana"]],
+  ["bl-0037", "Lake Mweru", ["Mweru", "Moero", "Lac Moero"]],
+  ["bl-0038", "Lake Chapala", ["Chapala", "Lago de Chapala", "Laguna de Chapala"]],
+  ["bl-0039", "Lake Pátzcuaro", ["Pátzcuaro", "Patzcuaro", "Lago de Pátzcuaro", "Laguna de Pátzcuaro"]],
+  ["bl-0040", "Lake Poso", ["Poso", "Danau Poso", "Posso"]],
 ];
 
 /** Groups of lakes, which the search finds by name. In the registry: `groups`. */
@@ -42,8 +50,10 @@ export const LAKE_GROUPS: [string, string, string[]][] = [
   ["african-great-lakes", "African Great Lakes", ["Rift Valley lakes"]],
   ["cameroon-crater-lakes", "Crater lakes of Cameroon", ["Cameroon volcanic line lakes"]],
   ["nicaragua", "Lakes of Nicaragua", ["Nicaraguan lakes"]],
-  ["sulawesi", "Ancient lakes of Sulawesi", ["Malili lakes"]],
+  ["sulawesi", "Ancient lakes of Sulawesi", ["Sulawesi lakes"]],
   ["north-american-great-lakes", "North American Great Lakes", ["Great Lakes", "Laurentian Great Lakes"]],
+  ["mexico-highlands", "Lakes of Mexico’s central highlands", ["Mexican highland lakes", "Lerma lakes"]],
+  ["malili", "Malili lakes", ["Malili Lake system"]],
 ];
 
 /** "Lake Malawi", "Lac Tanganyika", "Inle": the name without the word lake. */

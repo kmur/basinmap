@@ -1,6 +1,6 @@
 """The lakes of basinmap.org: outline, catchment, shore and species of each lake in lake_registry.json.
 
-    python3 data-pipeline/lake_life.py shapes  WORK            # outlines (HydroLAKES) and catchments (HydroBASINS level 8)
+    python3 data-pipeline/lake_life.py shapes  WORK [bl-0004]  # outlines (HydroLAKES) and catchments (HydroBASINS level 8)
     python3 data-pipeline/lake_life.py records WORK [bl-0004]  # every record in and around each lake, from GBIF
     python3 data-pipeline/lake_life.py build   WORK [bl-0004]  # src/frontend/data/lake-<id>.json and lake-pages.json
     python3 data-pipeline/lake_life.py index                   # after a change of words, sources or classes in the registry only
@@ -33,7 +33,8 @@ OUT = HERE.parent / "src" / "frontend" / "data"
 COL = "7ddf754f-d193-4cc9-b351-99906754a03b"
 PHILADELPHIA = "de22e531-395a-468b-8830-bd1a8ad04673"
 REGION = {"bl-0006": "na", "bl-0007": "si", "bl-0008": "as", "bl-0010": "as", "bl-0016": "na", "bl-0017": "na", "bl-0018": "na", "bl-0019": "na", "bl-0020": "as", "bl-0021": "as",
-          "bl-0022": "sa", "bl-0023": "au", "bl-0024": "au", "bl-0025": "au", "bl-0026": "eu", "bl-0027": "eu", "bl-0028": "na", "bl-0029": "na", "bl-0030": "na", "bl-0031": "na", "bl-0032": "na"}  # HydroBASINS file; the others: Africa
+          "bl-0022": "sa", "bl-0023": "au", "bl-0024": "au", "bl-0025": "au", "bl-0026": "eu", "bl-0027": "eu", "bl-0028": "na", "bl-0029": "na", "bl-0030": "na", "bl-0031": "na", "bl-0032": "na",
+          "bl-0038": "na", "bl-0039": "na", "bl-0040": "au"}  # HydroBASINS file; the others: Africa
 NOT_A_LIFE_MAP = {"invasive-watch"}  # repeats other maps' records
 NO_POINTS = {"Crocodylidae", "Alligatoridae", "Gavialidae"}  # all in CITES: counted, but their places are not marked
 ON_LAND = {"Dendrobatidae"}  # poison frogs of the forest floor: on an island in a lake, not in it
@@ -145,14 +146,15 @@ def taxa() -> dict:
 
 # --- shapes ----------------------------------------------------------------------------------------------------------
 
-def shapes(work: Path) -> None:
+def shapes(work: Path, only: list = ()) -> None:
     import pyogrio
     import shapely
-    lakes = registry()["lakes"]
+    lakes = [l for l in registry()["lakes"] if not only or l["id"] in only]
     gdb, layer = work / "LakeATLAS_v10.gdb", "LakeATLAS_v10_pol"
     ids = ",".join(str(h) for l in lakes for h in l["hylak"])
     drawn = pyogrio.read_dataframe(gdb, layer=layer, columns=["Hylak_id"], where=f"Hylak_id IN ({ids})").set_index("Hylak_id").geometry
-    out = {}
+    held = work / "lake-shapes.json"
+    out = json.loads(held.read_text()) if only and held.exists() else {}
     for region in sorted({REGION.get(l["id"], "af") for l in lakes}):
         b = pyogrio.read_dataframe(f"/vsizip/{work}/hb_{region}.zip/hybas_{region}_lev08_v1c.shp", columns=["HYBAS_ID", "NEXT_DOWN", "PFAF_ID", "UP_AREA"])
         by = b.set_index("HYBAS_ID")
@@ -182,6 +184,8 @@ def shapes(work: Path) -> None:
             for h in l.get("above", ()):  # a great lake upstream: its water passes through, its land is not this lake's own
                 higher = pyogrio.read_dataframe(gdb, layer=layer, columns=["Hylak_id"], where=f"Hylak_id = {h}").geometry.iloc[0]
                 seen -= upstream(touched(higher).HYBAS_ID) - set(t.HYBAS_ID)
+            if l.get("within"):  # on a great river, such as the Nile: only the land up to so many km from the lake
+                seen = {h for h, d in zip(list(seen), shapely.distance(by.loc[list(seen)].geometry.values, g)) if d * 111 <= l["within"]}
             # the way out: the basin the river leaves from, and those it runs through down to the sea
             way = [max(t.HYBAS_ID, key=lambda h: by.UP_AREA[h])]
             while by.NEXT_DOWN[way[-1]]:
@@ -529,7 +533,7 @@ def build(work: Path, only: list) -> None:
     write_index(reg)
 
 
-HERE_ONLY = ("label", "fishbase", "shore", "datasets", "fullList", "seasons", "above", "recheck", "notRiver")  # for this script alone
+HERE_ONLY = ("label", "fishbase", "shore", "datasets", "fullList", "seasons", "above", "within", "recheck", "notRiver")  # for this script alone
 
 
 def write_index(reg: dict) -> None:
@@ -597,6 +601,6 @@ if __name__ == "__main__":
     if todo == "index":  # after a change of words or classes in the registry
         write_index(registry())
     elif todo == "shapes":
-        shapes(Path(where))
+        shapes(Path(where), ids)
     else:
         {"records": records, "build": build}[todo](Path(where), ids)

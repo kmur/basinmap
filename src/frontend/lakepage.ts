@@ -357,7 +357,7 @@ async function start(): Promise<void> {
   const mapped = rows.filter((r) => r.d.p?.length && r.ev !== "uncertain").sort((a, b) => a.s.name.localeCompare(b.s.name));
   out.innerHTML = `<p class="rv-lead">${esc(lake.intro)}</p>
     <dl class="lk-big"><div><dt>species recorded in the lake</dt><dd>${num(c.here)}</dd><p>${esc(c.animals)}${doc.unseen.length > c.here ? `. <a href="#unseen">${num(doc.unseen.length)} more are on its list</a>` : ""}</p></div>
-      ${doc.history ? `<div><dt>recorded here only before the lake</dt><dd>${num(before)}</dd><p><a href="#dam">River and lake compared</a></p></div>` : `<div><dt>known only from this lake</dt><dd>${c.endemic ? num(c.endemic) : "–"}</dd><p>${c.endemic ? `says ${esc(listName)}` : "none by the list we use"}</p></div>`}
+      ${doc.history ? `<div><dt>recorded here only before the lake</dt><dd>${num(before)}</dd><p><a href="#dam">River and lake compared</a></p></div>` : `<div><dt>known only from this lake</dt><dd>${c.endemic ? num(c.endemic) : "–"}</dd><p>${c.endemic ? `says ${esc(listName)}` : "the list we use names none"}</p></div>`}
       <div><dt>brought in by people</dt><dd>${num(c.introduced)}</dd><p>with records here</p></div>
       <div><dt>only in the rivers around it</dt><dd>${num(around.length)}</dd><p>not counted for the lake</p></div></dl>
     ${lake.missing ? `<p class="rv-former lk-missing">${esc(lake.missing)}</p>` : ""}${(lake.notes || []).map((n) => `<p class="rv-former">${esc(n.t)} <span class="rv-former-src">${src(pages, n.s)}</span></p>`).join("")}

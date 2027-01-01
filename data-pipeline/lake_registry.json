@@ -373,6 +373,121 @@
   "smm": {
    "n": "Society for Marine Mammalogy: Pusa sibirica",
    "u": "https://marinemammalscience.org/facts/pusa-sibirica"
+  },
+  "fao-volta": {
+   "n": "FAO, the fisheries of Volta Lake",
+   "u": "https://www.fao.org/4/ad795b/AD795B17.htm",
+   "s": "FAO on Volta Lake"
+  },
+  "braimah": {
+   "n": "Braimah 1995, Lake Volta, in: the four largest African reservoirs. FAO CIFA Technical Paper 30",
+   "u": "https://www.fao.org/4/v6455e/V6455E08.htm",
+   "s": "Braimah (1995)"
+  },
+  "lawson": {
+   "n": "Lawson 1970, lessons of the Volta, a new man-made lake. Biological Conservation 2(2)",
+   "u": "https://www.ephemeroptera-galactica.com/pubs/pub_l/publawsong1970p90.pdf"
+  },
+  "miescher": {
+   "n": "Miescher 2021, Ghana’s Akosombo Dam, Volta Lake fisheries and climate change. Daedalus 150(4)",
+   "u": "https://www.amacad.org/publication/daedalus/ghanas-akosombo-dam-volta-lake-fisheries-climate-change"
+  },
+  "songore": {
+   "n": "FAO Fisheries Technical Paper 426/2 (2003), fishes and fishing in Lake Kariba",
+   "u": "https://www.fao.org/4/y5056e/y5056e0j.htm"
+  },
+  "ilec-kariba": {
+   "n": "ILEC 2006, Kariba Reservoir: experience and lessons learned",
+   "u": "https://ilec.or.jp/cms/wp-content/uploads/pub/14_Kariba_Reservoir_27February2006.pdf"
+  },
+  "kariba-1960": {
+   "n": "Rhodesian Study Circle, the opening of Kariba Dam in 1960",
+   "u": "https://www.rhodesianstudycircle.org.uk/1960-opening-of-kariba-dam/"
+  },
+  "fao-nasser": {
+   "n": "FAO, Lake Nasser and Lake Nubia: shape, depth and fishes",
+   "u": "https://www.fao.org/4/ad795b/AD795B16.htm",
+   "s": "FAO on Lake Nasser and Lake Nubia"
+  },
+  "fao-nasser-size": {
+   "n": "FAO, measurements of the Aswan High Dam reservoir",
+   "u": "https://www.fao.org/4/ad795b/AD795B15.htm"
+  },
+  "nasser-2021": {
+   "n": "Goher and others 2021, Lake Nasser: water quality and life. Water 13: 2195, CC BY 4.0",
+   "u": "https://www.mdpi.com/2073-4441/13/16/2195"
+  },
+  "aswan-impacts": {
+   "n": "Biswas and Tortajada, impacts of the High Aswan Dam",
+   "u": "https://thirdworldcentre.org/wp-content/uploads/2020/07/RPP-Jan-1-12-Impacts-of-the-High-Aswan-Dam.pdf"
+  },
+  "aswan-2024": {
+   "n": "Olson 2024, the Nile River and the Aswan High Dam. Open Journal of Soil Science",
+   "u": "https://www.scirp.org/journal/paperinformation?paperid=138064"
+  },
+  "tana-2019": {
+   "n": "The Labeobarbus fishes of Lake Tana, Water 11: 2560 (2019), CC BY 4.0",
+   "u": "https://www.mdpi.com/2073-4441/11/12/2560"
+  },
+  "tana-weir": {
+   "n": "Planned water projects in the Lake Tana basin (CGIAR)",
+   "u": "https://cgspace.cgiar.org/server/api/core/bitstreams/c67a9b9b-0a57-4ced-9e50-6de7d0344d37/content"
+  },
+  "feow-tana": {
+   "n": "Freshwater Ecoregions of the World: Lake Tana",
+   "u": "https://www.feow.org/ecoregions/details/526"
+  },
+  "feow-mweru": {
+   "n": "Freshwater Ecoregions of the World: Bangweulu–Mweru",
+   "u": "https://www.feow.org/ecoregions/details/544"
+  },
+  "fao-mweru": {
+   "n": "FAO Fisheries Technical Paper 426/2 (2003), fishes of Lake Mweru",
+   "u": "https://www.fao.org/4/y5056e/y5056e0a.htm",
+   "s": "FAO (2003), with its earlier reports on the lake’s catches"
+  },
+  "fao-mweru-lake": {
+   "n": "FAO, the fisheries of Lake Mweru: the lake and its fishes",
+   "u": "https://www.fao.org/4/ac757e/AC757E04.htm"
+  },
+  "ilec-chapala": {
+   "n": "ILEC World Lake Database: Lake Chapala",
+   "u": "https://wldb.ilec.or.jp/Display/html/3460"
+  },
+  "nasa-chapala": {
+   "n": "NASA Earth Observatory 2003, shrinking Lake Chapala",
+   "u": "https://science.nasa.gov/earth/earth-observatory/shrinking-lake-chapala-3786/"
+  },
+  "ramsar-chapala": {
+   "n": "Ramsar information sheet: Lago de Chapala (CONANP)",
+   "u": "https://conanp.gob.mx/conanp/dominios/ramsar/docs/sitios/lineamientos_instrumentos/LAGO_DE_CHAPALA.pdf"
+  },
+  "chapala-list": {
+   "n": "De Buen 1946, the fishes of Lake Chapala. Anales del Instituto de Biología 17",
+   "u": "https://anales.ib.unam.mx/index.php/anales/article/download/738/684/1378",
+   "s": "De Buen (1946)"
+  },
+  "goodeids-2019": {
+   "n": "Lyons and others 2019, the Mexican Goodeidae: range and status. ZooKeys 885, CC BY 4.0",
+   "u": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6848252/"
+  },
+  "patzcuaro-list": {
+   "n": "Lake Pátzcuaro: fishes and fishers, a forum of 2020 (SciELO México)",
+   "u": "https://www.scielo.org.mx/scielo.php?script=sci_arttext&pid=S2395-91692021000100120",
+   "s": "a species table checked in 2020"
+  },
+  "patzcuaro-change": {
+   "n": "Long-term changes in the fishes of Lago de Pátzcuaro. Latin American Journal of Aquatic Research",
+   "u": "https://www.redalyc.org/pdf/1750/175030002011.pdf"
+  },
+  "herder": {
+   "n": "Herder and others 2022, Lake Poso: more non-native fishes than natives. Aquatic Invasions 17, CC BY 4.0",
+   "u": "https://www.reabic.net/aquaticinvasions/2022/AI_2022_Herder_etal.pdf",
+   "s": "Herder and others (2022)"
+  },
+  "fao-mweru-2": {
+   "n": "FAO Fisheries Technical Paper 426/1 (2003), fishing and fish stocks in the Mweru–Luapula",
+   "u": "https://fao.org/docrep/pdf/010/y5056e/y5056e01.pdf"
   }
  },
  "groups": [
@@ -431,11 +546,12 @@
    "members": [
     "bl-0023",
     "bl-0024",
-    "bl-0025"
+    "bl-0025",
+    "bl-0040"
    ],
-   "note": "The Malili lakes, joined by one river. Lake Poso, still to come, lies in another river system and has a history of its own.",
+   "note": "The Malili lakes are joined by one river. Lake Poso lies in another river system and has a history and fishes of its own.",
    "names": [
-    "Malili lakes"
+    "Sulawesi lakes"
    ]
   },
   {
@@ -454,6 +570,35 @@
    "names": [
     "Great Lakes",
     "Laurentian Great Lakes"
+   ]
+  },
+  {
+   "id": "bm-0349",
+   "name": "Lakes of Mexico’s central highlands",
+   "slug": "mexico-highlands",
+   "members": [
+    "bl-0038",
+    "bl-0039"
+   ],
+   "note": "High lakes on old volcanic land, where silversides and goodeids split into many species. No river joins the two today.",
+   "s": "goodeids-2019",
+   "names": [
+    "Mexican highland lakes",
+    "Lerma lakes"
+   ]
+  },
+  {
+   "id": "bm-0350",
+   "name": "Malili lakes",
+   "slug": "malili",
+   "members": [
+    "bl-0023",
+    "bl-0024",
+    "bl-0025"
+   ],
+   "note": "Three ancient lakes of Sulawesi joined by one river. Each has fishes of its own.",
+   "names": [
+    "Malili Lake system"
    ]
   }
  ],
@@ -4310,6 +4455,1236 @@
      "n": "Since 1913."
     }
    }
+  },
+  {
+   "id": "bl-0033",
+   "name": "Lake Volta",
+   "names": [
+    "Volta Lake",
+    "Volta Reservoir",
+    "Lac Volta"
+   ],
+   "hylak": [
+    156
+   ],
+   "area": 6045.2,
+   "countries": [
+    "GH"
+   ],
+   "label": "lake volta|volta lake|volta reservoir|lac volta|volta-?stausee|voltasee",
+   "intro": "One of the largest lakes ever made by a dam. Ghana closed the Volta at Akosombo in 1964, and within a few years the fishes of a river had become the fishes of a lake.",
+   "facts": [
+    {
+     "what": "mean depth",
+     "value": 18.8,
+     "unit": "m",
+     "kind": "published",
+     "source": "fao-volta"
+    },
+    {
+     "what": "area",
+     "value": 6045,
+     "unit": "km²",
+     "kind": "measured",
+     "source": "hydrolakes",
+     "note": "Of the outline drawn here. About 8,500 km² when full."
+    }
+   ],
+   "catchment": "basins",
+   "type": "Reservoir",
+   "region": [
+    "Africa"
+   ],
+   "inflows": [
+    "Black Volta",
+    "White Volta",
+    "Afram"
+   ],
+   "inflowSource": "fao-volta",
+   "outflow": "Volta, through the dam",
+   "outflowSource": "gdw",
+   "list": "volta",
+   "missing": "We found no full list of the fishes of the whole lake. The one used here comes from one gorge near the dam.",
+   "towns": [
+    [
+     "Akosombo",
+     0.045,
+     6.3
+    ],
+    [
+     "Yeji",
+     -0.65,
+     8.217
+    ]
+   ],
+   "class": {
+    "origin": {
+     "v": [
+      "reservoir"
+     ],
+     "s": "hydrolakes"
+    },
+    "formed": {
+     "v": [
+      "valley"
+     ],
+     "s": "fao-volta"
+    },
+    "water": {
+     "v": [
+      "fresh"
+     ],
+     "s": "lawson"
+    },
+    "flow": {
+     "v": [
+      "open",
+      "regulated"
+     ],
+     "s": "gdw"
+    },
+    "time": {
+     "v": [
+      "made"
+     ],
+     "s": "fao-volta",
+     "n": "Since 1964."
+    }
+   },
+   "dam": {
+    "id": "bm-0346",
+    "name": "Akosombo Dam",
+    "grand": 3667,
+    "gdw": 61,
+    "at": [
+     0.06,
+     6.303
+    ],
+    "height": 114,
+    "heightSource": "gdw",
+    "river": "Volta",
+    "purpose": "Electricity",
+    "purposeSource": "miescher",
+    "periods": {
+     "before": 1963,
+     "after": 1965,
+     "why": "The river was closed in May 1964. In 1965 the young lake was already being fished, though it was not full until 1968."
+    },
+    "dates": [
+     {
+      "when": "1961",
+      "what": "Building began",
+      "s": "miescher"
+     },
+     {
+      "when": "May 1964",
+      "what": "River closed: the tunnel that led it around the dam was plugged",
+      "s": "fao-volta"
+     },
+     {
+      "when": "1965",
+      "what": "Dam completed",
+      "s": "miescher"
+     },
+     {
+      "when": "1968",
+      "what": "Lake at its highest managed level for the first time",
+      "s": "fao-volta"
+     }
+    ],
+    "claims": [
+     {
+      "kind": "documented",
+      "t": "Elephantfishes (Mormyridae) were plentiful in the river and became almost absent from the lake’s commercial catch. Tilapias, uncommon in the river, came to dominate in the south.",
+      "s": "lawson"
+     },
+     {
+      "kind": "documented",
+      "t": "Tigerfishes had nearly gone from the catches by spring 1965. Small herrings of open water later became the most abundant fishes offshore.",
+      "s": "fao-volta"
+     },
+     {
+      "kind": "documented",
+      "t": "River fishes did not all stay away. By 1989–1990 tigerfishes, Labeo and elephantfishes were caught again in the gorge near the dam.",
+      "s": "braimah"
+     }
+    ],
+    "basin": 1060981750
+   }
+  },
+  {
+   "id": "bl-0034",
+   "name": "Lake Kariba",
+   "names": [
+    "Kariba",
+    "Kariba Reservoir"
+   ],
+   "hylak": [
+    172
+   ],
+   "area": 5276.9,
+   "countries": [
+    "ZM",
+    "ZW"
+   ],
+   "label": "kariba",
+   "intro": "The Zambezi, held back in a gorge between Zambia and Zimbabwe since 1958. Its fishes have been followed since before the dam, and a small sardine from Lake Tanganyika now feeds its fishery.",
+   "facts": [
+    {
+     "what": "maximum depth",
+     "value": 97,
+     "unit": "m",
+     "kind": "published",
+     "source": "ilec-kariba"
+    },
+    {
+     "what": "mean depth",
+     "value": 29,
+     "unit": "m",
+     "kind": "published",
+     "source": "ilec-kariba"
+    },
+    {
+     "what": "area",
+     "value": 5277,
+     "unit": "km²",
+     "kind": "measured",
+     "source": "hydrolakes",
+     "note": "Of the outline drawn here. 5,580 km² when full."
+    },
+    {
+     "what": "volume",
+     "value": 185,
+     "unit": "km³",
+     "kind": "published",
+     "source": "ilec-kariba",
+     "note": "When full."
+    },
+    {
+     "what": "elevation",
+     "value": 485,
+     "unit": "m",
+     "kind": "published",
+     "source": "songore",
+     "note": "It rises and falls by 1 to 5 m in a year."
+    },
+    {
+     "what": "residence time",
+     "value": "about 3.3",
+     "unit": "years",
+     "kind": "published",
+     "source": "ilec-kariba"
+    }
+   ],
+   "catchment": "basins",
+   "within": 100,
+   "type": "Reservoir",
+   "region": [
+    "Africa"
+   ],
+   "inflows": [
+    "Zambezi",
+    "Gwai",
+    "Sengwa",
+    "Sanyati"
+   ],
+   "inflowSource": "ilec-kariba",
+   "outflow": "Zambezi, through the dam",
+   "outflowSource": "ilec-kariba",
+   "fishbase": [
+    204
+   ],
+   "catchmentNote": "Only the land within 100 km of the lake is counted here, so the Zambezi far above Victoria Falls is left out.",
+   "towns": [
+    [
+     "Kariba",
+     28.8,
+     -16.517
+    ],
+    [
+     "Siavonga",
+     28.717,
+     -16.533
+    ],
+    [
+     "Binga",
+     27.333,
+     -17.617
+    ]
+   ],
+   "class": {
+    "origin": {
+     "v": [
+      "reservoir"
+     ],
+     "s": "hydrolakes"
+    },
+    "formed": {
+     "v": [
+      "valley"
+     ],
+     "s": "songore"
+    },
+    "water": {
+     "v": [
+      "fresh"
+     ],
+     "s": "ilec-kariba"
+    },
+    "flow": {
+     "v": [
+      "open",
+      "regulated"
+     ],
+     "s": "gdw"
+    },
+    "time": {
+     "v": [
+      "made"
+     ],
+     "s": "songore",
+     "n": "Since 1958."
+    }
+   },
+   "dam": {
+    "id": "bm-0347",
+    "name": "Kariba Dam",
+    "grand": 4056,
+    "gdw": 63,
+    "at": [
+     28.76,
+     -16.523
+    ],
+    "height": 128,
+    "heightSource": "gdw",
+    "river": "Zambezi",
+    "purpose": "Electricity",
+    "purposeSource": "ilec-kariba",
+    "periods": {
+     "before": 1958,
+     "after": 1960,
+     "why": "Water began to rise in December 1958. The wall was finished in 1960, and the lake was full in September 1963."
+    },
+    "dates": [
+     {
+      "when": "December 1958",
+      "what": "The lake began to fill",
+      "s": "songore"
+     },
+     {
+      "when": "1960",
+      "what": "Dam wall completed",
+      "s": "songore"
+     },
+     {
+      "when": "May 17, 1960",
+      "what": "Official opening",
+      "s": "kariba-1960"
+     },
+     {
+      "when": "September 1963",
+      "what": "Lake at its usual working level for the first time",
+      "s": "songore"
+     }
+    ],
+    "passage": "The wall blocks young eels on their way up from the sea. A few still get past it: eels have been caught in the lake in every period, in small numbers.",
+    "passageSource": "songore",
+    "claims": [
+     {
+      "kind": "documented",
+      "t": "A survey with gillnets before the dam found 28 species here. It used no fine nets. About 50 have been seen in the lake since, five of them brought by people, so part of the rise may come from better sampling.",
+      "s": "songore"
+     },
+     {
+      "kind": "documented",
+      "t": "A sardine of Lake Tanganyika, Limnothrissa miodon, was released in 1967–1969. Nile tilapia was never released on purpose; it has been caught since 1993 and probably escaped from farms.",
+      "s": "songore"
+     },
+     {
+      "kind": "documented",
+      "t": "Two small fishes of running water, Chiloglanis neumanni and Opsaridium zambezense, now live only in the tributaries or the two western basins, where there is more current.",
+      "s": "songore"
+     },
+     {
+      "kind": "inferred",
+      "t": "Several fishes of the upper Zambezi appeared about ten years after the dam. They may have come over Victoria Falls, lived here unnoticed before, or been brought by people. This is not settled.",
+      "s": "songore"
+     }
+    ],
+    "basin": 1061438860
+   },
+   "recheck": {
+    "doubt": [
+     "Coptodon zillii",
+     "Oreochromis tanganicae",
+     "Oreochromis mossambicus",
+     "Schilbe mystus",
+     "Clarias submarginatus",
+     "Coelatura disciformis"
+    ]
+   }
+  },
+  {
+   "id": "bl-0035",
+   "name": "Lake Nasser and Lake Nubia",
+   "names": [
+    "Lake Nasser",
+    "Lake Nubia",
+    "Nasser",
+    "Nubia",
+    "Aswan High Dam Reservoir",
+    "Nassersee"
+   ],
+   "hylak": [
+    152
+   ],
+   "area": 5385.3,
+   "countries": [
+    "EG",
+    "SD"
+   ],
+   "label": "(lake|lac|lago) (nasser|nubia)|nasser lake|nassersee|high dam lake|buhayrat",
+   "intro": "One lake with two names: Nasser in Egypt, Nubia in Sudan. It is the Nile behind the Aswan High Dam, some 500 km of it, with desert on both sides.",
+   "facts": [
+    {
+     "what": "maximum depth",
+     "value": 130,
+     "unit": "m",
+     "kind": "published",
+     "source": "fao-nasser-size",
+     "note": "Of Lake Nasser, with the water at 180 m above the sea."
+    },
+    {
+     "what": "mean depth",
+     "value": 25.2,
+     "unit": "m",
+     "kind": "published",
+     "source": "fao-nasser-size",
+     "note": "Of Lake Nasser, with the water at 180 m above the sea."
+    },
+    {
+     "what": "area",
+     "value": 5385,
+     "unit": "km²",
+     "kind": "measured",
+     "source": "hydrolakes",
+     "note": "Of the outline drawn here."
+    },
+    {
+     "what": "length",
+     "value": 496,
+     "unit": "km",
+     "kind": "published",
+     "source": "nasser-2021",
+     "note": "292 km in Egypt and 204 km in Sudan."
+    },
+    {
+     "what": "volume",
+     "value": 162,
+     "unit": "km³",
+     "kind": "published",
+     "source": "aswan-2024",
+     "note": "The most it can hold."
+    }
+   ],
+   "catchment": "basins",
+   "within": 150,
+   "type": "Reservoir",
+   "region": [
+    "Africa"
+   ],
+   "inflows": [
+    "Nile"
+   ],
+   "inflowSource": "gdw",
+   "outflow": "Nile, through the dam",
+   "outflowSource": "gdw",
+   "list": "nasser",
+   "catchmentNote": "Only the land within 150 km of the lake is counted here. The Nile’s whole catchment above the dam is far larger.",
+   "missing": "We found only three records from before the dam in this stretch of the river, so its life before and after cannot be compared.",
+   "towns": [
+    [
+     "Aswan",
+     32.9,
+     24.089
+    ],
+    [
+     "Abu Simbel",
+     31.626,
+     22.337
+    ],
+    [
+     "Wadi Halfa",
+     31.35,
+     21.8
+    ]
+   ],
+   "class": {
+    "origin": {
+     "v": [
+      "reservoir"
+     ],
+     "s": "hydrolakes"
+    },
+    "formed": {
+     "v": [
+      "valley"
+     ],
+     "s": "nasser-2021"
+    },
+    "water": {
+     "v": [
+      "fresh"
+     ],
+     "s": "nasser-2021"
+    },
+    "flow": {
+     "v": [
+      "open",
+      "regulated"
+     ],
+     "s": "gdw"
+    },
+    "time": {
+     "v": [
+      "made"
+     ],
+     "s": "aswan-2024",
+     "n": "Since 1964."
+    }
+   },
+   "dam": {
+    "id": "bm-0348",
+    "name": "Aswan High Dam",
+    "grand": 4478,
+    "gdw": 59,
+    "at": [
+     32.886,
+     23.967
+    ],
+    "height": 111,
+    "heightSource": "gdw",
+    "river": "Nile",
+    "purpose": "Irrigation, electricity and protection from floods",
+    "purposeSource": "aswan-2024",
+    "periods": {
+     "before": 1963,
+     "after": 1967,
+     "why": "The river was turned aside in 1964 and water collected behind the unfinished dam. From 1967 the whole flow could be held."
+    },
+    "dates": [
+     {
+      "when": "1960",
+      "what": "Building began",
+      "s": "aswan-2024"
+     },
+     {
+      "when": "1964",
+      "what": "River turned aside, first stage finished",
+      "s": "aswan-impacts"
+     },
+     {
+      "when": "1967",
+      "what": "Whole flow of the river held back",
+      "s": "aswan-impacts"
+     },
+     {
+      "when": "1970",
+      "what": "Dam completed",
+      "s": "aswan-2024"
+     },
+     {
+      "when": "1976",
+      "what": "Lake filled",
+      "s": "aswan-2024"
+     }
+    ],
+    "claims": [
+     {
+      "kind": "documented",
+      "t": "57 fish species have been recorded in the lake since 1964. Today’s catches are mostly tilapias, with few other kinds.",
+      "s": "nasser-2021"
+     },
+     {
+      "kind": "documented",
+      "t": "Distichodus, Citharinus and Bagrus, large fishes of the river, were a major part of the catch in 1967–1968 and have since almost disappeared from it.",
+      "s": "fao-nasser"
+     }
+    ],
+    "basin": 1060312580
+   }
+  },
+  {
+   "id": "bl-0036",
+   "name": "Lake Tana",
+   "names": [
+    "Tana",
+    "T'ana",
+    "Ṭana Hayḳ",
+    "Tsana",
+    "Lago Tana"
+   ],
+   "hylak": [
+    154
+   ],
+   "area": 3059.3,
+   "countries": [
+    "ET"
+   ],
+   "label": "(lake|lago|lac|l\\.?) t.?s?ana\\b|tana (lake|hayk)|tanasee|tsana",
+   "intro": "The source of the Blue Nile, high in Ethiopia. Falls 40 m high keep other Nile fishes out, and in the lake large barbs have split into some 15 species found nowhere else.",
+   "facts": [
+    {
+     "what": "maximum depth",
+     "value": 14,
+     "unit": "m",
+     "kind": "published",
+     "source": "tana-2019"
+    },
+    {
+     "what": "mean depth",
+     "value": 8,
+     "unit": "m",
+     "kind": "published",
+     "source": "tana-2019"
+    },
+    {
+     "what": "area",
+     "value": 3059,
+     "unit": "km²",
+     "kind": "measured",
+     "source": "hydrolakes",
+     "note": "Of the outline drawn here."
+    },
+    {
+     "what": "elevation",
+     "value": 1786,
+     "unit": "m",
+     "kind": "published",
+     "source": "tana-weir"
+    },
+    {
+     "what": "age",
+     "value": "about 2 million years",
+     "kind": "published",
+     "source": "tana-2019",
+     "note": "When lava blocked the valley."
+    }
+   ],
+   "catchment": "basins",
+   "type": "Highland lake",
+   "region": [
+    "Africa"
+   ],
+   "inflows": [
+    "Gilgel Abay",
+    "Gumara",
+    "Ribb",
+    "Megech"
+   ],
+   "inflowSource": "tana-weir",
+   "outflow": "Blue Nile",
+   "outflowSource": "feow-tana",
+   "fishbase": [
+    1095
+   ],
+   "notes": [
+    {
+     "t": "The Tissisat Falls on the Blue Nile, about 40 m high, cut the lake’s fishes off from the rest of the Nile.",
+     "s": "feow-tana"
+    },
+    {
+     "t": "Since 1996 a weir at the outlet has managed the level, for a power station downstream.",
+     "s": "tana-weir"
+    },
+    {
+     "t": "The large barbs are in trouble: monthly catches have fallen by more than 85% since 1993.",
+     "s": "tana-2019"
+    }
+   ],
+   "towns": [
+    [
+     "Bahir Dar",
+     37.383,
+     11.6
+    ],
+    [
+     "Gorgora",
+     37.3,
+     12.233
+    ]
+   ],
+   "class": {
+    "origin": {
+     "v": [
+      "natural",
+      "regulated"
+     ],
+     "s": "tana-weir",
+     "n": "A weir at the outlet since 1996."
+    },
+    "formed": {
+     "v": [
+      "volcanic"
+     ],
+     "s": "feow-tana"
+    },
+    "water": {
+     "v": [
+      "fresh"
+     ],
+     "s": "feow-tana"
+    },
+    "flow": {
+     "v": [
+      "open",
+      "regulated"
+     ],
+     "s": "tana-weir"
+    },
+    "time": {
+     "v": [
+      "permanent"
+     ],
+     "s": "gsw",
+     "n": "Open water all year in 2021 at nine in ten of 60 places or more."
+    }
+   },
+   "recheck": {
+    "doubt": [
+     "Pseudobarbus burchelli",
+     "Labeobarbus gananensis",
+     "Garra hindii",
+     "Marcusenius lucombesi",
+     "Unio elongatulus"
+    ]
+   }
+  },
+  {
+   "id": "bl-0037",
+   "name": "Lake Mweru",
+   "names": [
+    "Mweru",
+    "Moero",
+    "Lac Moero"
+   ],
+   "hylak": [
+    167
+   ],
+   "area": 5042.6,
+   "countries": [
+    "CD",
+    "ZM"
+   ],
+   "label": "(mweru|moero)(?!.{0,2}wa)",
+   "intro": "A lake of the upper Congo between Zambia and DR Congo, fed by the swamps and falls of the Luapula. People here live from its tilapia and from a tiny sardine caught at night.",
+   "facts": [
+    {
+     "what": "maximum depth",
+     "value": "24 to 37",
+     "unit": "m",
+     "kind": "published",
+     "source": "fao-mweru-lake",
+     "note": "Sources differ: 37 m here, about 24 m in a later FAO report."
+    },
+    {
+     "what": "mean depth",
+     "value": "3 to 10",
+     "unit": "m",
+     "kind": "published",
+     "source": "fao-mweru-lake",
+     "note": "About 3 m in the south and 10 m in the north."
+    },
+    {
+     "what": "area",
+     "value": 5043,
+     "unit": "km²",
+     "kind": "measured",
+     "source": "hydrolakes",
+     "note": "Of the outline drawn here."
+    },
+    {
+     "what": "elevation",
+     "value": 927,
+     "unit": "m",
+     "kind": "published",
+     "source": "fao-mweru-lake"
+    }
+   ],
+   "catchment": "basins",
+   "type": "Shallow lake",
+   "region": [
+    "Africa"
+   ],
+   "inflows": [
+    "Luapula",
+    "Kalungwishi"
+   ],
+   "inflowSource": "fao-mweru-lake",
+   "outflow": "Luvua, to the Lualaba and the Congo",
+   "outflowSource": "fao-mweru-lake",
+   "list": "mweru",
+   "notes": [
+    {
+     "t": "The mpumbu, Labeo altivelis, made up about half the catch in the 1940s. It was netted on its way upstream to spawn, collapsed within four years and never came back to the fishery.",
+     "s": "fao-mweru-2"
+    },
+    {
+     "t": "Falls on the Luapula stop fishes moving up from the lake in the dry season.",
+     "s": "feow-mweru"
+    }
+   ],
+   "missing": "There is no complete list of this lake’s fishes that we may use. Over 100 species have been reported. FishBase lists 180, but for the whole river system around the lake, so we do not use it here.",
+   "towns": [
+    [
+     "Nchelenge",
+     28.733,
+     -9.35
+    ],
+    [
+     "Kilwa",
+     28.333,
+     -9.283
+    ],
+    [
+     "Pweto",
+     28.9,
+     -8.467
+    ]
+   ],
+   "class": {
+    "origin": {
+     "v": [
+      "natural"
+     ],
+     "s": "hydrolakes"
+    },
+    "formed": {
+     "v": [
+      "other"
+     ],
+     "s": "feow-mweru",
+     "n": "This source says wind carried off loose river soil and left a hollow."
+    },
+    "water": {
+     "v": [
+      "fresh"
+     ],
+     "s": "feow-mweru"
+    },
+    "flow": {
+     "v": [
+      "open"
+     ],
+     "s": "fao-mweru-lake"
+    },
+    "time": {
+     "v": [
+      "permanent"
+     ],
+     "s": "gsw",
+     "n": "Open water all year in 2021 at nine in ten of 60 places or more."
+    }
+   },
+   "recheck": {
+    "doubt": [
+     "Grandidieria burtoni",
+     "Pseudospatha tanganyicensis",
+     "Limnothrissa miodon",
+     "Anodonta anatina",
+     "Labeo chariensis"
+    ]
+   }
+  },
+  {
+   "id": "bl-0038",
+   "name": "Lake Chapala",
+   "names": [
+    "Chapala",
+    "Lago de Chapala",
+    "Laguna de Chapala"
+   ],
+   "hylak": [
+    70
+   ],
+   "area": 1051.7,
+   "countries": [
+    "MX"
+   ],
+   "label": "chapala",
+   "intro": "Mexico’s largest lake, wide and shallow. Silversides known as charales and white fish evolved here, and several of its native fishes have not been caught for years.",
+   "facts": [
+    {
+     "what": "maximum depth",
+     "value": 10.5,
+     "unit": "m",
+     "kind": "published",
+     "source": "ilec-chapala"
+    },
+    {
+     "what": "mean depth",
+     "value": 7.2,
+     "unit": "m",
+     "kind": "published",
+     "source": "ilec-chapala",
+     "note": "When high. In 2000–2003 it was nearer 2.4 m (Ramsar)."
+    },
+    {
+     "what": "area",
+     "value": 1052,
+     "unit": "km²",
+     "kind": "measured",
+     "source": "hydrolakes",
+     "note": "Of the outline drawn here. It fell to 812 km² in 2001."
+    },
+    {
+     "what": "volume",
+     "value": 7.9,
+     "unit": "km³",
+     "kind": "published",
+     "source": "ilec-chapala",
+     "note": "When high."
+    },
+    {
+     "what": "elevation",
+     "value": 1524,
+     "unit": "m",
+     "kind": "published",
+     "source": "ilec-chapala"
+    }
+   ],
+   "catchment": "basins",
+   "type": "Tectonic lake",
+   "region": [
+    "North America"
+   ],
+   "inflows": [
+    "Lerma"
+   ],
+   "inflowSource": "ramsar-chapala",
+   "outflow": "Santiago, to the Pacific",
+   "outflowSource": "ilec-chapala",
+   "list": "chapala",
+   "notes": [
+    {
+     "t": "Water seldom reaches the Santiago now. Farms take it from the Lerma upstream, and the city of Guadalajara from the lake.",
+     "s": "nasa-chapala"
+    },
+    {
+     "t": "28 native fishes were reported in the 1960s and 18 remained by 2001.",
+     "s": "ramsar-chapala"
+    },
+    {
+     "t": "Of at least six goodeids, small fishes that bear live young, only three remain in the lake.",
+     "s": "goodeids-2019"
+    }
+   ],
+   "missing": "We found no complete modern list. The one used here dates from 1946, and some of its fishes were only presumed to live in the lake.",
+   "towns": [
+    [
+     "Chapala",
+     -103.19,
+     20.296
+    ],
+    [
+     "Ocotlán",
+     -102.774,
+     20.347
+    ],
+    [
+     "Jocotepec",
+     -103.43,
+     20.286
+    ]
+   ],
+   "class": {
+    "origin": {
+     "v": [
+      "natural"
+     ],
+     "s": "hydrolakes"
+    },
+    "formed": {
+     "v": [
+      "tectonic"
+     ],
+     "s": "ramsar-chapala"
+    },
+    "water": {
+     "v": [
+      "fresh"
+     ],
+     "s": "ilec-chapala"
+    },
+    "flow": {
+     "v": [
+      "open"
+     ],
+     "s": "ilec-chapala",
+     "n": "Little water leaves it now."
+    },
+    "time": {
+     "v": [
+      "permanent",
+      "changed"
+     ],
+     "s": "nasa-chapala",
+     "n": "Open water all year, but its level and size have swung widely since the 1970s."
+    }
+   },
+   "recheck": {
+    "doubt": [
+     "Gambusia yucatana",
+     "Brachyanodon impurus",
+     "Cyprinodon meeki",
+     "Girardinichthys multiradiatus",
+     "Hyphessobrycon compressus",
+     "Notropis saladonis",
+     "Chirostoma grandocule",
+     "Skiffia lermae",
+     "Chirostoma estor"
+    ]
+   }
+  },
+  {
+   "id": "bl-0039",
+   "name": "Lake Pátzcuaro",
+   "names": [
+    "Pátzcuaro",
+    "Patzcuaro",
+    "Lago de Pátzcuaro",
+    "Laguna de Pátzcuaro"
+   ],
+   "hylak": [
+    9739
+   ],
+   "area": 77.0,
+   "countries": [
+    "MX"
+   ],
+   "label": "p[aá]tzcuaro",
+   "intro": "A small lake without an outlet in the highlands of Michoacán, famous for its white fish and for the achoque, a salamander that lives in no other lake.",
+   "facts": [
+    {
+     "what": "maximum depth",
+     "value": 12,
+     "unit": "m",
+     "kind": "published",
+     "source": "patzcuaro-change",
+     "note": "When full. The level has dropped about 6 m since 1939."
+    },
+    {
+     "what": "mean depth",
+     "value": 5,
+     "unit": "m",
+     "kind": "published",
+     "source": "patzcuaro-change"
+    },
+    {
+     "what": "area",
+     "value": 77,
+     "unit": "km²",
+     "kind": "measured",
+     "source": "hydrolakes",
+     "note": "Of the outline drawn here. It once reached 116 km²."
+    }
+   ],
+   "catchment": "basins",
+   "type": "Lake without an outlet",
+   "region": [
+    "North America"
+   ],
+   "inflowsNote": "Springs in its bed and small creeks.",
+   "inflowSource": "patzcuaro-change",
+   "outflowNote": "No river leaves it.",
+   "outflowSource": "patzcuaro-change",
+   "list": "patzcuaro",
+   "catchmentNote": "The mapped river basin around it is larger than the lake’s own closed valley, so some of these fishes live in rivers that do not reach it.",
+   "notes": [
+    {
+     "t": "Native fishes went from 8 kinds around 1900 to between 3 and 4 found in recent decades. The authors count the silversides as one kind, since they cross.",
+     "s": "patzcuaro-change"
+    },
+    {
+     "t": "Two goodeids hang on in the lake in small numbers, Allotoca diazi and Alloophorus robustus. Skiffia lermae is gone from it but lives in springs nearby.",
+     "s": "goodeids-2019"
+    }
+   ],
+   "beyond": [
+    {
+     "name": "Ambystoma dumerilii",
+     "common": "Achoque, the Pátzcuaro salamander",
+     "gbif": 2431976,
+     "col": "CQ3T",
+     "t": "A salamander that keeps its gills and stays in the water all its life. It lives only in this lake.",
+     "s": "patzcuaro-list"
+    }
+   ],
+   "towns": [
+    [
+     "Pátzcuaro",
+     -101.609,
+     19.514
+    ],
+    [
+     "Janitzio",
+     -101.652,
+     19.573
+    ]
+   ],
+   "class": {
+    "origin": {
+     "v": [
+      "natural"
+     ],
+     "s": "hydrolakes"
+    },
+    "flow": {
+     "v": [
+      "closed"
+     ],
+     "s": "patzcuaro-change"
+    },
+    "time": {
+     "v": [
+      "permanent",
+      "changed"
+     ],
+     "s": "patzcuaro-change",
+     "n": "Open water all year, but it has lost more than 30 km² since the 1970s."
+    }
+   },
+   "recheck": {
+    "doubt": [
+     "Mayaheros urophthalmus",
+     "Chapalichthys pardalis",
+     "Chirostoma bartoni",
+     "Chirostoma lucius"
+    ]
+   }
+  },
+  {
+   "id": "bl-0040",
+   "name": "Lake Poso",
+   "names": [
+    "Poso",
+    "Danau Poso",
+    "Posso"
+   ],
+   "hylak": [
+    1594
+   ],
+   "area": 365.6,
+   "countries": [
+    "ID"
+   ],
+   "label": "\\bposs?o\\b",
+   "intro": "A deep old lake in central Sulawesi with ricefishes, gobies and a halfbeak of its own. People have brought in more kinds of fish than lived here before.",
+   "facts": [
+    {
+     "what": "maximum depth",
+     "value": 450,
+     "unit": "m",
+     "kind": "published",
+     "source": "herder"
+    },
+    {
+     "what": "area",
+     "value": 366,
+     "unit": "km²",
+     "kind": "measured",
+     "source": "hydrolakes",
+     "note": "Of the outline drawn here. The authors above give about 320 km²."
+    },
+    {
+     "what": "elevation",
+     "value": "about 500",
+     "unit": "m",
+     "kind": "published",
+     "source": "herder"
+    },
+    {
+     "what": "age",
+     "value": "more than 1 million years",
+     "kind": "published",
+     "source": "herder",
+     "note": "An estimate the authors say still needs testing."
+    }
+   ],
+   "catchment": "basins",
+   "type": "Ancient lake",
+   "region": [
+    "Asia"
+   ],
+   "inflowsNote": "We found no source that names its streams.",
+   "outflow": "Poso River, to the Gulf of Tomini",
+   "outflowSource": "herder",
+   "list": "poso",
+   "notes": [
+    {
+     "t": "Two ricefishes and a goby, Adrianichthys kruyti, A. roseni and Mugilogobius amadi, have not been recorded since the mid-1980s. Whether they still live here is not known.",
+     "s": "herder"
+    },
+    {
+     "t": "Cichlids from Lake Malawi, first seen in 2012, now live along its shores.",
+     "s": "herder"
+    },
+    {
+     "t": "A power dam on the Poso River has a way up for fishes, but none for eels going down to the sea to breed.",
+     "s": "herder"
+    }
+   ],
+   "towns": [
+    [
+     "Pendolo",
+     120.683,
+     -2.067
+    ],
+    [
+     "Tentena",
+     120.633,
+     -1.767
+    ]
+   ],
+   "class": {
+    "origin": {
+     "v": [
+      "natural"
+     ],
+     "s": "hydrolakes"
+    },
+    "formed": {
+     "v": [
+      "tectonic"
+     ],
+     "s": "herder"
+    },
+    "water": {
+     "v": [
+      "fresh"
+     ],
+     "s": "herder"
+    },
+    "flow": {
+     "v": [
+      "open"
+     ],
+     "s": "herder"
+    },
+    "time": {
+     "v": [
+      "permanent"
+     ],
+     "s": "gsw",
+     "n": "Open water all year in 2021 at nine in ten of 60 places or more."
+    }
+   },
+   "recheck": {
+    "doubt": [
+     "Periophthalmus argentilineatus",
+     "Periophthalmus malaccensis"
+    ]
+   }
   }
  ],
  "lists": {
@@ -4791,6 +6166,236 @@
     "Gambusia holbrooki"
    ],
    "partial": true
+  },
+  "volta": {
+   "source": "braimah",
+   "about": "Fishes caught in the Akosombo Gorge, at the lake’s lower end, in 1989–1990.",
+   "endemic": [],
+   "native": [
+    "Pellonula leonensis",
+    "Cynothrissa mento",
+    "Sierrathrissa leonensis",
+    "Heterotis niloticus",
+    "Mormyrops anguilloides",
+    "Mormyrus rume",
+    "Hippopotamyrus pictus",
+    "Pollimyrus isidori",
+    "Brycinus nurse",
+    "Brycinus leuciscus",
+    "Brycinus macrolepidotus",
+    "Hydrocynus forskahlii",
+    "Hydrocynus vittatus",
+    "Labeo coubie",
+    "Raiamas senegalensis",
+    "Bagrus docmak",
+    "Bagrus bajad",
+    "Chrysichthys nigrodigitatus",
+    "Chrysichthys auratus",
+    "Auchenoglanis occidentalis",
+    "Synodontis ocellifer",
+    "Synodontis schall",
+    "Synodontis eupterus",
+    "Synodontis velifer",
+    "Schilbe mystus",
+    "Siluranodon auritus",
+    "Malapterurus electricus",
+    "Lates niloticus",
+    "Sarotherodon galilaeus",
+    "Oreochromis niloticus",
+    "Coptodon zillii",
+    "Chromidotilapia guntheri",
+    "Steatocranus irvinei",
+    "Hemichromis bimaculatus",
+    "Ctenopoma kingsleyae",
+    "Tetraodon lineatus"
+   ],
+   "introduced": [],
+   "partial": true
+  },
+  "nasser": {
+   "source": "fao-nasser",
+   "about": "From surveys of 1967 to 1979, which counted 58 species in Lake Nasser and 43 in Lake Nubia. We could match the names of most of them.",
+   "endemic": [],
+   "native": [
+    "Protopterus aethiopicus",
+    "Heterotis niloticus",
+    "Hyperopisus bebe",
+    "Mormyrus kannume",
+    "Mormyrus caschive",
+    "Mormyrops anguilloides",
+    "Petrocephalus bane",
+    "Marcusenius cyprinoides",
+    "Hydrocynus forskahlii",
+    "Hydrocynus vittatus",
+    "Hydrocynus brevis",
+    "Alestes dentex",
+    "Alestes baremoze",
+    "Brycinus nurse",
+    "Distichodus nefasch",
+    "Distichodus rostratus",
+    "Distichodus engycephalus",
+    "Citharinus citharus",
+    "Labeo coubie",
+    "Labeo niloticus",
+    "Labeo horie",
+    "Labeobarbus bynni",
+    "Bagrus bajad",
+    "Bagrus docmak",
+    "Clarotes laticeps",
+    "Auchenoglanis occidentalis",
+    "Chrysichthys auratus",
+    "Clarias gariepinus",
+    "Clarias anguillaris",
+    "Heterobranchus bidorsalis",
+    "Synodontis schall",
+    "Synodontis serratus",
+    "Synodontis batensoda",
+    "Synodontis khartoumensis",
+    "Sarotherodon galilaeus",
+    "Oreochromis niloticus",
+    "Malapterurus electricus",
+    "Lates niloticus",
+    "Schilbe niloticus",
+    "Schilbe uranoscopus",
+    "Schilbe mystus",
+    "Tetraodon lineatus"
+   ],
+   "introduced": [],
+   "partial": true
+  },
+  "mweru": {
+   "source": "fao-mweru",
+   "about": "Fishes that these reports name from the lake, most of them caught for food. Not complete.",
+   "endemic": [],
+   "native": [
+    "Oreochromis mweruensis",
+    "Coptodon rendalli",
+    "Serranochromis macrocephalus",
+    "Serranochromis stappersi",
+    "Tylochromis mylodon",
+    "Mormyrus longirostris",
+    "Mormyrops anguilloides",
+    "Marcusenius monteiri",
+    "Marcusenius macrolepidotus",
+    "Hydrocynus vittatus",
+    "Alestes macrophthalmus",
+    "Brachyalestes imberi",
+    "Opsaridium zambezense",
+    "Labeo altivelis",
+    "Schilbe mystus",
+    "Schilbe banguelensis",
+    "Heterobranchus boulengeri",
+    "Clarias gariepinus",
+    "Clarias theodorae",
+    "Clarias buthupogon",
+    "Clarias ngamensis",
+    "Chrysichthys sharpii",
+    "Auchenoglanis occidentalis",
+    "Microthrissa moeruensis",
+    "Mesobola moeruensis"
+   ],
+   "introduced": [],
+   "partial": true
+  },
+  "chapala": {
+   "source": "chapala-list",
+   "about": "Under today’s names, with the silverside Chirostoma contrerasi, which was called C. arge until 2002, and the tilapia that came since (ILEC). Largemouth bass stands under both names in use.",
+   "endemic": [],
+   "native": [
+    "Tetrapleurodon spadiceus",
+    "Moxostoma austrinum",
+    "Algansea tincella",
+    "Algansea popoche",
+    "Yuriria chapalae",
+    "Ictalurus dugesii",
+    "Ictalurus ochoterenai",
+    "Alloophorus robustus",
+    "Xenotoca variata",
+    "Chapalichthys encaustus",
+    "Goodea atripinnis",
+    "Zoogoneticus purhepechus",
+    "Skiffia multipunctata",
+    "Skiffia bilineata",
+    "Poeciliopsis infans",
+    "Chirostoma jordani",
+    "Chirostoma labarcae",
+    "Chirostoma chapalae",
+    "Chirostoma consocium",
+    "Chirostoma lucius",
+    "Chirostoma sphyraena",
+    "Chirostoma promelas",
+    "Chirostoma contrerasi"
+   ],
+   "introduced": [
+    "Cyprinus carpio",
+    "Micropterus salmoides",
+    "Oreochromis niloticus",
+    "Micropterus nigricans"
+   ]
+  },
+  "patzcuaro": {
+   "source": "patzcuaro-list",
+   "about": "Its fishes only. Crayfishes, a turtle, a frog and the salamander are on it too. Largemouth bass stands under both names in use.",
+   "endemic": [
+    "Chirostoma estor",
+    "Chirostoma patzcuaro",
+    "Algansea lacustris"
+   ],
+   "native": [
+    "Allotoca diazi",
+    "Allotoca dugesii",
+    "Alloophorus robustus",
+    "Goodea atripinnis",
+    "Skiffia lermae",
+    "Chirostoma attenuatum",
+    "Chirostoma grandocule"
+   ],
+   "introduced": [
+    "Cyprinus carpio",
+    "Ctenopharyngodon idella",
+    "Oreochromis niloticus",
+    "Micropterus salmoides",
+    "Poeciliopsis infans",
+    "Micropterus nigricans"
+   ]
+  },
+  "poso": {
+   "source": "herder",
+   "about": "Ten endemic fishes, three eels that come from the sea, and the fishes brought in. Hybrids and fishes not named to species are left out. The names of the ricefishes and gobies are FishBase’s.",
+   "endemic": [
+    "Adrianichthys kruyti",
+    "Adrianichthys poptae",
+    "Adrianichthys oophorus",
+    "Adrianichthys roseni",
+    "Oryzias nigrimas",
+    "Oryzias nebulosus",
+    "Oryzias orthognathus",
+    "Nomorhamphus celebensis",
+    "Mugilogobius sarasinorum",
+    "Mugilogobius amadi"
+   ],
+   "native": [
+    "Anguilla marmorata",
+    "Anguilla celebesensis",
+    "Anguilla bicolor"
+   ],
+   "introduced": [
+    "Channa striata",
+    "Anabas testudineus",
+    "Trichopodus trichopterus",
+    "Trichopodus microlepis",
+    "Oreochromis mossambicus",
+    "Clarias batrachus",
+    "Cyprinus rubrofuscus",
+    "Cyprinus carpio",
+    "Maylandia estherae",
+    "Melanochromis auratus",
+    "Osteochilus vittatus",
+    "Barbodes binotatus",
+    "Aplocheilus armatus",
+    "Poecilia reticulata",
+    "Colossoma macropomum"
+   ]
   }
  },
  "alsoNamed": {
