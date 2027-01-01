@@ -23,6 +23,8 @@ from guessed_places import by_basin, placed, sound
 # The Catalogue of Life's first everyday name is often a local or rare one ("Lake trout" for the brown trout): the
 # usual English names of much recorded, much fished, much kept and much introduced species.
 USUAL = {
+    "Callopanchax occidentalis": "Golden pheasant panchax",  # the Catalogue of Life also calls it "blue gularis" ...
+    "Fundulopanchax sjostedti": "Blue gularis",  # ... and this one "golden pheasant gularis" first (owner, 2027-01-01; so FishBase)
     "Stokellia anisodon": "Stokell's smelt",
     "Toxotes lorentzi": "Lorentz's archerfish",
     "Protoxotes lorentzi": "Lorentz's archerfish",

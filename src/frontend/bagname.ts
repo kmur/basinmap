@@ -2,7 +2,7 @@
 // Makurdi" or "Aph. striatum Cap Esterias LEC 93/29", into a species, a place and a collecting code, and looks the place up
 // in the locality texts of the GBIF records. It finds records with the same name and place; it cannot say where the fish in
 // the bag come from. Pure helpers, unit-tested in tests/bagname.test.mts; bag.ts draws the page.
-import { fuzzyLimit, normalizeAlias, spellingDistance } from "./explore.ts";
+import { fuzzyLimit, listedNames, normalizeAlias, spellingDistance } from "./explore.ts";
 import { foldText, locWords, matchPlaces, type Place } from "./locsearch.ts";
 
 export interface BagSpecies { key: string; name: string; genus: string; records: number; bbox: number[] | null; first: number; last: number }
@@ -40,7 +40,7 @@ export function bagIndex(indexDoc: any, aliasDoc: any): BagIndex {
   }
   // everyday names: found whole, never as "genus epithet"; one that several fishes share means the one with most records
   const everyday = new Map<string, string>();
-  for (const r of (indexDoc && Array.isArray(indexDoc.species) ? indexDoc.species : [])) for (const v of Array.isArray(r.vernacular) ? r.vernacular : []) {
+  for (const r of (indexDoc && Array.isArray(indexDoc.species) ? indexDoc.species : [])) for (const v of listedNames(r)) {
     const n = normalizeAlias(v), key = String(r.key), had = everyday.get(n);
     if (species.has(key) && (!had || species.get(key)!.records > species.get(had)!.records)) everyday.set(n, key);
   }

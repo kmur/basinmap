@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildTaxonEntries, normalizeAlias, searchTaxa } from "../src/frontend/explore.ts";
+import { bagIndex } from "../src/frontend/bagname.ts";
+import { buildTaxonEntries, commonNames, normalizeAlias, searchTaxa } from "../src/frontend/explore.ts";
 import { speciesItems } from "../src/frontend/globalsearch.ts";
 import { TRADE_NAMES } from "../src/frontend/tradenames.ts";
 import { PER_MAP, otherHits, rankHits } from "../src/frontend/crosssearch.ts";
@@ -38,4 +39,16 @@ test("a genus typed in full brings its species, not genera that only begin so", 
     { id: "b", title: "B", entries: entries([row("1", "Salmo trutta", 900), row("2", "Salmo salar", 800), row("3", "Salmo carpio", 7), row("4", "Salmo ohridanus", 6)]) }];
   const rows = speciesInMaps(rankHits(otherHits(maps, searchTaxa, "Salmo", PER_MAP, 400), "Salmo"), 6);
   assert.deepEqual(rows.slice(0, 5).map((r) => r.label), ["Salmo", "Salmo trutta", "Salmo salar", "Salmo carpio", "Salmo ohridanus"]);
+});
+
+test("the blue gularis and the golden pheasant, which the Catalogue of Life has crossed", () => {
+  const rows = [row("PVKV", "Callopanchax occidentalis", 93, ["golden pheasant panchax", "Blue Gularis", "Golden Pheasant"]), row("6JS56", "Fundulopanchax sjostedti", 17, ["Golden Pheasant Gularis", "blue gularis"])];
+  const aliases = { "golden pheasant": "PVKV", "golden pheasant gularis": "6JS56", "golden pheasant panchax": "PVKV" };
+  assert.deepEqual(commonNames(rows[0], true), { main: "Golden pheasant panchax", others: ["Golden Pheasant"] });
+  assert.deepEqual(commonNames(rows[1], true), { main: "Blue gularis", others: [] });
+  const e = entries(rows, aliases), found = (q: string) => [...new Set(searchTaxa(e, q, 9).flatMap((x) => x.speciesKeys))];
+  assert.deepEqual(found("blue gularis"), ["6JS56"]);
+  assert.deepEqual(found("golden pheasant"), ["PVKV"]);
+  const bag = bagIndex({ species: rows }, { aliases });
+  assert.deepEqual([bag.aliases.get("blue gularis"), bag.aliases.get("golden pheasant")], ["6JS56", "PVKV"]);
 });
