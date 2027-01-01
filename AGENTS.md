@@ -1268,3 +1268,9 @@ Steps 3 (map views and links to tools) and 4 (a list of gaps) of the plan are **
 - `holds`: a GBIF fault that stops scheduled builds, checked against GBIF each time, so it ends by itself. The first is Philadelphia's fishes without species names.
 - Build data release has a `gate` job: a version ending in `-rYYYYMMDD` is built only for a map at least `min_age_days` old and with no hold, unless `force_refresh`. It works from staging's copy, so it also holds back the older schedule while that is still on main. Builds started by hand with another version are not judged.
 - A scheduled build replaces the map on staging by itself, but not the files counted from it (see the notes on what to run after new maps). Run those before a promotion.
+
+## 2027-01-01: a genus page found by its name, without a map first (owner: "sometimes i don't want the map view first"; staging)
+
+- Every search box offers a genus twice: its map and "Aphyosemion: genus page" (`withGenusPages`, `genusPageItem` in globalsearch.ts; `askTaxa` for the opening question and /river). On the map the map row stays first, so Enter does
+  what it did; where no map is open the page is first. A genus typed in full that no map has (an old one, `genusNames()`) has the page row alone, never as best match: Argentina and Columbia were genera too.
+- Also: "Genus page" in the line above the card of a genus or species chosen on the map (`taxonLineageHtml`, not in embeds), and "Look up a genus" in the tools. Tests: tests/genussearch.test.mts.

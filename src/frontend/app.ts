@@ -161,7 +161,7 @@ import { HIDE_ALL, baseLevelParts, baseShardPath, excludeMapBasins, isBaseBasin,
 import { activeStopsExpr, routeGeoJSON } from "./storyroute.js";
 import { STORY_PICTURES } from "./storypictures.js";
 import { FEATURED_STORIES, STORY_GROUPS, fillStep, storyById, storyItem, storyLede, STORY_SHAPES, storyZoom, storyPlayUrl, storyRoute, storyScript } from "./storydata.js";
-import { afterDrawing, arrange, capital, mapHits, markBest, placeItems, safeUrl, searchKeyHint, speciesItems, storyHits, wantsWatersheds, watershedItems } from "./globalsearch.js";
+import { afterDrawing, arrange, capital, mapHits, markBest, placeItems, safeUrl, searchKeyHint, speciesItems, storyHits, wantsWatersheds, watershedItems, withGenusPages } from "./globalsearch.js";
 import { inatLinks, inatQueryUrl, inatTaxonUrl, pickInatTaxon } from "./inatlink.js";
 import { detailsHeading, referenceLayerNames, type ReferenceLayersShown } from "./exportlabels.js";
 import { RIVERS_ATTRIBUTION, RIVER_TEMP_CREDIT, RIVER_BLUE, RIVER_TEMP_COLOR, RIVER_WIDTH, riverPopupHtml, riversTilesPath } from "./rivers.js";
@@ -225,7 +225,7 @@ import { beginningsFile, reachedHtml } from "./reached.ts";
 import { speciesId } from "./taxotree.ts";
 import { fillAbout } from "./descriptions.ts";
 import { familyOf, mountTree, readGenus } from "./treemap.ts";
-import { genusUrl, watchGenera } from "./genuslinks.ts";
+import { genusNames, genusUrl, watchGenera, type GenusNames } from "./genuslinks.ts";
 import { LIFE_SKIP, NATIVE_SHORT, labelName, NOT_FISH_GROUPS, groupsHere, notFishWords, threatSplit, threatText, unsure, liteOf, counts, counts as livesHere, lifeSummary, mergeLife, splitNameNote, STANDINGS, type LifeSpecies, type RiverLife } from "./riverlife.js"; // 2026-12-24
 import { FishWater, addTraits, waterHtml, waterOf } from "./traits.js";
 import { genusKinds, kindAndFamily } from "./fishkinds.js";
@@ -1582,6 +1582,7 @@ function initGlobalSearch(): void {
   let looking = ""; // the line whose maps are being counted
   let picked = ""; // the row chosen with the arrow keys
   let off: { q: string; name: string | null } = { q: "", name: null }; // 2026-12-31: a fish that no map has
+  let genera: GenusNames | null = null; // 2027-01-01: every genus by name, for its page
   const currentId = () => (state.dataset ? state.dataset.id : "default");
   let hucUnits: any = null; // 2026-12-21: the HUC-8 list, loaded the first time a query may name a watershed
   const reachesUS = () => Boolean(hucShared && Array.isArray(hucShared.levels) && hucShared.levels.length
@@ -1669,7 +1670,7 @@ function initGlobalSearch(): void {
     const maps = (line?.items || []).map((it) => ({ ...it, after: !line!.said && rows.some((h) => sureHit(h, qt)) }));
     const orders = groups ? rankHitsOf(qt, familyOrders, [{ id: cur, title: String(state.dataset?.title || ""), entries: state.taxonEntries }, ...groups]) : [];
     const known = off.q === qt && off.name; // a chance likeness is no answer for a fish known by name
-    const all = [...maps, ...orders, ...speciesItems(rows, cur, linkOf, 6, every).filter((i) => !known || !i.guess), ...pageHits(qt, 4), ...mapHits(state.datasets, qt, every ? "" : cur, 4), ...places, ...rivers, ...sheds,
+    const all = [...maps, ...orders, ...withGenusPages(speciesItems(rows, cur, linkOf, 6, every).filter((i) => !known || !i.guess), qt, groups ? genera : null, false), ...pageHits(qt, 4), ...mapHits(state.datasets, qt, every ? "" : cur, 4), ...places, ...rivers, ...sheds,
       ...storyHits(STORY_GROUPS, (id: string) => storyById(id)?.title || "", qt, 3), ...(asked ? [] : loc)];
     items = arrange(markBest(all, qt)).flatMap((g) => g.items);
     // while other maps are still being read, no row is chosen for you: Enter waits for the best one
@@ -1782,7 +1783,7 @@ function initGlobalSearch(): void {
     }
     if (wantOthers && !otherIndexes) {
       timer = setTimeout(() => {
-        void Promise.all([loadOtherIndexes(), loadWorldNames(), loadWholeRivers()]).then(([groups]) => { // the rivers too: an Enter waits for the best of all
+        void Promise.all([loadOtherIndexes(), loadWorldNames(), loadWholeRivers(), genusNames()]).then(([groups, , , every]) => { genera = every; // the rivers too: an Enter waits for the best of all
           if (mine !== seq) return;
           compute(q, groups);
           render(q, false);
@@ -13582,7 +13583,7 @@ function taxonLineageHtml(rows: SpeciesRow[]): string {
   if (sel.kind !== "family" && family) parts.push(step("family", family, false));
   if (sel.kind === "species" && genus) parts.push(step("genus", genus, true));
   const here = sel.kind === "family" ? escapeHtml(sel.label) : `<em>${escapeHtml(sel.label)}</em>`;
-  return `<nav class="taxon-lineage" aria-label="Taxonomy">${parts.filter(Boolean).map((x) => `${x}<span class="sep">›</span>`).join("")}<span class="here">${here}</span></nav>`;
+  return `<nav class="taxon-lineage" aria-label="Taxonomy">${parts.filter(Boolean).map((x) => `${x}<span class="sep">›</span>`).join("")}<span class="here">${here}</span>${genus && !embedMode ? `<a class="lineage-page" href="${escapeHtml(genusUrl(genus))}" title="All species of ${escapeHtml(genus)} in a list, and what the genus is">Genus page</a>` : ""}</nav>`;
 }
 
 // --- 2026-12-13: species from a link that are on other maps -------------------------------------------------
@@ -15711,7 +15712,7 @@ function askRiver(): void {
     }, line: (q) => mayBeFiltered(q, (cc) => countryName(cc, navigator.language || "en")),
     taxa: async (q) => {
       for (let i = 0; i < 80 && !mapsKnown; i++) await new Promise((done) => setTimeout(done, 100));
-      return askTaxa(q, await filteredSources());
+      return askTaxa(q, { ...(await filteredSources()), genera: await genusNames() });
     }, about: codeNote, openMap: (act) => { closeQuestion(); markTourSeen(); if (act.type === "filtered") openFiltered(act); else window.location.assign(act.url); } });
   for (const id of ["ask-map", "ask-close"]) getEl(id)?.addEventListener("click", () => { closeQuestion(); markTourSeen(); });
   getEl("ask-tools")?.addEventListener("click", () => openTools());
@@ -15796,7 +15797,7 @@ function toolAvailable(id: ToolId): boolean {
   if (id === "gaps") return option("select-metric", "sparse_records") && Boolean(state.manifest && (state.manifest.layers as any).species_basins);
   if (id === "satellite") return option("select-basemap", "gibs");
   if (id === "together") return state.datasets.length > 1;
-  if (id === "story" || id === "habitat" || id === "compare" || id === "bag" || id === "collectors" || id === "names") return window.parent === window; // not inside the story maker
+  if (id === "story" || id === "habitat" || id === "compare" || id === "bag" || id === "collectors" || id === "names" || id === "genus") return window.parent === window; // not inside the story maker
   return true;
 }
 
@@ -15859,6 +15860,7 @@ async function runTool(id: ToolId): Promise<void> {
   } else if (id === "bag") window.location.href = "/bag";
   else if (id === "collectors") window.location.href = "/collector";
   else if (id === "names") window.location.href = "/killi-names";
+  else if (id === "genus") window.location.href = "/genus";
   else if (id === "story") { // 2026-12-25: the maker opens on this view
     const now = storyView();
     window.location.href = `/story-maker${now ? `#view=${encodeURIComponent(now.view)}` : ""}`;

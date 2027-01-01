@@ -56,7 +56,7 @@ test("the pages without a map know the rivers and countries too, the one of the 
   assert.deepEqual(labels("tennessee").slice(0, 3), ["Tennessee: the whole river", "Tennessee", "Tennessee shiner"]);
   assert.deepEqual(labels("Mississippi").slice(0, 3), ["Mississippi and Missouri: the whole basin", "Mississippi", "Mississippi paddlefish"]);
   assert.deepEqual(labels("susquehanna").slice(0, 2), ["Susquehanna: the whole river", "Susquehanna shad"]);
-  assert.deepEqual(labels("betta").slice(0, 2), ["Betta", "Betta splendens"]);
+  assert.deepEqual(labels("betta").slice(0, 2), ["Betta: genus page", "Betta"]);
   assert.equal(labels("Tennessee River")[0], "Tennessee: the whole river");
   assert.equal(labels("Donau")[0], "Danube: the whole basin");
   const congo = pageResults("Congo", datasets, fishes, false, "https://basinmap.org", land)[0];

@@ -17,6 +17,10 @@ export interface GsItem {
   guess?: boolean;
   /** 2026-12-28: bears the very name typed (markBest): stands above all groups, the lowest number first */
   best?: number;
+  /** 2027-01-01: the name this row stands for, where its label says more ("Aphyosemion: genus page") */
+  named?: string;
+  /** a genus that the row puts on the map */
+  genus?: boolean;
 }
 
 export const GROUP_TITLES: Record<string, string> = {
@@ -117,6 +121,21 @@ export function storyHits(groups: any[], titleOf: (id: string) => string, query:
 /** "panama tetra" as a list shows it: "Panama tetra". */
 export const capital = (name: string): string => name.charAt(0).toUpperCase() + name.slice(1);
 
+/** 2027-01-01: the way to a genus without a map first (Ken). */
+export const genusPageItem = (name: string, old = false): GsItem => ({ group: "species", label: `${name}: genus page`, named: name,
+  detail: old ? "an old name: what its species are called today" : "what it is, and every species in a list", act: { type: "url", url: `/genus?name=${encodeURIComponent(name)}` } });
+const GENUS_PAGES = 2; // "aph" begins several genera
+
+/** 2027-01-01: adds the page of each genus found beside the row that puts it on the map: after it, or before it where no map is open
+ *  (`first`). `names`: every genus, also old ones and those on no map (genuslinks.ts), for a name typed in full. */
+export function withGenusPages(items: GsItem[], query: string, names: { now: Set<string>; old: Set<string> } | null, first: boolean): GsItem[] {
+  const q = fold(query), found = items.filter((i) => i.genus && fold(i.label).startsWith(q)).slice(0, GENUS_PAGES);
+  const out = items.flatMap((i) => (!found.includes(i) ? [i] : first ? [genusPageItem(i.label), i] : [i, genusPageItem(i.label)]));
+  const typed = q.charAt(0).toUpperCase() + q.slice(1);
+  if (!found.some((i) => i.label === typed) && (names?.now.has(typed) || names?.old.has(typed))) out.unshift({ ...genusPageItem(typed, !names!.now.has(typed)), named: undefined }); // not the best match: "Argentina" and "Columbia" were genera too
+  return out;
+}
+
 /** Species, genera and families: one row per name, the maps that have it in the detail. On this map it selects
  * the taxon; otherwise it opens the first other map with it selected (`linkOf` builds that address). `every`: all fishes
  * are shown together, so no map is "this map" and each is named. */
@@ -134,7 +153,7 @@ export function speciesItems(rows: { label: string; kind: string; detail?: strin
     const why = r.hint ? `${r.hint} · ` : ""; // 2026-12-26: a name that is not the one typed says why it is here
     const detail = why + (here && !every ? `${kind} · this map${others.length ? `; also on ${names}` : ""}` : `${kind} · on ${names}`);
     const act = here || !others.length ? { type: "taxon", label: r.label } : { type: "url", url: linkOf(others[0].id, r.kind, r.label) };
-    out.push({ group: "species", label: r.kind === "common" ? capital(r.label) : r.label, detail, italic: r.kind === "species" || r.kind === "genus" || r.kind === "synonym" || r.kind === "subspecies", act, ...(r.hint?.startsWith("a guess") ? { guess: true } : {}) });
+    out.push({ group: "species", label: r.kind === "common" ? capital(r.label) : r.label, detail, italic: r.kind === "species" || r.kind === "genus" || r.kind === "synonym" || r.kind === "subspecies", act, ...(r.kind === "genus" ? { genus: true } : {}), ...(r.hint?.startsWith("a guess") ? { guess: true } : {}) });
   }
   return out;
 }
@@ -157,7 +176,7 @@ export function markBest(items: GsItem[], query: string): GsItem[] {
   if (!q) return items;
   let places = 0;
   return items.map((it) => {
-    if (it.best !== undefined || it.guess || fold(it.label) !== q) return it;
+    if (it.best !== undefined || it.guess || fold(it.named ?? it.label) !== q) return it;
     if (it.group === "species") return { ...it, best: 0 };
     if (it.group === "places" && places++ < BEST_PLACES) return { ...it, best: 2 };
     return it;

@@ -17,6 +17,7 @@ import { loadBasinLists, levelOfBasin, downloadsOf, mapsWith, readJson, type Bas
 import { askHits, askHtml, bindAsk, lakesAt, pageOfHit } from "./riverask.ts";
 import { basinTiles, compositionHtml, tilesHtml } from "./glance.ts"; // 2026-12-26
 import { climateChartSvg } from "./report.ts";
+import { genusNames } from "./genuslinks.ts";
 import { askTaxa } from "./asktaxa.ts"; // 2026-12-26
 import { buildTaxonEntries, searchTaxa } from "./explore.ts";
 import { codeNote } from "./fishcodes.ts";
@@ -771,7 +772,7 @@ const filtered = async (q: string): Promise<Found | null> => findFiltered(q, awa
 function drawAsk(note = ""): void {
   $("river-body").innerHTML = `<div class="ask">${note ? `<p class="banner">${esc(note)}</p>` : ""}${askHtml("h1", Boolean(navigator.geolocation))}<p class="ask-note"><a href="/?map=1">Explore the world map instead</a></p><div id="rv-mine" class="rv-mine"></div></div>`;
   bindAsk($("river-body"), { names, towns, rivers: wholes, lakes, open: (hit) => window.location.assign(pageOfHit(hit)), nearMe: () => window.location.assign("/?map=1&near=1"), country: countryName,
-    filtered, line: (q) => mayBeFiltered(q, countryName), taxa: async (q) => askTaxa(q, await sources()), about: codeNote, openMap: (act) => window.location.assign(act.url) });
+    filtered, line: (q) => mayBeFiltered(q, countryName), taxa: async (q) => askTaxa(q, { ...(await sources()), genera: await genusNames() }), about: codeNote, openMap: (act) => window.location.assign(act.url) });
   $("ask-input").focus({ preventScroll: true });
   const find = new URLSearchParams(window.location.search).get("find") || new URLSearchParams(window.location.search).get("q"); // from the search of a page without rivers (pagesearch.ts); 2026-12-31: ?q= from other sites
   if (find) { $("ask-input").value = find.slice(0, 80); $("ask-input").dispatchEvent(new Event("input")); }

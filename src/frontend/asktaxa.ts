@@ -2,14 +2,14 @@
 // the name typed. Kept out of riverask.ts, which is among the page's first few files. Tests: tests/asktaxa.test.mts.
 import { PER_MAP, rankHits, sureHit } from "./crosssearch.ts";
 import { readCode } from "./fishcodes.ts";
-import { capital } from "./globalsearch.ts";
+import { capital, fold, genusPageItem } from "./globalsearch.ts";
 import { countriesNamed, placePageUrl, type Sources } from "./groupplace.ts";
 import type { AskHit } from "./riverask.ts";
 
 const KINDS: Record<string, string> = { family: "Family", genus: "Genus", species: "Species", synonym: "Older name", common: "Everyday name", subspecies: "Subspecies" };
 
 /** Names of every map for what was typed, each once with the map that has most records of it; the country first. */
-export function askTaxa(q: string, src: Pick<Sources, "indexes" | "search" | "country">, limit = 6): AskHit[] {
+export function askTaxa(q: string, src: Pick<Sources, "indexes" | "search" | "country"> & { genera?: { now: Set<string>; old: Set<string> } | null }, limit = 6): AskHit[] {
   const line = String(q || "").trim();
   if (line.length < 3) return [];
   const best = new Map<string, any>();
@@ -32,6 +32,10 @@ export function askTaxa(q: string, src: Pick<Sources, "indexes" | "search" | "co
     if (one) { p.set("report", "species"); p.set("species", one); } else p.set("taxon", `${e.kind}:${e.label}`);
     return [{ id: "", label: e.kind === "common" ? capital(e.label) : e.label, detail: [KINDS[e.kind] || "", e.hint && readCode(line) ? e.hint : "", one ? e.detail : e.title].filter(Boolean).join(" · "), act: { type: "url", url: `/?${p}` }, sure: sureHit(e, line) }];
   }).slice(0, limit);
+  // 2027-01-01: no map is open at this question, so a genus leads to its page first, also while it is being typed; and an old genus (Haplochilus)
+  const q1 = fold(line), typed = q1.charAt(0).toUpperCase() + q1.slice(1);
+  const own = hits.find((h) => h.label.startsWith(typed) && /^Genus\b/.test(h.detail)), name = own?.label || typed, old = !own && !src.genera?.now.has(typed);
+  if (own || src.genera?.now.has(typed) || src.genera?.old.has(typed)) { const g = genusPageItem(name, old); hits.unshift({ id: "", label: g.label, detail: capital(g.detail), act: g.act, sure: true }); }
   const land = countriesNamed(line, src.country, true).filter((c) => c.code);
   return [...land.map((c): AskHit => ({ id: "", label: c.name, detail: "Country: every freshwater fish recorded there", act: { type: "url", url: placePageUrl([c.code!]) }, sure: true })), ...hits];
 }

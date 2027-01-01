@@ -2,7 +2,7 @@
 // that needs a species or two river basins first asks for them on the map, one step at a time (toolStep). app.ts opens
 // them; ?tool=<id> in an address does the same. Unit-tested in tests/tools.test.mts.
 
-export type ToolId = "habitat" | "compare" | "with" | "screen" | "basins" | "countries" | "list" | "web" | "gaps" | "points" | "digitise" | "satellite" | "new" | "together" | "story" | "bag" | "collectors" | "names";
+export type ToolId = "habitat" | "compare" | "with" | "screen" | "basins" | "countries" | "list" | "web" | "gaps" | "points" | "digitise" | "satellite" | "new" | "together" | "story" | "bag" | "collectors" | "names" | "genus";
 
 export interface Tool { id: ToolId; title: string; what: string; group: string; href?: string }
 
@@ -12,6 +12,7 @@ export const EXTENSION_URL = "https://chromewebstore.google.com/detail/fish-taxo
 // 2026-12-26: grouped by what a visitor wants to do, and with the two findings that stood only far down a species page
 export const TOOLS: Tool[] = [
   { id: "habitat", group: "Understand a species", title: "Habitat and Biotope Explorer", what: "A species’ home on one page: rain and dry season, land, satellite pictures, the fishes of the same river, and where it was collected." },
+  { id: "genus", group: "Understand a species", title: "Look up a genus", what: "All species of a genus on one page, without a map first; old genera too, such as Haplochilus." },
   { id: "compare", group: "Understand a species", title: "Compare species side by side", what: "Two or three fishes: shared river basins, climate and land, how good their records are, and tables with settings and sources." },
   { id: "with", group: "Understand a species", title: "See what is found with it", what: "The species of its group recorded in most of the same river basins." },
   { id: "screen", group: "Understand a species", title: "Screen an invasive species", what: "Where the climate would suit it, which basins lie downstream, and how it has spread." },
