@@ -18,6 +18,22 @@ export function basinsWith(doc: any, keys: string[]): BasinRecords[] {
   return [...sum].map(([id, records]) => ({ id, records })).sort((a, b) => b.records - a.records);
 }
 
+const inRings = ([x, y]: [number, number], rings: Ring[]): boolean => rings.reduce((inside, r) => {
+  for (let i = 0, j = r.length - 1; i < r.length; j = i++) if ((r[i][1] > y) !== (r[j][1] > y) && x < ((r[j][0] - r[i][0]) * (y - r[i][1])) / (r[j][1] - r[i][1]) + r[i][0]) inside = !inside;
+  return inside;
+}, false);
+
+/** The basins that belong to these places: most of a basin's records were made in the country (species_basins.json says so for
+ *  each), or its middle lies in the country, state or province. Its number of records stays that of the whole basin. */
+export async function basinsIn(basins: BasinRecords[], doc: any, codes: string[], centre: (id: string) => [number, number] | null, shapesOf: (codes: string[]) => Promise<Ring[][]> = placeShapes): Promise<BasinRecords[]> {
+  const shapes = await shapesOf(codes), country = new Set(codes);
+  return basins.filter((b) => {
+    if (country.has(String(doc?.basin_info?.[b.id]?.[1] || ""))) return true;
+    const at = centre(b.id);
+    return Boolean(at && shapes.some((rings) => inRings(at, rings)));
+  });
+}
+
 /** [west, south, east, north] as a ring. */
 export function boxRing(box: number[] | null): Ring {
   const [w, s, e, n] = box && box.length === 4 && box.every(Number.isFinite) ? box : [-170, -55, 178, 72];

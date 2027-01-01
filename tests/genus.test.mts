@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
 import { inItalics, inProse, parseNames } from "../src/frontend/genuslinks.ts";
-import { findGenera, leadOf, pageHtml, partOf } from "../src/frontend/genus.ts";
+import { countriesHtml, findGenera, leadOf, pageHtml, partOf } from "../src/frontend/genus.ts";
 import type { Genus } from "../src/frontend/genus.ts";
 
 const names = parseNames({ now: "Argentina Betta Metynnis Rivulus", old: "Columbia Haplochilus" });
@@ -44,4 +44,20 @@ test("the published genera", () => {
     for (const s of g.s || []) assert.ok(s[1].startsWith(`${name} `) && maps[s[5]], s[1]);
     for (const o of g.o || []) assert.ok(!o[1].startsWith(`${name} `), o[1]);
   }
+});
+
+test("the countries of a genus lead to the map's report of it there", () => {
+  const html = countriesHtml("Aus", { m: [["m1", 2]], c: [["VN", 2, 1200], ["US", 1, 1, "m2"]] });
+  for (const s of ["(2)", "dataset=m1&amp;taxon=genus:Aus&amp;report=country&amp;country=VN", ">Vietnam <span>2 species, 1,200 records<", "dataset=m2&amp;", ">United States <span>1 species, 1 record<"]) assert.ok(html.includes(s), s);
+  assert.equal(countriesHtml("Aus", {}), "");
+  const many = countriesHtml("Aus", { m: [["m1", 1]], c: ["MX", "PA", "CR", "NI", "HN", "SV", "GT", "BZ", "CO", "VE", "PE", "EC", "BO", "BR", "PY", "UY", "CL", "AR"].map((c) => [c, 1, 1]) as any });
+  assert.match(many, /2 more countries, by name/);
+  assert.ok(many.indexOf("Argentina") < many.indexOf("Chile"));
+});
+test("the published countries are those of today's maps", () => {
+  const read = (n: string) => JSON.parse(readFileSync(new URL(`../src/frontend/data/${n}.json`, import.meta.url), "utf8"));
+  const file = read("genus-countries"), { genera: all } = read("genera"), now = new Map(read("place-counts").maps as [string, string][]);
+  for (const [id, version] of file.maps) if (now.has(id)) assert.equal(version, now.get(id), `${id}: run genus_countries.mts again`);
+  assert.ok(file.genera.Periophthalmus.some((c: any) => c[0] === "VN") && file.genera.Periophthalmus.some((c: any) => c[0] === "MY"));
+  for (const [g, rows] of Object.entries<any[]>(file.genera)) for (const [code, n] of rows) assert.ok(/^[A-Z]{2}$/.test(code) && n > 0 && n <= all[g].s.length, `${g} ${code}`);
 });

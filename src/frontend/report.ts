@@ -634,14 +634,18 @@ export function contextValues(manifest: any, scalars: any, classes?: any, areaKm
 
 export const THREATENED = ["CR", "EN", "VU"];
 
-export function filterChecklist(species: any[], query: string, iucnFilter: string): any[] {
+/** `isGenus`: whether the map has a genus of that name (lower case). Typed in full it means the genus alone (2027-01-01):
+ *  "periophthalmus" also gave Amblyeleotris periophthalmus, a shrimp goby. Any other text is looked for in the whole name. */
+export function filterChecklist(species: any[], query: string, iucnFilter: string, isGenus?: (word: string) => boolean): any[] {
   const q = (query || "").trim().toLowerCase();
+  const genus = Boolean(q && isGenus?.(q));
   return (species || []).filter((s: any) => {
     const cat = s.iucnRedListCategory || s.iucn || "";
     if (iucnFilter === "threatened" && !THREATENED.includes(cat)) return false;
     if (iucnFilter && iucnFilter !== "threatened" && iucnFilter !== cat) return false;
     if (!q) return true;
-    return `${s.scientificName || s.name || ""} ${s.family || ""}`.toLowerCase().includes(q);
+    const name = String(s.scientificName || s.name || "").toLowerCase();
+    return genus ? name.split(" ")[0] === q : `${name} ${s.family || ""}`.toLowerCase().includes(q);
   });
 }
 
