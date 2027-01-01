@@ -502,6 +502,10 @@ def split_genera(data: Path, dist: Path) -> None:
             for s in g.get("s", []):
                 if s[3] and totals.get(s[0], 0) > s[3]:
                     s.append(totals[s[0]])
+    if (data / "genus-countries.json").exists():  # 2027-01-01: the countries of each genus (genus_countries.mts)
+        for name, rows in json.loads((data / "genus-countries.json").read_text(encoding="utf-8"))["genera"].items():
+            if name in genera:
+                genera[name]["c"] = rows
     parts: dict = {}
     for name, g in genera.items():
         part = parts.setdefault(name[:2].lower(), {"maps": {}, "genera": {}})

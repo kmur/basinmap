@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { browsePlaces, combineCountries, combinedCsv, countriesTitle, filterByMode, isStateCode, mergePlaces, otherMapSummary, parseCountryCodes, placeExpression, placeMinZoom, resolveOverlap, speciesStates, statesAsPlaces, statesOf, placeInSentence } from "../src/frontend/countrymulti.ts";
+import { browsePlaces, combineCountries, combinedCsv, countriesTitle, filterByMode, isStateCode, mergePlaces, otherMapSummary, parseCountryCodes, placeExpression, placeMinZoom, resolveOverlap, speciesStates, statesAsPlaces, statesOf, placeInSentence, onlySpecies } from "../src/frontend/countrymulti.ts";
 import { encodeView, parseView } from "../src/frontend/viewstate.ts";
 
 const doc = { countries: [
@@ -184,4 +184,19 @@ test("a species' states and provinces, by country", () => {
 test("country names after \"in\"", () => {
   assert.deepEqual(["Panama", "United States", "Netherlands", "Cayman Islands", "Mexico"].map(placeInSentence),
     ["Panama", "the United States", "the Netherlands", "the Cayman Islands", "Mexico"]);
+});
+
+test("a place with the chosen species alone has their numbers", () => {
+  const c = { code: "VN", occurrence_count: 1893, species_count: 3, threatened_species: 1, min_year: 1900, max_year: 2020, species: [{ key: 1, count: 12, iucn: "LC" }, { key: "2", count: 6, iucn: "VU" }, { key: 3, count: 2, iucn: "EN" }] };
+  const few = onlySpecies(c, new Set(["1", "2", "9"]));
+  assert.deepEqual([few.code, few.occurrence_count, few.species_count, few.threatened_species, few.min_year], ["VN", 18, 2, 1, null]);
+  assert.equal(c.species.length, 3);
+  assert.equal(onlySpecies(c, new Set(["9"])).species_count, 0);
+});
+
+test("a province filed under its region's name has its own: Vietnam is found once", () => {
+  const places = statesAsPlaces({ states: [{ code: "VN-53", iso: "VN-53", name: "Northeast Vietnam", type: "Region", country: "VN", species: [] }, { code: "US-DC", name: "District of Columbia", type: "Federal District", country: "US", species: [] }] }, null);
+  assert.deepEqual(places.map((p) => [p.name, p.type]), [["Bắc Kạn", "Province"], ["Washington, D.C.", "Federal District"]]);
+  const doc = { countries: [{ code: "VN", species_count: 216 }, ...places] };
+  assert.deepEqual(browsePlaces(doc, "", "vietnam", (c) => (c === "VN" ? "Vietnam" : c)).map((c) => c.code), ["VN"]);
 });

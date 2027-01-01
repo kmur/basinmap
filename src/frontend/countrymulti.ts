@@ -100,6 +100,14 @@ export function combineCountries(doc: any, codes: string[]): CombinedCountries |
   };
 }
 
+/** 2027-01-01: a place's list (or the combined one of several) with only these species, for a report while a genus, family or
+ *  species is chosen on the map. Its numbers are those of the species left; the years are known for the whole list only. */
+export function onlySpecies<T extends { species?: any[] }>(place: T, keys: Set<string>): T & { narrowed: true } {
+  const species = (place.species || []).filter((s) => keys.has(String(s.key)));
+  return { ...place, species, narrowed: true, occurrence_count: species.reduce((n, s) => n + (Number(s.count) || 0), 0), species_count: species.length,
+    threatened_species: species.filter((s) => THREATENED.includes(s.iucn)).length, min_year: null, max_year: null };
+}
+
 /** "any": every species; "all": found in every chosen country; "only": found in just one of them. */
 export function filterByMode(species: CombinedSpecies[], mode: string, countryCount: number): CombinedSpecies[] {
   if (mode === "all") return species.filter((s) => s.countries >= countryCount);
@@ -153,6 +161,12 @@ export function otherMapSummary(doc: any, codes: string[], top: number, doubtful
 
 // --- 2026-12-12 stage 2: states and provinces ------------------------------------------------------
 
+/** Divisions that Natural Earth 5.1.2 files under the name of the larger region they lie in: VN-53, the province Bắc Kạn, came as
+ *  "Northeast Vietnam", so a search for Vietnam gave the country twice (2027-01-01). Told by ISO code; admin1.py has the same list. */
+export const STATE_NAMES: Record<string, [name: string, type?: string]> = {
+  "US-DC": ["Washington, D.C."], "VN-39": ["Đồng Nai", "Province"], "VN-53": ["Bắc Kạn", "Province"], "VN-66": ["Hưng Yên", "Province"], "IT-GE": ["Genoa"],
+};
+
 /** states.json entries in the shape of countries.json entries (species expanded from the shared table). */
 export function statesAsPlaces(statesDoc: any, countriesDoc: any): any[] {
   const table: any = (statesDoc && statesDoc.species) || {};
@@ -168,7 +182,7 @@ export function statesAsPlaces(statesDoc: any, countriesDoc: any): any[] {
         ...(info[2] ? { iucn: String(info[2]) } : {}) };
     });
     out.push({
-      code: String(st.code), kind: "state", name: st.code === "US-DC" ? "Washington, D.C." : String(st.name || st.code), type: String(st.type || ""),
+      code: String(st.code), kind: "state", name: STATE_NAMES[st.code]?.[0] || String(st.name || st.code), type: STATE_NAMES[st.code]?.[1] || String(st.type || ""),
       iso: String(st.iso || ""), country: String(st.country || ""), continent: continentOf.get(String(st.country)) || "",
       occurrence_count: Number(st.occurrence_count) || 0, species_count: Number(st.species_count) || species.length,
       threatened_species: Number(st.threatened_species) || 0, records_without_species: Number(st.records_without_species) || 0,

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { landSvg, tileLayers } from "../src/frontend/minimap.ts";
-import { basinsSvg, basinsWith, boxRing, closeFrame, MOST_OUTLINES, type SimpleView } from "../src/frontend/simplemap.ts";
+import { basinsIn, basinsSvg, basinsWith, boxRing, closeFrame, MOST_OUTLINES, type SimpleView } from "../src/frontend/simplemap.ts";
 
 const view = (basins: SimpleView["basins"]): SimpleView => ({ box: [-83, 7, -77, 10], places: [], basins, width: 900, height: 700, centre: () => [-80, 9], name: (id) => (id === "1" ? "Chagres & coast" : "") });
 
@@ -10,6 +10,15 @@ test("records of several species are added up basin by basin", () => {
   const doc = { species: { a: [[1, 1900, 5], [2, 1950, 1]], b: [[2, 1990, 9]] } };
   assert.deepEqual(basinsWith(doc, ["a", "b", "none"]), [{ id: "2", records: 10 }, { id: "1", records: 5 }]);
   assert.deepEqual(basinsWith(null, ["a"]), []);
+});
+
+test("one country's basins: most records made there, or the middle inside it", async () => {
+  const doc = { basin_info: { "1": ["A", "MY"], "2": ["B", "TH"], "3": ["C", "ID"] } };
+  const at: Record<string, [number, number]> = { "1": [50, 50], "2": [102, 4], "3": [110, -7] };
+  const square = async () => [[[[100, 1], [104, 1], [104, 6], [100, 6], [100, 1]]]] as any;
+  const all = ["1", "2", "3"].map((id) => ({ id, records: 4 }));
+  assert.deepEqual((await basinsIn(all, doc, ["MY"], (id) => at[id], square)).map((b) => b.id), ["1", "2"]);
+  assert.deepEqual(await basinsIn(all, doc, ["BN"], () => null, async () => []), []);
 });
 
 test("the frame holds the box and is no larger than its zoom step needs", () => {

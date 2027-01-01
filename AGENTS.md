@@ -1331,3 +1331,14 @@ Steps 3 (map views and links to tools) and 4 (a list of gaps) of the plan are **
 - `keptSeries` in unmapped.ts: UFRGS, C. Fukakusa, July 2019, "Brazil" without a place, holds killifishes of Africa, Asia and South America: kept fish, counted in words only.
 - **Basins of one species shaded by records** (owner: "a species view would benefit from highlighting basins in addition to points ... esp for records that predate gps"): `syncOwnBasins` in app.ts, from `species_basins.json`, in the same purple shades (`SHADES`) as the areas read from labels; a basin with both counts them together (`basinRecords`). Only for one species, and only while the basins have no other coloring: a chosen coloring, a traced river, "Through time", a place filter and record filters go first. Not in embeds. "Hide" in the key takes both away until the reader asks again.
 - Labels give distances in German too ("78 km nordwestlich Kahama", "31km südl. Ipole"). A town's basin is taken only if it lies in the river system that the same label names (`otherSystem`): GBIF's "Kahama" drains to Lake Victoria, while the 86 labels say Malagarasi.
+
+## 2027-01-01: a genus in a country (owner: review of a search for mudskippers, Periophthalmus in Vietnam and Malaysia; staging)
+
+- **Reports of places follow what is chosen on the map** (`chosenForPlaces` in app.ts, `onlySpecies` in countrymulti.ts): country, state and combined reports, their CSV and full report, and the list "Browse by country" show the chosen genus, family or
+  species alone, by its own numbers. A line on top says so and has the way to all species (`r.every`). Records are then those of the species listed; the years are left out, since the files know them for a whole place only. Basin reports still show every species, on purpose.
+- "Map Malaysia alone" turns into the way back while it is on. Without WebGL the simplified map keeps the basins of that place (`basinsIn`): most records made in the country, or the basin's middle inside it. Its record numbers are those of whole basins.
+- `/genus` lists the countries of a genus (`countriesHtml`), each leading to that report: `genus-countries.json`, from `data-pipeline/genus_countries.mts`. **Run it after genera.py whenever a map is new or rebuilt** (23 seconds); tests/genus.test.mts fails
+  while its versions are behind place-counts.json. It leaves out the same strays as the report, so both give the same numbers.
+- The filter of species tables: a genus typed in full is that genus alone (`isGenusHere`); "periophthalmus" also gave the shrimp goby Amblyeleotris periophthalmus.
+- **"Northeast Vietnam" was the province Bắc Kạn** (VN-53): Natural Earth 5.1.2 files a few divisions under the name of the larger region. Also VN-39 (Đồng Nai), VN-66 (Hưng Yên) and IT-GE (Genoa, as "Liguria"). Corrected by code in `STATE_NAMES`
+  (countrymulti.ts) for the published files and in `RENAMED` (admin1.py) for new ones.
