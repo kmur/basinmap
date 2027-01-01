@@ -59,6 +59,7 @@ export const USUAL_NAMES: Record<string, string> = {
   "Brevoortia smithi": "Yellowfin menhaden",
   "Brevoortia tyrannus": "Atlantic menhaden",
   "Bryaninops isis": "Isis goby",
+  "Callopanchax occidentalis": "Golden pheasant panchax",
   "Carassius auratus": "Goldfish",
   "Carassius carassius": "Crucian carp",
   "Carassius gibelio": "Prussian carp",
@@ -133,6 +134,7 @@ export const USUAL_NAMES: Record<string, string> = {
   "Fluvitrygon signifer": "White-edged freshwater whipray",
   "Fontitrygon garouaensis": "Smooth freshwater stingray",
   "Fontitrygon ukpam": "Thorny freshwater stingray",
+  "Fundulopanchax sjostedti": "Blue gularis",
   "Galaxias maculatus": "Inanga",
   "Gambusia affinis": "Western mosquitofish",
   "Gilchristella aestuaria": "Gilchrist's round herring",
@@ -311,4 +313,11 @@ export const USUAL_NAMES: Record<string, string> = {
   "Vimba vimba": "Vimba bream",
   "Yasuhikotakia lecontei": "Silver loach",
   "Yasuhikotakia morleti": "Skunk loach",
+};
+
+/** 2027-01-01 (owner): names that the Catalogue of Life gives to the wrong fish, in lower case. It has these two crossed;
+ * FishBase has them right. They are neither shown nor searched as names of that species. */
+export const MISPLACED_NAMES: Record<string, string[]> = {
+  "Callopanchax occidentalis": ["blue gularis"],
+  "Fundulopanchax sjostedti": ["golden pheasant gularis"],
 };

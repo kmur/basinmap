@@ -5,7 +5,7 @@ import { outside } from "./outside.ts";
 import { fillFamilies } from "./genusfamilies.ts";
 import { codeHits, readCode } from "./fishcodes.ts";
 import { TRADE_NAMES } from "./tradenames.ts";
-import { USUAL_NAMES } from "./usualnames.ts";
+import { MISPLACED_NAMES, USUAL_NAMES } from "./usualnames.ts";
 
 export interface Basemap {
   id: string;
@@ -185,10 +185,16 @@ function capitalize(s: string): string {
   return s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
 }
 
+const misplaced = (species: string, name: string): boolean => (MISPLACED_NAMES[species] || []).includes(normalizeAlias(name));
+
+/** The common names of a species in the map's index, without those that belong to another fish. */
+export const listedNames = (row: any): string[] => (Array.isArray(row && row.vernacular) ? row.vernacular : [])
+  .filter((v: any) => typeof v === "string" && v.trim() && !misplaced(String(row.name), v));
+
 /** 2026-12-15: a species' common names. Indexes built with ranked names (vernacular_order "ranked") list the main
  * common name first; older ones list them alphabetically, so they have no main name. */
 export function commonNames(row: any, ranked: boolean): { main: string; others: string[] } {
-  const all: string[] = Array.isArray(row && row.vernacular) ? row.vernacular.filter((v: any) => typeof v === "string" && v.trim()) : [];
+  const all = listedNames(row);
   const usual = row ? USUAL_NAMES[row.name] : "";
   if (usual) return { main: usual, others: all.filter((v) => normalizeAlias(v) !== normalizeAlias(usual)) };
   return ranked && all.length ? { main: all[0], others: all.slice(1) } : { main: "", others: all };
@@ -251,7 +257,7 @@ export function buildTaxonEntries(index: any, aliases: any): TaxonEntry[] {
   for (const norm of Object.keys(map)) {
     const key = map[norm];
     const target = byKey.get(key);
-    if (!target || accepted.has(norm)) continue;
+    if (!target || accepted.has(norm) || misplaced(target.name, norm)) continue;
     const isCommon = vernacular.has(norm);
     // a name listed for this species but usually meaning another one ("lake trout" for the brown trout) would mislead
     if (isCommon && (trade.has(norm) || (USUAL_OWNER.has(norm) && USUAL_OWNER.get(norm) !== target.name))) continue;
@@ -267,7 +273,7 @@ export function buildTaxonEntries(index: any, aliases: any): TaxonEntry[] {
   // 2026-12-24: a name that several species carry is in no alias list, so "lake trout" found none of them: it stands for
   // the species usually called so, else for all of them
   const owners = new Map<string, SpeciesRow[]>();
-  for (const r of rows) for (const n of new Set([...(r.vernacular || []), USUAL_NAMES[r.name] || ""].map(normalizeAlias))) {
+  for (const r of rows) for (const n of new Set([...listedNames(r), USUAL_NAMES[r.name] || ""].map(normalizeAlias))) {
     if (n.length > 2 && !map[n] && !accepted.has(n) && !trade.has(n)) owners.set(n, [...(owners.get(n) || []), r]);
   }
   owners.forEach((own, norm) => {
