@@ -48,10 +48,10 @@ export function askHtml(heading = "h1", nearMe = true, front = false): string {
     <div class="ask-examples"><span>Or start with</span> ${EXAMPLE_RIVERS.map((r) => `<button type="button" class="life-chip" data-ask-id="${esc(r.id)}"${r.whole ? ` data-whole="1"` : ""} title="${esc(r.why)}">${esc(r.name)}</button>`).join("")}</div>`;
 }
 
-export interface AskHit { id: string; label: string; detail: string; whole?: boolean; lake?: string; act?: any; sure?: boolean } // sure: a species or group named as typed; act: a map, not a river
+export interface AskHit { id: string; label: string; detail: string; whole?: boolean; lake?: string; act?: any; sure?: boolean; small?: string } // sure: a species or group named as typed; act: a map, not a river
 
 /** The river page of a hit. */
-export const pageOfHit = (h: AskHit) => `/river?basin=${encodeURIComponent(h.id)}${h.whole ? "&whole=1" : ""}${h.lake ? `&lake=${encodeURIComponent(h.lake)}` : ""}`;
+export const pageOfHit = (h: AskHit) => `/river?basin=${encodeURIComponent(h.id)}${h.whole ? "&whole=1" : ""}${h.lake ? `&lake=${encodeURIComponent(h.lake)}` : ""}${h.small ? `&small=${encodeURIComponent(h.small)}` : ""}`;
 
 type Lake = [string[], ...[number, string, string][]]; // lakes.json (data-pipeline/lakes.py): names, then [basin, town, country] of each shore
 const lakesOf = (doc: any): Lake[] => (doc && doc.schema === "basinmap-lakes/1" ? doc.lakes : []);
@@ -134,7 +134,7 @@ export function askHits(names: BasinNames | null, q: string, country: (cc: strin
     // a US basin under its watershed's name, found by its river: "Mississippi at Natchez (Buffalo and Bayou Cocodrie)"
     const [river, ...rest] = String(h.detail).split(" · ");
     const byRiver = names?.huc.has(String(h.act.id)) && rest.length && fold(river).includes(fold(q.trim())) && !fold(h.label).includes(fold(q.trim()));
-    return { id: String(h.act.id), label: byRiver ? `${river} (${h.label})` : h.label, detail: byRiver ? rest.join(" · ") : h.detail };
+    return { id: String(h.act.id), label: byRiver ? `${river} (${h.label})` : h.label, detail: byRiver ? rest.join(" · ") : h.detail, ...(h.small ? { small: h.small } : {}) };
   })];
   const { exact, begin } = townHits(names, q, towns, country);
   // a river of that very name first, then the town, then what only resembles it: "Lyon" is not Lyons in Australia
@@ -143,7 +143,8 @@ export function askHits(names: BasinNames | null, q: string, country: (cc: strin
   // a region named for its great rivers ("Atlantic Iberia: Tagus, Douro ...") after a river that bears the name itself
   const region = (h: { label: string }) => /: .*: the whole basin$/.test(h.label) && !fold(h.label).includes(fold(q.trim()));
   const wide = (h: { label: string }) => fold(h.label).startsWith(`${fold(q.trim())} and `) ? (h.label.endsWith("whole basin") ? 0 : 2) : 1;
-  const first = rivers.filter((h) => named(h) || wide(h) !== 1).sort((a, b) => wide(a) - wide(b));
+  const small = rivers.filter((h) => h.small && named(h)); // after the town of that name: Vienna is no creek
+  const first = rivers.filter((h) => !h.small && (named(h) || wide(h) !== 1)).sort((a, b) => wide(a) - wide(b));
   if (first.length > 4 && wide(first[first.length - 1]) === 2) first.splice(3, 0, first.pop()!);
   const lake = lakeHits(q, lakes, country);
   const seen = new Set<string>(lake.asked ? lake.hits.map((h) => `/river?basin=${h.id}`) : []); // the same shore, found by its basin's name
@@ -151,7 +152,7 @@ export function askHits(names: BasinNames | null, q: string, country: (cc: strin
   // 2026-12-26: "Rio Negro" is first of all the Amazon's, not the Argentine river that bears just that name
   const same = names ? EXAMPLE_RIVERS.find((r) => fold(r.name) === fold(q.trim())) : undefined, example = same && (same.first || (!whole.length && !together.length)) ? same : undefined;
   const known: AskHit[] = example && basinItems(names, q, "06", 1, country).length ? [{ id: example.id, label: example.name, detail: example.why }] : [];
-  return [...(lake.asked ? lake.hits : []), ...known, ...together, ...first, ...exact, ...lake.hits, ...rivers.filter((h) => !first.includes(h)).sort((a, b) => Number(region(a)) - Number(region(b))), ...begin].filter((h: AskHit) => { const k = pageOfHit(h); return !seen.has(k) && Boolean(seen.add(k)); }).slice(0, 10);
+  return [...(lake.asked ? lake.hits : []), ...known, ...together, ...first, ...exact, ...lake.hits, ...small, ...rivers.filter((h) => !first.includes(h) && !small.includes(h)).sort((a, b) => Number(region(a)) - Number(region(b))), ...begin].filter((h: AskHit) => { const k = pageOfHit(h); return !seen.has(k) && Boolean(seen.add(k)); }).slice(0, 10);
 }
 
 export function bindAsk(root: any, o: AskOptions): void {

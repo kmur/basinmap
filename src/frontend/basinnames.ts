@@ -29,7 +29,10 @@ export interface FormerName {
   fish: [string, string, string, string, [string, string]][]; // name, key and map ("" for a genus), text after the name, source
 }
 
-export interface BasinNames { former?: FormerName[]; byId: Map<string, BasinName>; byPfaf: Map<string, BasinName>; huc: Map<string, HucBasinName>; world: Map<string, BasinName>; worldByPfaf: Map<string, BasinName>; }
+/** 2027-01-01: a river inside a basin that bears another river's name (small-rivers.json): the Mbiné, in a basin of the Ogooué. */
+export interface SmallRiver { name: string; id: string; cc: string; aliases: string[] }
+
+export interface BasinNames { former?: FormerName[]; small?: SmallRiver[]; byId: Map<string, BasinName>; byPfaf: Map<string, BasinName>; huc: Map<string, HucBasinName>; world: Map<string, BasinName>; worldByPfaf: Map<string, BasinName>; }
 
 /** source: "river" checked by hand; "huc" USGS; "matched" a river name matched by the script; "place" described by place. */
 export interface ShownName { name: string; context: string; source: "river" | "huc" | "matched" | "place"; }
@@ -79,6 +82,42 @@ export function addWorldNames(names: BasinNames, doc: any): void {
     names.worldByPfaf.set(pfaf, row);
   });
   addFormer(names, names.world);
+}
+
+/** 2027-01-01: adds the smaller rivers, for the search only: no basin is called after them. */
+export function addSmallRivers(names: BasinNames, doc: any): void {
+  names.small = smallRivers(doc);
+}
+export const smallRivers = (doc: any): SmallRiver[] => (!doc || doc.schema !== "basinmap-small-rivers/1" || !Array.isArray(doc.rivers) ? [] : doc.rivers)
+  .filter((r: any) => Array.isArray(r) && r[0] && /^\d{10}$/.test(String(r[1]))).map((r: any) => ({ name: text(r[0]), id: String(r[1]), cc: text(r[2], 2), aliases: Array.isArray(r[4]) ? r[4].map((a: unknown) => text(a)) : [] }));
+
+/** Those of the name typed (`exact`), and those whose name begins so; the longer ones first, as in the file. */
+function smallItems(names: BasinNames, query: string, country: (cc: string) => string): { exact: GsItem[]; begin: GsItem[] } {
+  const out = { exact: [] as GsItem[], begin: [] as GsItem[] };
+  const bare = (v: string) => fold(v).replace(/^(river|rio|riviere|fleuve) (?=\S)/, "").replace(/ river$/, "");
+  const want = bare(query);
+  if (want.length < 3) return out;
+  for (const r of names.small || []) {
+    const own = bare(r.name), other = own === want ? "" : r.aliases.find((a) => bare(a) === want) || "";
+    const to = own === want || other ? out.exact : want.length > 3 && `${own} `.startsWith(want) ? out.begin : null;
+    if (!to || to.length >= 12) continue;
+    const at = nameOfBasin(names, { hybas_id: r.id, pfaf_id: names.world.get(r.id)?.pfaf || "" })?.name || "";
+    to.push({ group: "basins", label: r.name, detail: [other, at ? `River in the basin “${at}”` : "River", r.cc ? country(r.cc) : ""].filter(Boolean).join(" · "),
+      act: { type: "basin", id: r.id, level: "06", name: at || r.name }, small: r.name, ...(to === out.exact ? { named: query } : {}) });
+  }
+  return out;
+}
+
+/** The smaller rivers among the basins found: behind the basins called just that, before those that only resemble it. */
+function withSmall(names: BasinNames, hits: GsItem[], query: string, limit: number, country: (cc: string) => string): GsItem[] {
+  if (!names.small?.length) return hits;
+  const q = fold(query).replace(/^(river|rio) (?=\S)/, "").replace(/ (river|basin|watershed)$/, "");
+  const called = (h: GsItem) => fold(stemOf(h.label).replace(/(, part |, with |, \d+ km | (at|near|between|below|above) ).*$/, "")) === q;
+  const { exact, begin } = smallItems(names, query, country);
+  const fresh = (list: GsItem[]) => list.filter((s) => !hits.some((h) => h.act.id === s.act.id && called(h)));
+  const last = hits.map(called).lastIndexOf(true) + 1, few = fresh(exact).slice(0, last ? 2 : 4); // the basins keep their order
+  const at = Math.min(last, Math.max(1, limit - few.length));
+  return [...hits.slice(0, at), ...few, ...hits.slice(at), ...fresh(begin).slice(0, 3)].slice(0, limit);
 }
 
 /** Does a made name name a river (or a lake), rather than a coast or a place? */
@@ -211,7 +250,8 @@ export function basinItems(names: BasinNames | null, query: string, level: strin
     const theirs = namedBasins(names, called, level, limit, country);
     return [...theirs, ...(typed.length < 3 ? [] : namedBasins(names, typed, level, limit, country)).filter((h) => !theirs.some((t) => t.act.id === h.act.id))].slice(0, limit);
   }
-  return asSpelt(namedBasins(names, typed, level, limit, country), typed);
+  const hits = asSpelt(namedBasins(names, typed, level, limit, country), typed);
+  return level === "06" ? withSmall(names, hits, typed, limit, country) : hits;
 }
 
 /** 2026-12-31: "Paraná" typed with its accent: the reaches of the Paraná before those of the Paranã, another river, which stay in the list. */

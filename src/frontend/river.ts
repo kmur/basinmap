@@ -3,12 +3,12 @@
 // it opens quickly on a phone. Without a river in the address it asks which one (riverask.ts).
 import { kindHtml } from "./fishkinds.ts";
 import { pointFromLink } from "./specieslink.ts";
-import { basinPlaces, formerNames, nameOfBasin, namesRiver, parseBasinNames, type BasinNames, type FormerName } from "./basinnames.ts";
+import { basinPlaces, formerNames, smallRivers, nameOfBasin, namesRiver, parseBasinNames, type BasinNames, type FormerName } from "./basinnames.ts";
 import { FOLLOW_MAX, followedRivers, newsFor, newsText, saveFollowed, snapshot, type RiverNews } from "./follow.ts";
 import { IUCN_NAMES, filterLife, groupChipsHtml, iucnHtml, noneLeft, standingBadgeHtml, standingChipsHtml, traitChoicesHtml, type LifeFilter } from "./lifeview.ts";
 import { addTraits, traitsChosen, traitsText, waterOf, waterText } from "./traits.ts";
 import { riverNote, storiesHere } from "./rivernotes.ts";
-import { formerHtml } from "./formernames.ts"; // 2026-12-31
+import { formerHtml, smallHereHtml } from "./formernames.ts"; // 2026-12-31
 import { namedHereHtml, readNamedAfter } from "./namedafter.ts"; // 2026-12-31
 import { guessedNoteHtml } from "./guessedplaces.ts"; // 2026-12-31
 import { emptyNoteHtml } from "./emptynote.ts"; // 2026-12-26
@@ -656,6 +656,7 @@ function drawRiver(r: River): void {
     <p class="rv-where">${esc([r.context, places].filter(Boolean).join(" · "))}</p>
     ${formerHtml(r.former, life.species.map((s) => ({ name: s.name, url: pageOfSpecies(s) })), !r.failed.length, esc)}
     <div id="rv-named"></div>
+    <div id="rv-small"></div>
     <p class="rv-where" id="rv-whole"></p></div><div class="mini-box" id="rv-mini"></div><div>
     <p class="rv-lead">${esc(lifeSaid(life)[0])}</p>
     <p class="rv-more">${esc(lifeSaid(life)[1])}${life.records ? ` ${esc(`${num(life.records)} records${life.minYear ? `, ${life.minYear} to ${life.maxYear}` : ""}.`)}` : ""}</p>
@@ -688,6 +689,10 @@ function drawRiver(r: River): void {
   void drawNear(r);
   void drawWhere(r, title);
   void readNamedAfter().then((doc) => { const el = $("rv-named"); if (el) el.innerHTML = namedHereHtml(doc, r.id, r.pfaf, r.name, esc); }); // 2026-12-31
+  if (r.pfaf && r.basins.length === 1 && !r.whole) void readJson(`/small-rivers/${r.pfaf.slice(0, 2)}.json`).then((doc) => { // 2027-01-01
+    const el = $("rv-small");
+    if (el && river === r) el.innerHTML = smallHereHtml(smallRivers(doc).filter((x) => x.id === r.id).map((x) => x.name), new URLSearchParams(window.location.search).get("small") || "", r.name, esc);
+  }).catch(() => undefined);
   if (!life.species.length) return;
   followLabel();
   $("rv-follow")?.addEventListener("click", toggleFollow);
@@ -758,9 +763,9 @@ function sources(): Promise<Sources> {
     return { datasets, indexes, search: searchTaxa, country: countryName, places: placesReader((id) => manifests.get(id) || Promise.resolve(null), (path) => readJson(at(path), 20000)),
       rivers: async (place, dataset) => {
         const d = datasets.find((x) => x.id === dataset);
-        if (!dataset) return askHits(await names(), place, countryName, null, await wholes().catch(() => null), await lakes().catch(() => null)).map((h) => ({ ...h, url: pageOfHit(h) }));
+        if (!dataset) return askHits(await names(), place, countryName, null, await wholes().catch(() => null), await lakes().catch(() => null)).filter((h) => !h.small).map((h) => ({ ...h, url: pageOfHit(h) }));
         const [n, shores, table] = await Promise.all([names(), lakes(), readJson("/basin-maps.json").catch(() => null)]);
-        return !d ? [] : askHits(n, place, countryName, null, null, shores).filter((h) => mapsWith(table, [{ id: "", version: "" }, { id: String(d.id), version: String(d.version) }], h.id).length > 1);
+        return !d ? [] : askHits(n, place, countryName, null, null, shores).filter((h) => !h.small && mapsWith(table, [{ id: "", version: "" }, { id: String(d.id), version: String(d.version) }], h.id).length > 1);
       } };
   })();
   sourcesLoad.catch(() => { sourcesLoad = null; });

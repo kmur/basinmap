@@ -24,7 +24,7 @@ export function reachesNamed(names: BasinNames | null, q: string, country: (cc: 
   if (want.length < 3 || fishWord(q, fishes)) return [];
   const seen = new Set<string>();
   return basinItems(names, q, "06", 12, country).filter((h) => {
-    if (!bearsRiver(h, q)) return false;
+    if (h.small || !bearsRiver(h, q)) return false;
     const river = riverOf(h.label) === want ? String(h.detail).split(" · ")[0] : want;
     return !seen.has(river) && Boolean(seen.add(river));
   }).slice(0, most).map((h) => ({ ...h, best: 1 }));
@@ -34,7 +34,7 @@ export function reachesNamed(names: BasinNames | null, q: string, country: (cc: 
 export function riverAtTown(names: BasinNames | null, q: string, country: (cc: string) => string): GsItem[] {
   const m = /^(.{3,}?) (?:at|near) (.{2,})$/i.exec(String(q || "").trim());
   if (!m || !names) return [];
-  const want = fold(q), river = fold(m[1]), town = fold(m[2]), all = basinItems(names, m[1], "06", 400, country).filter((h) => riverOf(h.label) === river);
+  const want = fold(q), river = fold(m[1]), town = fold(m[2]), all = basinItems(names, m[1], "06", 400, country).filter((h) => !h.small && riverOf(h.label) === river);
   if (!all.length) return [];
   const exact = all.filter((h) => fold(h.label) === want), there = all.filter((h) => !exact.includes(h) && ` ${fold(h.label)} `.includes(` ${town} `));
   return [...exact, ...there].slice(0, 3);

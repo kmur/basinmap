@@ -764,7 +764,7 @@ that the sources miss or have wrong (`basin_names_rivers.tsv`: a stretch of a ri
 carries a river's name down to its mouth. To correct a whole river rather than one basin, add a line to the second table
 and run it.
 
-`data-pipeline/lakes.py` (same folder) makes the lakes (`lakes.json`), and `data-pipeline/river_towns.py` the towns that
+`data-pipeline/small_rivers.py` makes the rivers inside basins of another name (`small-rivers.json`, Wikidata). `data-pipeline/lakes.py` (same folder) makes the lakes (`lakes.json`), and `data-pipeline/river_towns.py` the towns that
 find a river (`river-towns.json`, GeoNames).
 
 A river name is used only where two sources agree or one stands out; the basin's details say how its name was found.

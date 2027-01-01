@@ -16,3 +16,12 @@ export function formerHtml(rows: FormerName[], here: FishHere[], whole: boolean,
     return `<li><a href="${esc(url)}"><em>${esc(name)}</em></a> ${esc(text)}${also} <span class="rv-former-src">(${link(source)})</span></li>`;
   }).join("")}</ul>` : ""}</div>`).join("");
 }
+
+/** 2027-01-01: the smaller rivers of a basin, and a word for a reader who looked for one of them (small-rivers.json). */
+export function smallHereHtml(rivers: string[], asked: string, basin: string, esc: (v: any) => string): string {
+  const sorted = [...new Set(rivers)].sort((a, b) => a.localeCompare(b));
+  if (!sorted.length) return "";
+  const line = sorted.map((n) => (n === asked ? `<strong>${esc(n)}</strong>` : esc(n))).join(", ");
+  return `<div class="rv-former">${sorted.includes(asked) ? `<p><strong>${esc(asked)}</strong> is a river in this basin. This page covers the whole basin, ${esc(basin)}, so the species and records here are not from the ${esc(asked)} alone.</p>` : ""}
+    ${sorted.length > 12 ? `<details class="col-more"><summary>${sorted.length} other rivers and streams in this basin</summary><p>${line}</p></details>` : `<p>Other rivers in this basin: ${line}</p>`}</div>`;
+}
