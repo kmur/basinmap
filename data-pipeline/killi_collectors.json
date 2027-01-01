@@ -2625,6 +2625,77 @@
    }
   },
   {
+   "id": "tanganyika",
+   "name": "Belgian Lake Tanganyika Expedition",
+   "surname": "Tanganika",
+   "short": "the Lake Tanganyika Expedition",
+   "years": "1946–1947",
+   "nation": [
+    "BE"
+   ],
+   "match": "^poll max \\(dr\\.\\)$|^exploration hydrobiologique du lac tanganika$",
+   "bio": "The Belgian hydrobiological expedition to Lake Tanganyika (Exploration hydrobiologique du lac Tanganika) worked from September 26, 1946, to December 21, 1947. Five naturalists took part: the zoologists Eugène Leloup, who led it, and A. Capart, the chemist J. Kufferath, the botanist L. Van Meel and Max Poll, who studied the fishes. From December 9, 1946, to June 1, 1947, they had the lake steamer Baron Dhanis. They gave a number to each place where they fished or took samples and printed the list in 1949. Most of the numbers lie along the shores and bays of the lake, others in the rivers and ponds beside it, and a few at Lake Kivu. The fishes are in two museums, in Tervuren and in Brussels. Poll described new species from them in papers from 1948 on and then all the fishes in two volumes, in 1953 and 1956.",
+   "sources": [
+    [
+     "Leloup 1952, foreword to the results of the expedition",
+     "https://library.naturalsciences.be/rbins-scientists-biographies/leloup-eugene-1902-1981/pdfs-of-publications/147_leloup_1952"
+    ],
+    [
+     "List of the stations, 1949 (Relevé des stations)",
+     "https://biblio.naturalsciences.be/rbins-publications/scientific-results-from-the-exploration-hydrobiological-lake-tanganyika-1946-1947/vol-2-1-1949-releve-des-stations/irscnb_d1518_055546x_2-1-corps-de-texte-red.pdf"
+    ],
+    [
+     "Poll 1953, Poissons non Cichlidae",
+     "https://biblio.naturalsciences.be/rbins-publications/scientific-results-from-the-exploration-hydrobiological-lake-tanganyika-1946-1947/vol-3-5a-1953-poissons-non-cichlidae/irscnb_d1528_0089a5b_3-5a-part-1-red.pdf"
+    ]
+   ],
+   "after": [],
+   "every_fish": {
+    "until": 0,
+    "country": {
+     "": [
+      "",
+      "lake or country not given"
+     ]
+    },
+    "rivers": [],
+    "villages": [],
+    "also": [],
+    "names": [
+     "Poll Max (Dr.)",
+     "Exploration Hydrobiologique du lac Tanganika"
+    ],
+    "written": "tanganika",
+    "years": [
+     1946,
+     1947
+    ],
+    "strict": true,
+    "aquarium": false,
+    "called": {
+     "Poll Max": "Max Poll"
+    },
+    "datasets": [
+     "9cfa6cb6-5833-44b2-97f1-18a3c12fed47",
+     "b93edff8-66e2-43d5-9020-3f6a6379c3ed"
+    ],
+    "needs": [
+     [
+      "^poll max",
+      "\\bst(?:at(?:ion)?s?)?[\\s.]*(?:n[°r]\\.?\\s*)?0*(\\d+(?:bis)?)",
+      [
+       27.5,
+       -9.5,
+       32,
+       -1
+      ]
+     ]
+    ],
+    "station": "\\bst(?:at(?:ion)?s?)?[\\s.]*(?:n[°r]\\.?\\s*)?0*(\\d+(?:bis)?)",
+    "note": "The records of two museums. Brussels names the expedition as collector, and all its records from 1946 and 1947 are counted. Tervuren names Max Poll: there we count only the fishes whose label has one of the expedition’s station numbers. About 550 more that Poll collected in the same two years name no station, many of them from the Lualaba and the Congo, and are left out. Most Brussels records have no coordinates."
+   }
+  },
+  {
    "id": "calhamazon",
    "name": "Calhamazon Project",
    "surname": "Lundberg",

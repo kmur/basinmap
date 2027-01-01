@@ -1317,6 +1317,106 @@
      "Rio Pará"
     ]
    ]
+  },
+  {
+   "id": "tanganyika",
+   "names": [
+    "Poll Max (Dr.)",
+    "Exploration Hydrobiologique du lac Tanganika"
+   ],
+   "match": "^poll max \\(dr\\.\\)$|^exploration hydrobiologique du lac tanganika$",
+   "station": "\\bst(?:at(?:ion)?s?)?[\\s.]*(?:n[°r]\\.?\\s*)?0*(\\d+(?:bis)?)",
+   "in_place": true,
+   "skip": [
+    "161",
+    "358"
+   ],
+   "years": [
+    1946,
+    1947
+   ],
+   "dates": {
+    "35": "1946-12-23",
+    "47": "1947-01-01",
+    "92": "1947-01-27",
+    "153": "1947-03-06",
+    "229": "1947-04-06",
+    "237": "1947-04-12",
+    "260": "1947-04-24",
+    "265": "1947-04-27",
+    "266": "1947-04-29",
+    "269": "1947-05-01",
+    "274": "1947-05-03",
+    "314": "1947-05-25",
+    "361": "1947-09-28/1947-10-01",
+    "515": "1947-06-25/1947-06-26",
+    "524": "1947-07-01"
+   },
+   "note": "A stop here is one of the expedition’s own stations, with the number the labels give it. The place and the point are those of the museum in Tervuren. The date is the one most of the records have; we compared it with the list printed in 1949. Most agree or are a day apart. For 15 stations, where the records have no full date or one days or weeks away, we give the printed date. Two numbers, 161 and 358, stand on labels whose place belongs to another station, so they are in no stop.",
+   "people": [
+    [
+     "Eugène Leloup",
+     "zoologist, leader, of the natural history museum in Brussels"
+    ],
+    [
+     "Max Poll",
+     "fishes, of the Congo Museum in Tervuren",
+     "/ichthyologists?who=poll"
+    ],
+    [
+     "A. Capart",
+     "zoologist"
+    ],
+    [
+     "J. Kufferath",
+     "chemist"
+    ],
+    [
+     "L. Van Meel",
+     "botanist"
+    ]
+   ],
+   "works": [
+    [
+     "Relevé des stations, 1949",
+     "https://biblio.naturalsciences.be/rbins-publications/scientific-results-from-the-exploration-hydrobiological-lake-tanganyika-1946-1947/vol-2-1-1949-releve-des-stations/irscnb_d1518_055546x_2-1-corps-de-texte-red.pdf",
+     "the numbered stations, with date, depth and gear; free to read"
+    ],
+    [
+     "Poll 1948, first series of new cichlids",
+     "/publication?id=bp-0001",
+     "with the species it describes"
+    ],
+    [
+     "Poll 1949, second series",
+     "/publication?id=bp-0002",
+     "with the species it describes"
+    ],
+    [
+     "Poll 1951, third series",
+     "/publication?id=bp-0003",
+     "with the species it describes"
+    ],
+    [
+     "Poll 1952, fourth series",
+     "/publication?id=bp-0004",
+     "with the species it describes"
+    ],
+    [
+     "Poll 1953, Poissons non Cichlidae",
+     "/publication?id=bp-0005",
+     "all fishes of the expedition but the cichlids"
+    ],
+    [
+     "Poll 1956, Poissons Cichlidae",
+     "/publication?id=bp-0006",
+     "the cichlids"
+    ]
+   ],
+   "kept": {
+    "Africa Museum, Tervuren": "/museum?id=bm-0305",
+    "Royal Belgian Institute of Natural Sciences, Brussels": "/museum?id=bm-0306"
+   }
   }
  ]
 }

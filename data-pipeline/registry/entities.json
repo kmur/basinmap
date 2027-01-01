@@ -331,6 +331,7 @@
   {"id": "bm-0328", "type": "collection", "name": "Fishes", "of": "bm-0315", "codes": ["ICHTHY"], "same": {"grscicoll": "6e1934a2-2cb6-4757-9e97-eb8d630f8a93"}, "read": "2027-01-01"},
   {"id": "bm-0329", "type": "collection", "name": "Fishes", "of": "bm-0316", "codes": ["UMMZ-Fish"], "same": {"grscicoll": "63bd995d-b48c-425d-bb55-04ce8477116d"}, "read": "2027-01-01"},
   {"id": "bm-0330", "type": "collection", "name": "Ichthyology", "of": "bm-0317", "codes": ["CAS-ICH"], "same": {"grscicoll": "ae47c141-d473-4f7f-a4d7-c02e7aa53e16"}, "read": "2027-01-01"},
-  {"id": "bm-0331", "type": "collection", "name": "National Fish Collection", "of": "bm-0319", "codes": ["Fish Voucher"], "same": {"grscicoll": "a7d9ed64-4668-41b3-a862-27d87c50bfed"}, "read": "2027-01-01"}
+  {"id": "bm-0331", "type": "collection", "name": "National Fish Collection", "of": "bm-0319", "codes": ["Fish Voucher"], "same": {"grscicoll": "a7d9ed64-4668-41b3-a862-27d87c50bfed"}, "read": "2027-01-01"},
+  {"id": "bm-0332", "type": "expedition", "name": "Belgian Lake Tanganyika Expedition", "pages": [["collector", "tanganyika"]]}
  ]
 }

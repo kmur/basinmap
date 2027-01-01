@@ -246,6 +246,26 @@ def ranks(r: Dict[str, Any]) -> Dict[str, Dict[str, str]]:
     return {c["rank"]: c for c in found}
 
 
+def lacking(r: Dict[str, Any], rule: Dict[str, Any]) -> bool:
+    """A record of another list or journey. `datasets`: only these, for a museum that publishes the same jars in two lists. `needs` [[name on
+    the label, words of the place, box]]: a member's fishes are the expedition's only where the label names one of its stations; another
+    expedition of the same people numbered stations too, so a record needs a year of the journey or a point inside the box."""
+    if r.get("datasetKey") not in rule.get("datasets", (r.get("datasetKey"),)):
+        return True
+    for name, words, (west, south, east, north) in rule.get("needs", ()):
+        if re.search(name, str(r.get("recordedBy") or ""), re.I):
+            x, y = r.get("decimalLongitude"), r.get("decimalLatitude")
+            there = west <= x <= east and south <= y <= north if x is not None and y is not None else bool(r.get("year"))
+            return not re.search(words, str(r.get("locality") or ""), re.I) or not there
+    return False
+
+
+def at_station(r: Dict[str, Any], station: str) -> str:
+    """The part of the place that names the station; the museum in Brussels writes places in verbatimLocality alone, the exact part first."""
+    parts = [x.strip() for x in str(r.get("locality") or "").split(";") if x.strip()]
+    return next((x[:160] for x in reversed(parts) if re.search(station, x, re.I)), "") or place(r.get("locality")) or " ".join(str(r.get("verbatimLocality") or "").split(" ;")[0].split(";")[0].split())[:160]
+
+
 def all_fishes(p: Dict[str, Any], records: List[Dict[str, Any]], maps: Dict[str, Any], leave_out: Dict[str, str]) -> List[Dict[str, Any]]:
     """The rows of a person with `every_fish`: also the fish they only gave, and the river, group and village of each."""
     rule = p["every_fish"]
@@ -253,11 +273,12 @@ def all_fishes(p: Dict[str, Any], records: List[Dict[str, Any]], maps: Dict[str,
     for r in records:
         if r.get("datasetKey") == INATURALIST or r.get("basisOfRecord") == "MACHINE_OBSERVATION":
             continue  # a namesake with a phone, whose name is private; an X-ray of a jar that is in the list already
-        if str(r["key"]) not in leave_out and (re.search(p["match"], str(r.get("recordedBy") or ""), re.I) or re.search(p["match"], giver(r), re.I)):
+        if str(r["key"]) not in leave_out and not lacking(r, rule) and (re.search(p["match"], str(r.get("recordedBy") or ""), re.I) or re.search(p["match"], giver(r), re.I)):
             jars.setdefault(jar(r), []).append(r)
     rows = []
     for rs in jars.values():
         j = join(rs, p["match"])
+        j["place"] = next(filter(None, (at_station(r, rule["station"]) for r in rs)), "") if "station" in rule else j["place"]
         cls = next((c for c in map(ranks, rs) if "SPECIES" in c), None) or ranks(rs[0])
         k = cls.get("SPECIES", {}).get("key", "")
         if j["place"] in rule.get("misplaced", {}):  # the museum's point lies in the wrong country
