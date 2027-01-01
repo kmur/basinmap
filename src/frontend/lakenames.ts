@@ -58,6 +58,14 @@ export const LAKE_PAGES: [string, string, string[]][] = [
   ["bl-0053", "Great Salt Lake", ["Salt Lake"]],
   ["bl-0054", "Lake Tahoe", ["Tahoe"]],
   ["bl-0055", "Lake Okeechobee", ["Okeechobee"]],
+  ["bl-0056", "Cahora Bassa", ["Lago de Cahora Bassa", "Cabora Bassa"]],
+  ["bl-0057", "Tucuruí Reservoir", ["Tucuruí", "Lago de Tucuruí", "Represa de Tucuruí"]],
+  ["bl-0058", "Lake Mead", ["Mead"]],
+  ["bl-0059", "Lake Kyoga", ["Kyoga", "Kioga"]],
+  ["bl-0060", "Lake Izabal", ["Izabal", "Lago de Izabal"]],
+  ["bl-0061", "Lake Catemaco", ["Catemaco", "Laguna de Catemaco", "Lago de Catemaco"]],
+  ["bl-0062", "Lake Champlain", ["Champlain", "Lac Champlain"]],
+  ["bl-0063", "Great Slave Lake", ["Grand lac des Esclaves"]],
 ];
 
 /** Groups of lakes, which the search finds by name. In the registry: `groups`. */
