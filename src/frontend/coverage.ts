@@ -83,7 +83,7 @@ export function reasonOf(u: Unmapped | undefined, o: { extinct?: boolean; withhe
   if (!u) return { title: "No mapped records", text: "None of our maps has a record of it. The link below shows what GBIF has today." };
   if (!n) return { title: gone ? "No records" : "No records yet", text: `${name}, but GBIF has no record of it.${gone ? "" : " It may live where nobody has looked, or what was found is not published there."}` };
   if (why === 2) return { title: "No place known", text: `${name}. GBIF has ${records}, but for ${n === 1 ? "it" : "those with a position"} the source knows only the country and gives the middle of it. That is not a place where the species was found, so it is on no river here.` };
-  if (!placed) return { title: "No place published", text: `${name}. GBIF has ${records}, ${n === 1 ? "and it has no" : "none of them with a"} position that can be used, so ${n === 1 ? "it" : "they"} cannot be put on a map.${o.withheld ? " Publishers often hold back the places of species that collectors look for." : ""}` };
+  if (!placed) return { title: "No place published", text: `${name}. GBIF has ${records}, ${n === 1 ? "and it has no" : "none of them with a"} position that can be used, so ${n === 1 ? "it" : "they"} cannot be drawn as points.${o.withheld ? " Publishers often hold back the places of species that collectors look for." : ""}` };
   return { title: "Not on our map", text: `${name}. GBIF has ${records}, ${num(placed)} with a position, but none is on our map: ${placed === 1 ? "it lies" : "they lie"} out at sea, ${placed === 1 ? "is a fossil, was" : "are fossils, were"} set aside by our checks, or came after the map was made.` };
 }
 

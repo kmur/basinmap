@@ -207,7 +207,10 @@ import { busiestGenus, demoButtonOff, demoIsStory, demoSteps, scriptStepMs, dotF
 import type { TourDot } from "./demo.js";
 import { MAX_OVERLAYS, overlayColour, overlayCredit, overlayExampleOf, overlayExamplesHtml, overlayPopupHtml, overlaySwatch, parseOverlayIds, recordsInView } from "./overlays.js";
 import { fillCoverage, reasonOf, unmapped } from "./coverage.js"; // 2026-12-31
-import { basinsWithout, colorsWithout, entryWithout, guessedBinsClause, guessedClause, guessedNoteHtml, guessedNow, guessedPlaces, isGuessedPlace, propsWithout, rowsWithout } from "./guessedplaces.js"; // 2026-12-31
+import { AREAS_NOTE, CAREFUL_NOTE, areaOf, areasHtml, groupAreas, leftOutLine, meet, noPoint, riversOf, placesOf, withoutPoint, type Area, type AreaGroup, type Lookups, type NoPoint, type Rivers } from "./unmapped.js"; // 2027-01-01
+import { placeShapes, shapesById, viewOf as viewOfShapes, type Ring } from "./minimap.js";
+import { usePlaces } from "./labelplaces.js";
+import { basinsWithout, colorsWithout, entryWithout, guessedBinsClause, guessedClause, guessedNoteHtml, guessedNow, guessedPlaces, isGuessedPlace, propsWithout, rowsWithout, GUESSED_FROM } from "./guessedplaces.js"; // 2026-12-31
 import { farBadgeHtml, farClause, farNoteHtml, farProvenanceHtml } from "./farrecords.js";
 import { type ListBasin, checklistOpen, closeChecklist, initChecklist, openChecklist } from "./checklistpanel.js";
 import { foldRenamed, mergeChecklists, mergedCounts, shortTitle, watchBadgeHtml, watchListKeys } from "./basinmerge.js";
@@ -1141,6 +1144,9 @@ async function loadGbifPage(g: GbifView): Promise<void> {
 }
 
 function gbifRecordLinks(x: GbifRecord): string {
+  // 2027-01-01: without usable coordinates, the area its words bear out (unmapped.ts)
+  const area = x.place && !x.place.skip && (x.place.code || x.place.words) ? ` <button type="button" class="link-btn" data-gbif-area="${escapeHtml(x.key)}" title="No coordinates: shade the river basin, state or country its label names">Show area on map</button>` : "";
+  if (area) return `<a href="https://www.gbif.org/occurrence/${escapeHtml(x.key)}" target="_blank" rel="noopener noreferrer">GBIF record ↗</a> <span class="muted">no usable coordinates</span>${area}<span class="muted" data-gbif-area-said="${escapeHtml(x.key)}" role="status"></span>`;
   return `<a href="https://www.gbif.org/occurrence/${escapeHtml(x.key)}" target="_blank" rel="noopener noreferrer">GBIF record ↗</a>${x.lat !== null && x.lon !== null
     ? ` <button type="button" class="link-btn" data-gbif-map="${escapeHtml(x.lon)},${escapeHtml(x.lat)}">Show on map</button>` : ` <span class="muted">no coordinates</span>`}`;
 }
@@ -1212,7 +1218,157 @@ function renderGbifRecords(row: any, r: any): void {
     const [lon, lat] = String(b.getAttribute("data-gbif-map")).split(",").map(Number);
     showGbifPoint(lon, lat);
   }));
+  box.querySelectorAll("[data-gbif-area]").forEach((b: any) => b.addEventListener("click", async () => {
+    const key = String(b.getAttribute("data-gbif-area")), x = [...g.rows, ...g.types].find((y) => y.key === key);
+    const said = b.parentElement?.querySelector("[data-gbif-area-said]");
+    if (!x || !x.place) return;
+    b.disabled = true;
+    if (said) said.textContent = " Looking…";
+    const area = await areaOf(x.place, areaLookups, { careful: await placeKeptBack(row), country: (c) => countryName(c, "en") }).catch(() => null);
+    b.disabled = false;
+    if (state.report !== r) return;
+    if (said) said.textContent = area ? ` ${area.tier === "country" ? "" : "Probably "}${area.label}` : " No area could be found.";
+    if (area) void showAreas(String(row.key), groupAreas([{ area, list: [x.place!] }]), true);
+  }));
 }
+
+// --- 2027-01-01: records without coordinates as areas (unmapped.ts) ----------------------------------------------------------------
+
+let areasShown: { key: string; groups: AreaGroup[] } | null = null;
+let labelPlacesLoad: Promise<void> | null = null;
+const stateNames = new Map<string, Promise<any>>();
+const areaLookups: Lookups = {
+  names: (code) => {
+    if (!stateNames.has(code)) stateNames.set(code, fetchJsonWithTimeout(`/state-names/${code}.json`, 8000).catch(() => null));
+    return stateNames.get(code)!;
+  },
+  ask: async (params) => { // GBIF answers 429 when asked too fast
+    for (const wait of [1500, 4000, 9000]) try { return await gbifJson(searchUrl(params)); } catch (_err) { await new Promise((done) => setTimeout(done, wait)); }
+    return gbifJson(searchUrl(params));
+  },
+  basins: (points) => basinsOfPoints(points, "06"),
+  rivers: async (code) => {
+    await loadWorldNames();
+    if (!basinNames) return null;
+    if (!riversByCountry.has(code)) riversByCountry.set(code, riversOf(basinNames, code));
+    return riversByCountry.get(code)!;
+  },
+  within: async (basins, states) => {
+    const [land, each] = await Promise.all([placeShapes(states), shapesById(basins)]);
+    return basins.filter((id) => each.has(id) && meet(each.get(id)!, land.flat()));
+  },
+};
+const riversByCountry = new Map<string, Rivers>();
+/** The hand table of old and wrong place names, once; without it the other ways still work. */
+const labelPlaces = (): Promise<void> => (labelPlacesLoad ??= fetchJsonWithTimeout("/label-places.json", 8000).then((d: any) => usePlaces(d.places || [])).catch(() => { labelPlacesLoad = null; }));
+
+/** Do we stop at the country for this species? Yes too while we cannot know. */
+async function placeKeptBack(row: any): Promise<boolean> {
+  await labelPlaces();
+  const key = String(row.key), listed = (c: any) => ["CR", "EN", "VU"].includes(String(c || "").toUpperCase());
+  if (!state.sensitive || sensitiveInfo(state.sensitive, key) || listed(row.iucn) || citesFor(row)) return true;
+  if (Number(row.occurrence_count) > 0) return false;
+  const u = await unmapped(key); // a species that is on no map is not in the release's list: its Red List status is here
+  return !u || listed(u[3]);
+}
+
+/** Shade the areas, the exact ones over the broad ones, under the dots. They go with the species. */
+async function showAreas(key: string, groups: AreaGroup[], move: boolean): Promise<void> {
+  const map = state.mapInstance;
+  if (!map || !state.usingMapLibre) return;
+  const mine = { key, groups };
+  areasShown = mine;
+  const shapes = await Promise.all(groups.map(async ({ area }) => (area.tier === "basin" || area.tier === "river" ? [...(await shapesById(area.ids)).values()] : await placeShapes(area.ids)).flat() as Ring[]));
+  if (areasShown !== mine) return;
+  const features = groups.flatMap((g, i) => shapes[i].map((ring) => ({ type: "Feature", properties: { tier: g.area.tier, rank: { country: 0, state: 1, river: 2, basin: 3 }[g.area.tier] },
+    geometry: { type: "Polygon", coordinates: [ring[0][0] === ring[ring.length - 1][0] && ring[0][1] === ring[ring.length - 1][1] ? ring : [...ring, ring[0]]] } })));
+  const data = { type: "FeatureCollection", features };
+  const src = map.getSource("no-point");
+  if (src) src.setData(data);
+  else {
+    map.addSource("no-point", { type: "geojson", data });
+    const ids: any = state.mapLayerIds, dots = [...(ids.speciesBins || []), ...(ids.groupBins || []), ...(ids.bins || []), ...(ids.occurrences || [])];
+    const before = map.getStyle().layers.find((l: any) => dots.includes(l.id))?.id;
+    const by = (country: number, st: number, basin: number) => ["match", ["get", "tier"], "basin", basin, "river", (st + basin) / 2, "state", st, country];
+    map.addLayer({ id: "no-point-fill", type: "fill", source: "no-point", layout: { "fill-sort-key": ["get", "rank"] }, paint: { "fill-color": "#c026d3", "fill-opacity": by(0.12, 0.2, 0.34) as any } }, before);
+    map.addLayer({ id: "no-point-line", type: "line", source: "no-point", layout: { "line-join": "round" }, paint: { "line-color": "#86198f", "line-width": by(1.2, 1.5, 2) as any, "line-dasharray": [2, 1.5] } }, before);
+  }
+  renderMapKey();
+  syncAreaButtons();
+  const rings = shapes.filter((x) => x.length);
+  if (!move || !rings.length) return;
+  const box = map.getContainer(), [lon, lat, z] = viewOfShapes(rings, box.clientWidth, box.clientHeight).split(",").map(Number);
+  map.easeTo({ center: [lon, lat], zoom: Math.min(z, NEAREST.sensitive), duration: 800 });
+}
+
+function clearAreas(): void {
+  if (!areasShown) return;
+  areasShown = null;
+  state.mapInstance?.getSource("no-point")?.setData({ type: "FeatureCollection", features: [] });
+  renderMapKey();
+  syncAreaButtons();
+}
+function syncAreaButtons(): void {
+  const b = getEl("np-all");
+  if (b) { const on = Boolean(areasShown && areasShown.groups.length === Number(b.dataset.n)); b.textContent = on ? "Hide them on the map" : "Show them all on the map"; b.setAttribute("aria-pressed", String(on)); }
+}
+const areaRecords = (): number => (areasShown ? areasShown.groups.reduce((n, g) => n + g.records, 0) : 0);
+function areasKeyHtml(): string {
+  if (!areasShown) return "";
+  const n = areaRecords(), tiers = new Set(areasShown.groups.map((g) => g.area.tier));
+  const item = (t: string, words: string) => (tiers.has(t as any) ? `<div><span class="np-swatch np-${t}" aria-hidden="true"></span>${words}</div>` : "");
+  return `<div class="mk-areas"><div><strong>Areas, not points</strong> <button type="button" class="link-btn" data-np-hide>Hide</button></div>${item("basin", "River basin of the place on the label")}${item("river", "River named on the label")}${item("state", "State or province")}${item("country", "Country only")}<small>${escapeHtml(n.toLocaleString("en-US"))} record${n === 1 ? "" : "s"} without coordinates</small></div>`;
+}
+
+const FEW_PLACES = 12; // questions to GBIF before the reader asks for more
+/** "Records without coordinates" on a species page. */
+async function fillAreas(row: any, r: any, bare: boolean): Promise<void> {
+  const key = String(row.key), box = () => (state.report === r ? getEl("sr-areas") : null);
+  const gone = (why = "") => { const el = box(); if (el) { if (why) el.innerHTML = `<h3>Records without coordinates</h3><p class="muted-note">${escapeHtml(why)}</p>`; else el.remove(); } };
+  const careful = await placeKeptBack(row).catch(() => true);
+  const base = taxonParams(row.key, state.keyType), only: [string, string][] = bare ? [] : [["hasCoordinate", "false"]];
+  let doc: any;
+  try { doc = await areaLookups.ask([...base, ...only, ["occurrenceStatus", "PRESENT"], ["limit", "300"]]); } catch (_err) { gone("GBIF could not be reached."); return; }
+  const raw = ((doc && doc.results) || []).filter((x: any) => withoutPoint(x, GUESSED_FROM)), total = bare ? raw.length : Number(doc?.count) || 0;
+  if (!box()) return;
+  if (!raw.length) { gone(); return; }
+  const all: NoPoint[] = raw.map(noPoint), list = all.filter((p) => !p.skip), places = placesOf(list);
+  const found = new Map<NoPoint[], Area | null>();
+  let asked = 0;
+  const country = (c: string) => countryName(c, "en");
+  /** Read the next places, a few at a time; the rest stay at what the record itself names. */
+  const look = async (upTo: number) => {
+    const todo = places.slice(asked, upTo);
+    asked = Math.min(places.length, Math.max(asked, upTo));
+    const one = async () => { for (let p = todo.shift(); p; p = todo.shift()) found.set(p, await areaOf(p[0], areaLookups, { careful, country }).catch(() => null)); };
+    await Promise.all([one(), one()]);
+    for (const p of places) if (!found.has(p)) found.set(p, await areaOf(p[0], areaLookups, { careful, country, far: false }).catch(() => null));
+  };
+  const beyond = total - raw.length; // GBIF gives 300 records an answer
+  const draw = (groups: AreaGroup[]) => {
+    const el = box();
+    if (!el) return;
+    const left = careful ? 0 : places.slice(asked).filter((p) => p[0].words).length, homeless = [...found].filter(([, a]) => !a).reduce((n, [p]) => n + p.length, 0);
+    const mine = Boolean(areasShown && areasShown.key === key);
+    el.innerHTML = `<h3>Records without coordinates <span class="muted">(${escapeHtml(total.toLocaleString("en-US"))})</span></h3>
+      <p>${groups.length ? "No point can be drawn for them, but their labels say where to look:" : "Their labels do not even name a country."}</p>
+      ${groups.length ? `<div class="btn-row"><button type="button" class="btn btn-small btn-primary" id="np-all" data-n="${groups.length}" aria-pressed="false">Show them all on the map</button></div>` : ""}
+      ${areasHtml(groups, escapeHtml)}
+      ${left ? `<p><button type="button" class="link-btn" id="np-more">Look up ${left} more place name${left === 1 ? "" : "s"}</button></p>` : ""}
+      <p class="muted-note">${escapeHtml([leftOutLine(all, homeless), beyond > 0 ? `The first ${raw.length} of ${total.toLocaleString("en-US")} records were read.` : "", groups.length ? AREAS_NOTE : "", careful && groups.length ? CAREFUL_NOTE : ""].filter(Boolean).join(" "))}</p>`;
+    getEl("np-all")?.addEventListener("click", () => { if (areasShown && areasShown.groups.length === groups.length) clearAreas(); else { void showAreas(key, groups, true); besideMap(); } });
+    el.querySelectorAll("[data-np-area]").forEach((b: any) => b.addEventListener("click", () => { void showAreas(key, [groups[Number(b.getAttribute("data-np-area"))]], true); besideMap(); }));
+    getEl("np-more")?.addEventListener("click", async (e: any) => { e.currentTarget.disabled = true; e.currentTarget.textContent = "Looking…"; await look(asked + 2 * FEW_PLACES); const again = groupsNow(); draw(again); if (areasShown && areasShown.key === key) void showAreas(key, again, false); });
+    if (mine) syncAreaButtons();
+  };
+  const groupsNow = () => groupAreas([...found].map(([list, area]) => ({ area, list })));
+  await look(FEW_PLACES);
+  const groups = groupsNow();
+  draw(groups);
+  if (bare && groups.length && !embedMode && box()) void showAreas(key, groups, !state.initialView?.camera); // nothing else is on the map for it
+}
+/** On a phone the report lies over the map. */
+function besideMap(): void { if (window.innerWidth <= 700) closeReportDrawer(); }
 
 /** A ring where a GBIF record lies (it may be outside this map's release: excluded, newer, or far off). */
 function showGbifPoint(lon: number, lat: number): void {
@@ -3699,8 +3855,8 @@ async function openCommunity(hid: string): Promise<void> {
 
 /** For the species list tool: a basin's species over every map, from its card; another basin is opened first. */
 /** The river basin of each point (lon, lat), with its name; null outside every basin of the open map. */
-async function basinsOfPoints(points: [number, number][]): Promise<({ id: string; name: string } | null)[]> {
-  const lvl: any = state.levels.find((l) => l.primary) || null;
+async function basinsOfPoints(points: [number, number][], level = ""): Promise<({ id: string; name: string } | null)[]> {
+  const lvl: any = state.levels.find((l) => (level ? l.key === level : l.primary)) || null;
   if (!lvl || !basinTile) return [];
   const [hits] = await Promise.all([assignLevel(points, lvl.pmtiles || [], (part: any) => Math.min(Number(part.max_zoom ?? lvl.maxZoom ?? 10), 12),
     lvl.sourceLayer || "basins", (pi: number, z: number, x: number, y: number) => basinTile(lvl.key, pi, z, x, y), 0, undefined), loadWorldNames()]);
@@ -6039,6 +6195,7 @@ function renderBareSpecies(body: any, row: any, r: any): void {
     <p class="sr-lead">${names ? `<strong>${escapeHtml(names)}</strong>, <em>${escapeHtml(row.name)}</em>` : `<strong><em>${escapeHtml(row.name)}</em></strong>`}
       <span id="sr-iucn">${row.iucn ? `<span class="iucn-badge iucn-${escapeHtml(row.iucn)}">${escapeHtml(row.iucn)}</span>` : ""}</span> ${citesBadgeHtml(citesFor(row), escapeHtml)}${row.authorship ? ` <span class="muted">${authorHtml(String(row.authorship), escapeHtml, { key: String(row.key), name: String(row.name) })}</span>` : ""}</p>
     <div id="sr-none" class="cov-note" aria-live="polite"><p class="muted-note">Asking why it has no mapped records…</p></div>
+    <section class="report-section" id="sr-areas" aria-live="polite"><h3>Records without coordinates</h3><p class="muted-note">Asking GBIF…</p></section>
     <div id="sr-about"></div>
     <p id="sr-after"></p>
     <section class="report-section"><h3>Names and classification</h3>${speciesInfoHtml(row, false)}</section>
@@ -6059,6 +6216,7 @@ function renderBareSpecies(body: any, row: any, r: any): void {
     const at = getEl("sr-iucn");
     if (at && !row.iucn && u && u[3] && u[3] !== "NE") at.innerHTML = `<span class="iucn-badge iucn-${escapeHtml(u[3])}" title="IUCN Red List">${escapeHtml(u[3])}</span>`;
   });
+  void fillAreas(row, r, true); // 2027-01-01
   void fillWords(row, "sr-about");
   void readNamedAfter().then((doc) => {
     const el = getEl("sr-after"), said = embedMode ? "" : namedAfterHtml(doc, key, (code) => placeInSentence(countryName(code, "en")), escapeHtml);
@@ -6115,6 +6273,7 @@ function renderSpeciesReport(body: any, title: any, r: any): void {
       ${farOff ? `<p class="muted-note">${farOff.toLocaleString("en-US")} of its records lie far from the rest, with few others near them. They are hidden on the map and not counted in these countries. Many are strays or mistakes; for a species that travels far, or a little surveyed river, they can be sound.${state.recordFilters.showFar ? "" : ` <button type="button" class="link-btn" id="sr-far">Show them on the map</button>`}</p>` : ""}
     </section>
     ${speciesStatesHtml(row.key)}
+    <section class="report-section" id="sr-areas" aria-live="polite"><h3>Records without coordinates</h3><p class="muted-note">Asking GBIF…</p></section>
     <section class="report-section" id="sr-profile-section"><h3>Environmental profile</h3><div id="sr-water" data-key="${escapeHtml(String(row.key))}"></div><div id="sr-profile"></div></section>
     <section class="report-section"><h3>Names and classification</h3>${speciesInfoHtml(row, false)}</section>
     <details class="report-section gbif-records" id="sr-gbif">
@@ -6148,6 +6307,7 @@ function renderSpeciesReport(body: any, title: any, r: any): void {
   void fillSpeciesWith(row, r);
   void renderSpeciesBasins(row, r);
   void fillToCheck(row, r);
+  whenSeen("sr-areas", () => void fillAreas(row, r, false)); // 2027-01-01
   void fillAlsoIn(row, r);
   void fillReached(row, r);
   whenSeen("sr-tree", () => void fillTree(row, r));
@@ -7623,7 +7783,7 @@ function composeExport(mapCanvas: HTMLCanvasElement, ratio: number, title: strin
   const rf = describeFilters(state.recordFilters);
   const refs = referenceLayerNames(shownReferenceLayers()); // 2026-12-21: e.g. "HydroRIVERS rivers"
   const of = onOpeningView() || (coloursOverEveryMap() && !state.showOccurrences) ? "" : `${state.dataset ? state.dataset.title + " · " : ""}release ${manifest.current_version} · `;
-  const sub = `${of}basins: ${traceKey()?.label || metric.label}${refs.length ? ` · ${refs.join(" · ")}` : ""}${state.selection ? ` · species: ${state.selection.label}` : ""}${rf ? ` · ${rf}` : ""}`;
+  const sub = `${of}basins: ${traceKey()?.label || metric.label}${refs.length ? ` · ${refs.join(" · ")}` : ""}${state.selection ? ` · species: ${state.selection.label}` : ""}${areasShown ? ` · shaded areas: ${areaRecords().toLocaleString("en-US")} records without coordinates` : ""}${rf ? ` · ${rf}` : ""}`;
   ctx.fillText(sub, pad, Math.round(29 * r), out.width - 2 * pad);
   ctx.drawImage(mapCanvas, 0, headerH);
   if (qrText) {
@@ -13210,6 +13370,7 @@ function rebuildKey(): boolean {
 function applySelection(entry: TaxonEntry | null): void {
   if (entry) leaveOpeningView();
   if (!(entry as any)?.fromSpeciesLink) { endLinkedOverlays(); linkNote(""); }
+  if (areasShown && !(entry && entry.kind === "species" && String(entry.speciesKeys[0]) === areasShown.key)) clearAreas();
   state.selection = entry;
   state.hiddenSpecies = new Set<any>();
   mapView.counts = null; // the last selection's
@@ -13862,7 +14023,7 @@ function renderMapKey(): void {
   // 2026-12-24: until the address's species or place is applied, the key would list the whole map's families
   if (!state.viewReady && opensSomewhere(state.initialView || ({} as any)) && !state.selection && !state.placeFilter) { box.classList.add("hidden"); return; }
   const m = mapKeyModel();
-  const pts = pointsKeyHtml() + springsKeyHtml(); // 2026-12-19
+  const pts = areasKeyHtml() + pointsKeyHtml() + springsKeyHtml(); // 2026-12-19
   const sorting = Boolean(dots.sorting) && m.title !== "Dots";
   if (!m.items.length && !pts && !sorting) { box.classList.add("hidden"); return; }
   box.classList.remove("hidden");
@@ -13921,6 +14082,7 @@ function bindMapKey(): void {
     pointsLayer?.setVisible(pointsFile.visible);
   });
   getEl("hud-dotkey")?.addEventListener("click", (e: any) => {
+    if (e.target?.closest?.("[data-np-hide]")) { clearAreas(); return; } // 2027-01-01
     const b = e.target && e.target.closest ? e.target.closest("[data-mk]") : null;
     if (!b) return;
     const act = String(b.getAttribute("data-mk"));

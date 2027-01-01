@@ -5,6 +5,8 @@
 // tests/gbifrecords.test.mts; app.ts fetches and draws.
 
 import { photoLicence } from "./photos.ts";
+import { GUESSED_FROM } from "./guessedplaces.ts";
+import { noPoint, withoutPoint, type NoPoint } from "./unmapped.ts";
 
 export const GBIF_API = "https://api.gbif.org/v1/occurrence/search";
 /** GBIF's checklist key for the Catalogue of Life eXtended Release (maps whose species keys are COL IDs). */
@@ -84,6 +86,7 @@ export interface GbifRecord {
   lon: number | null;
   lat: number | null;
   publisher: string;
+  place?: NoPoint; // 2027-01-01: of a record without usable coordinates, what it says of its place (unmapped.ts)
 }
 
 /** One GBIF occurrence as a table row (missing fields stay ""). */
@@ -103,6 +106,7 @@ export function recordRow(r: any): GbifRecord {
     lon: Number.isFinite(lon) && r.decimalLongitude !== undefined && r.decimalLongitude !== null ? lon : null,
     lat: Number.isFinite(lat) && r.decimalLatitude !== undefined && r.decimalLatitude !== null ? lat : null,
     publisher: s(r.datasetName || r.publisher || ""),
+    ...(withoutPoint(r, GUESSED_FROM) ? { place: noPoint(r) } : {}),
   };
 }
 
