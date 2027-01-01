@@ -127,8 +127,12 @@ Other workflows:
   and how to bring back a retired map).
 - **Retire a map:** takes a map out of the dataset menu (type its id twice). Nothing is deleted: its files stay in the
   bucket and old links open the main map. The main map cannot be retired.
-- **Scheduled GBIF refresh:** checks each map in `data-pipeline/refresh.json` against GBIF monthly and starts a staging
-  build when GBIF has changed enough. It never builds or switches production.
+- **Scheduled GBIF refresh:** once a day, looks at every map in staging's menu and starts at most one staging build, so
+  that every map is rebuilt from a fresh GBIF download before its data is 120 days old. A change in GBIF's record count
+  alone starts nothing. After a serious error, run it by hand with the map's id, `force` ticked and `dry_run` unticked.
+  GBIF faults listed under `holds` in `data-pipeline/refresh.json` stop it while they last. It never builds or switches
+  production, but a staging build of a map already in the menu goes live on staging by itself. The schedule runs the copy
+  on `main`. `python3 data-pipeline/refresh_plan.py forecast` prints the coming builds.
 - **Nightly D1 backup:** see [Nightly D1 backups](#nightly-d1-backups).
 
 ---

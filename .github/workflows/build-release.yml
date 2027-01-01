@@ -84,6 +84,11 @@ on:
       max_records:
         description: "Allow a GBIF download over 2 million records (e.g. 7500000); blank = 2 million"
         default: ""
+      # 2027-01-01: set by Scheduled GBIF refresh when a person starts it with "force" after a serious error
+      force_refresh:
+        description: "Build a scheduled refresh (version ...-rYYYYMMDD) whatever the map's age, and despite a GBIF hold"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -93,7 +98,31 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # 2027-01-01: a scheduled refresh goes on only if the map is old enough and no GBIF fault is on hold
+  # (data-pipeline/refresh.json). The schedule runs from main, this file from staging, so it also holds back
+  # an older schedule. Builds started by hand pass.
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      go: ${{ steps.gate.outputs.go }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: May this build go on?
+        id: gate
+        env:
+          DATASET: ${{ inputs.dataset || 'default' }}
+          FORCE: ${{ inputs.force_refresh && '--force' || '' }}
+          NEW_VERSION: ${{ inputs.version }}
+        run: |
+          python3 data-pipeline/refresh_plan.py gate --dataset "$DATASET" --version "$NEW_VERSION" $FORCE | tee /tmp/gate.json
+          GO=$(python3 -c 'import json;print("true" if json.load(open("/tmp/gate.json"))["go"] else "false")')
+          echo "go=$GO" >> "$GITHUB_OUTPUT"
+          [ "$GO" = "true" ] || python3 -c 'import json;print("### Not built\n\n" + json.load(open("/tmp/gate.json"))["why"])' >> "$GITHUB_STEP_SUMMARY"
+
   build:
+    needs: gate
+    if: needs.gate.outputs.go == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 340
     env:

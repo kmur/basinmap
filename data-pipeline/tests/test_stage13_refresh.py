@@ -1,4 +1,4 @@
-"""Stage 13: scheduled GBIF refresh planning."""
+"""Scheduled GBIF refresh planning (data-pipeline/refresh_plan.py)."""
 import datetime as dt
 import json
 import sys
@@ -11,182 +11,164 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import refresh_plan as rp  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
-TODAY = dt.date(2027, 1, 3)
+TODAY = dt.date(2027, 4, 1)
+CFG = rp.load_config()
+PHILA = CFG["holds"][0]["dataset_key"]
 
 
-def live(version="v0.10.0", created="2026-12-03T10:00:00Z", key="0005008-261203113834103"):
-    return {"current_version": version, "provenance": {"gbif_download_key": key, "gbif_download_created": created}}
+def m(did, age, records=1000, version=None, base=""):
+    return {"id": did, "version": version or ("v0.1.0" if did == "default" else f"v0.1.0-{did}"),
+            "created": TODAY - dt.timedelta(days=age), "records": records, "base_id": base}
 
 
-class RefreshPlan(unittest.TestCase):
-    def setUp(self) -> None:
-        self.d = rp.load_config(ROOT / "data-pipeline" / "refresh.json")[0]
+def choose(maps, runs=(), holds=(), count=1000, problems=(), **kw):
+    return rp.choose(CFG, {"maps": maps, "problems": list(problems)}, list(runs), TODAY, list(holds), lambda _id: count, **kw)
 
-    def test_shipped_config(self) -> None:
-        self.assertEqual(self.d["id"], "default")
-        self.assertTrue((ROOT / "data-pipeline" / "queries" / self.d["query"]).is_file())
-        self.assertEqual(self.d["taxon_key"], "335")
 
-    def test_versions(self) -> None:
-        self.assertEqual(rp.refresh_version("v0.10.0", TODAY), "v0.10.0-r20270103")
-        self.assertEqual(rp.refresh_version("v0.10.0-r20261203", TODAY), "v0.10.0-r20270103")
-        with self.assertRaises(ValueError):
-            rp.refresh_version("0.10; rm -rf", TODAY)
+def run(title, days_ago=0, status="completed"):
+    return {"display_title": title, "status": status, "created_at": f"{TODAY - dt.timedelta(days=days_ago)}T10:00:00Z"}
 
-    def test_decisions(self) -> None:
-        p = rp.plan(self.d, live(), 510_000, 509_384, TODAY)
-        self.assertFalse(p["rebuild"], p["reason"])
+
+class Choosing(unittest.TestCase):
+    def test_shipped_limits(self) -> None:
+        self.assertEqual(CFG["max_age_days"], 120)
+
+    def test_young_maps_wait_whatever_gbif_counts(self) -> None:
+        p = choose([m("shads", 30), m("default", 80)], count=5000)
         self.assertIsNone(p["inputs"])
-        p = rp.plan(self.d, live(), 515_000, 509_384, TODAY)
-        self.assertTrue(p["rebuild"])
-        self.assertIn("+1.10%", p["reason"])
-        p = rp.plan(self.d, live(), 500_000, 509_384, TODAY)
-        self.assertTrue(p["rebuild"], "a drop counts too")
-        p = rp.plan(self.d, live(created="2026-09-01"), 509_400, 509_384, TODAY)
-        self.assertTrue(p["rebuild"])
-        self.assertIn("124 days old", p["reason"])
-        p = rp.plan(self.d, live(), 509_400, None, TODAY)
-        self.assertFalse(p["rebuild"], "unknown size falls back to the age rule")
-        self.assertTrue(rp.plan(self.d, live(), 509_400, 509_384, TODAY, force=True)["rebuild"])
+        self.assertIn("default, 80 days old (limit 120)", p["summary"])
+        self.assertEqual(p["errors"], [])
+
+    def test_a_lone_map_is_built_before_its_limit(self) -> None:
+        self.assertIsNone(choose([m("shads", 105)])["inputs"])
+        self.assertEqual(choose([m("shads", 106)])["dataset"], "shads")
+
+    def test_maps_due_together_start_early_oldest_first(self) -> None:
+        maps = [m(f"m{i:02d}", 80) for i in range(30)] + [m("old", 81)]
+        p = choose(maps)
+        self.assertEqual(p["dataset"], "old")
+
+    def test_every_map_stays_within_the_limit(self) -> None:
+        """63 maps first built within 16 days, as on 2027-01-01: one a day at most, none past the slack."""
+        maps = [{**m(f"m{i:02d}", 0), "created": dt.date(2026, 12, 11) + dt.timedelta(days=i // 4)} for i in range(63)]
+        plan = rp.forecast(maps, CFG, dt.date(2027, 1, 1), 500)
+        self.assertEqual(len({x["id"] for x in plan}), 63)
+        self.assertEqual(len({x["day"] for x in plan}), len(plan))
+        self.assertLessEqual(max(x["age"] for x in plan), CFG["max_age_days"] - CFG["slack_days"] + 1)
+        self.assertGreaterEqual(min(x["age"] for x in plan), CFG["min_age_days"])
+
+    def test_a_map_tried_lately_lets_the_next_go(self) -> None:
+        maps = [m("shads", 115), m("gobies", 110)]
+        runs = [run("shads v0.1.0-shads-r20270330 on base to staging", 2)]
+        self.assertEqual(choose(maps, runs)["dataset"], "gobies")
+        self.assertEqual(choose(maps, [run("shads v0.1.0-shads-r20270320 to staging", 12)])["dataset"], "shads")
+
+    def test_waits_for_a_running_staging_build(self) -> None:
+        maps = [m("shads", 115)]
+        p = choose(maps, [run("gobies v0.2.0-gobies on base to staging", 0, "in_progress")])
+        self.assertIsNone(p["inputs"])
+        self.assertIn("not finished (gobies v0.2.0-gobies)", p["summary"])
+        self.assertEqual(choose(maps, [run("gobies v0.2.0-gobies to production", 0, "queued")])["dataset"], "shads")
+
+    def test_a_hold_stops_all_but_forced_builds(self) -> None:
+        p = choose([m("shads", 115)], holds=["GBIF fault"])
+        self.assertIsNone(p["inputs"])
+        self.assertIn("nothing is built while a hold lasts", p["summary"])
+        p = choose([m("shads", 3)], holds=["GBIF fault"], only="shads", force=True)
+        self.assertEqual(p["inputs"]["force_refresh"], "true")
+        with self.assertRaises(ValueError):
+            choose([m("shads", 3)], force=True)
+
+    def test_overdue_and_unreadable_maps_fail_the_run(self) -> None:
+        p = choose([m("shads", 121)], holds=["GBIF fault"])
+        self.assertIn("shads (121 days)", p["errors"][0])
+        p = choose([m("shads", 110)], problems=["gobies: could not be read (x)"])
+        self.assertEqual(p["dataset"], "shads", "the others go on")
+        self.assertEqual(len(p["errors"]), 1)
+        self.assertTrue(choose([])["errors"])
 
     def test_sharp_drop_is_flagged(self) -> None:
-        """2026-12-11: a fall of max_drop_pct or more is flagged; the staging rebuild still goes ahead."""
-        today = rp.dt.date(2027, 1, 2)
-        d = rp.decide(500000, 440000, "2026-12-11", today, 0.5, 90)
-        self.assertTrue(d["rebuild"])
-        self.assertTrue(d["drop_warning"])
-        self.assertFalse(rp.decide(500000, 460000, "2026-12-11", today, 0.5, 90)["drop_warning"], "8% is below 10%")
-        self.assertFalse(rp.decide(500000, 600000, "2026-12-11", today, 0.5, 90)["drop_warning"], "growth is not a drop")
-        self.assertTrue(rp.decide(500000, 480000, "2026-12-11", today, 0.5, 90, max_drop_pct=3)["drop_warning"])
-        self.assertFalse(rp.decide(None, 480000, "2026-12-11", today, 0.5, 90)["drop_warning"], "unknown live size")
-        line = rp.summary_line({"dataset": "default", "live_version": "v0.14.1", "version": "v0.14.1-r20270102",
-                                "rebuild": True, "reason": "x", **d})
-        self.assertIn("**Warning: GBIF now has 12.0% fewer records** (500,000 in the live release, 440,000 now)", line)
-        plain = rp.summary_line({"dataset": "default", "live_version": "v0.14.1", "version": "v", "rebuild": False,
-                                 "reason": "y", "drop_warning": False})
-        self.assertNotIn("Warning", plain)
+        self.assertIn("20.0% fewer records** (1,000 in the release on staging, 800 now)", choose([m("shads", 110)], count=800)["summary"])
+        self.assertNotIn("Warning", choose([m("shads", 110)], count=950)["summary"])
 
-    def test_no_live_release_needs_force(self) -> None:
-        self.assertFalse(rp.plan(self.d, None, 509_400, None, TODAY)["rebuild"])
-        p = rp.plan(self.d, None, 509_400, None, TODAY, force=True)
-        self.assertTrue(p["rebuild"])
-        self.assertEqual(p["version"], "v0.0.0-r20270103")
 
-    def test_build_inputs_are_staging_and_fresh(self) -> None:
-        p = rp.plan(self.d, live(), 520_000, 509_384, TODAY)
-        i = p["inputs"]
-        self.assertEqual(i["target"], "staging")
-        self.assertEqual(i["download_key"], "")
-        self.assertEqual(i["version"], "v0.10.0-r20270103")
-        self.assertEqual(i["col_release"], "2026-10-16")
-        self.assertEqual(i["extra_levels"], "3 8")
-        self.assertEqual(i["basinatlas"], "true")
+class Inputs(unittest.TestCase):
+    def test_versions(self) -> None:
+        v = lambda did, version: rp.refresh_version(m(did, 1, version=version), TODAY)  # noqa: E731
+        self.assertEqual(v("default", "v0.14.4"), "v0.14.4-r20270401")
+        self.assertEqual(v("default", "v0.14.4-r20261203"), "v0.14.4-r20270401")
+        self.assertEqual(v("shads", "v0.1.1-shads-r20261207"), "v0.1.1-shads-r20270401")
+        self.assertEqual(v("shads", "v0.2.0"), "v0.2.0-shads-r20270401")
+        with self.assertRaises(ValueError):
+            v("default", "0.10; rm -rf")
+
+    def test_staging_fresh_same_base_and_large_maps(self) -> None:
+        i = choose([m("salmonidae", 110, base="hb-v1c-ha-v10-2")], count=6_934_928)["inputs"]
+        self.assertEqual((i["target"], i["download_key"], i["base_id"], i["max_records"]), ("staging", "", "hb-v1c-ha-v10-2", "9000000"))
+        self.assertNotIn("force_refresh", i)
+        i = choose([m("default", 110)])["inputs"]
+        self.assertNotIn("base_id", i)
+        self.assertNotIn("max_records", i)
+        i = choose([m("salmonidae", 1, base="b-1", records=7_000_000)], only="salmonidae", force=True)["inputs"]
         wf = (ROOT / ".github" / "workflows" / "build-release.yml").read_text()
         for name in i:
             self.assertIn(f"\n      {name}:\n", wf, f"Build data release has no input {name}")
 
+
+class Holds(unittest.TestCase):
+    def answer(self, total, named):
+        return lambda path: {"count": total, "facets": [{"field": "SPECIES_KEY", "counts": [{"name": "1", "count": named}]}]}
+
+    def test_hold_lifts_by_itself(self) -> None:
+        self.assertIn("52 of 160,100", rp.active_holds(CFG, self.answer(160100, 52))[0])
+        self.assertEqual(rp.active_holds(CFG, self.answer(160100, 90000)), [])
+        self.assertTrue(rp.active_holds(CFG, self.answer(0, 0)), "an emptied dataset is no cure")
+
+        def down(path):
+            raise OSError("no answer")
+        self.assertIn("could not be asked", rp.active_holds(CFG, down)[0])
+
+
+class Gate(unittest.TestCase):
+    def go(self, version, age=110, holds=(), forced=False):
+        return rp.gate(CFG, version, "shads", forced, TODAY, lambda: {"maps": [m("shads", age)], "problems": []}, lambda: list(holds))["go"]
+
+    def test_gate(self) -> None:
+        self.assertTrue(self.go("v0.1.0-shads-r20270401"))
+        self.assertFalse(self.go("v0.1.0-shads-r20270401", age=23), "an older schedule that follows the record count")
+        self.assertFalse(self.go("v0.1.0-shads-r20270401", holds=["fault"]))
+        self.assertTrue(self.go("v0.1.0-shads-r20270401", age=23, holds=["fault"], forced=True))
+        self.assertTrue(self.go("v0.1.2-shads", age=1, holds=["fault"]), "builds by hand are not judged")
+
+
+class Config(unittest.TestCase):
     def test_bad_config_is_refused(self) -> None:
-        bad = [{"id": "Default", "query": "x.json"}, {"id": "willamette", "query": "pilot_willamette.json"},
-               {"id": "nosuch", "definition": True},
-               {"id": "default", "query": "../x.json"}, {"id": "default", "query": "x.json", "extra_levels": "3;8"},
-               {"id": "default", "query": "x.json", "taxon_key": "335", "col_release": "latest"}]
-        for entry in bad:
+        for change in ({"max_age_days": "120"}, {"min_age_days": 110}, {"build": {**CFG["build"], "col_release": "latest"}},
+                       {"build": {**CFG["build"], "extra_levels": "3;8"}}, {"skip": {"Bad id": "x"}},
+                       {"holds": [{"dataset_key": "x", "name": "n", "why": "w", "min_species_share": 0.2}]}):
             with tempfile.TemporaryDirectory() as tmp:
                 p = Path(tmp) / "r.json"
-                p.write_text(json.dumps({"datasets": [entry]}))
-                with self.assertRaises(ValueError, msg=str(entry)):
+                p.write_text(json.dumps({**CFG, **change}))
+                with self.assertRaises(ValueError, msg=str(change)):
                     rp.load_config(p)
 
-    def test_definition_entries(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            p = Path(tmp) / "r.json"
-            p.write_text(json.dumps({"datasets": [{"id": "dendrobatidae", "definition": True, "col_release": "2026-10-16"}]}))
-            d = rp.load_config(p)[0]
-            self.assertEqual(d["query"], "_dataset_dendrobatidae.json")
-            i = rp.plan(d, live(), 600_000, 509_384, TODAY)["inputs"]
-            self.assertEqual((i["dataset"], i["target"], i["download_key"]), ("dendrobatidae", "staging", ""))
-            self.assertNotIn("query", i)
-            wf = (ROOT / ".github" / "workflows" / "build-release.yml").read_text()
-            for name in i:
-                self.assertIn(f"\n      {name}:\n", wf)
+    def test_maps_come_from_stagings_menu(self) -> None:
+        man = {"current_version": "v0.1.0-shads", "layers": {"base": {"id": "b-1"}},
+               "provenance": {"gbif_download_created": "2026-12-24T14:25:00Z", "gbif_total_records": 5}}
+        site = {"/releases/datasets.json": {"datasets": [{"id": i, "manifest_path": f"/{i}"} for i in ("shads", "gobies", "siluriformes-base")]},
+                "/shads": man}
+        s = rp.read_maps(CFG, get=lambda u: site[u[1:]], data="x")
+        self.assertEqual([(x["id"], x["base_id"], x["records"]) for x in s["maps"]], [("shads", "b-1", 5)])
+        self.assertEqual(len(s["problems"]), 1, "gobies cannot be read; the copy without a definition is left out")
 
-    def test_starter_groups_and_days(self) -> None:
-        """Stage 16 part 4: every starter map is refreshed, each on its own day, with versions carrying its id."""
-        ds = rp.load_config(ROOT / "data-pipeline" / "refresh.json")
-        ids = [d["id"] for d in ds]
-        self.assertEqual(ids, ["default", "dendrobatidae", "melanotaeniidae", "invasive-watch", "cichlidae"])
-        days = [d["refresh_day"] for d in ds]
-        self.assertEqual(len(set(days)), len(days), "two maps on one day would queue builds together")
-        for d in ds[1:]:
-            self.assertTrue(d["definition"])
-            p = rp.plan(d, live(version=f"v0.1.0-{d['id']}"), 999_999, 1, TODAY)
-            self.assertEqual(p["version"], f"v0.1.0-{d['id']}-r20270103")
-            self.assertEqual(p["inputs"]["dataset"], d["id"])
-        frog = ds[1]
-        self.assertFalse(rp.plan(frog, None, 80_000, None, TODAY)["rebuild"], "a first build is made by hand")
-        self.assertEqual(rp.plan(frog, None, 80_000, None, TODAY, force=True)["version"], "v0.1.0-dendrobatidae-r20270103")
-        self.assertEqual(rp.plan(frog, live(version="v0.1.0-dendrobatidae-r20261207"), 1, 1, TODAY, force=True)["version"],
-                         "v0.1.0-dendrobatidae-r20270103")
-        self.assertEqual(rp.plan(frog, live(version="v0.2.0"), 1, 1, TODAY, force=True)["version"],
-                         "v0.2.0-dendrobatidae-r20270103")
-
-    def test_day_filter(self) -> None:
-        import contextlib
-        import io
-        cfg = str(ROOT / "data-pipeline" / "refresh.json")
-
-        def run(*extra):
-            out = io.StringIO()
-            with contextlib.redirect_stdout(out):
-                rp.main(["datasets", "--config", cfg, *extra])
-            return out.getvalue().split()
-        self.assertEqual(len(run()), 5)
-        self.assertEqual(run("--day", "3"), ["default"])
-        self.assertEqual(run("--day", "19"), ["cichlidae"])
-        self.assertEqual(run("--day", "4"), [])
-        self.assertEqual(run("--only", "cichlidae"), ["cichlidae"])
-        with tempfile.TemporaryDirectory() as tmp:
-            for bad in (0, 29, "3", True):
-                p = Path(tmp) / "r.json"
-                p.write_text(json.dumps({"datasets": [{"id": "default", "query": "x.json", "refresh_day": bad}]}))
-                with self.assertRaises(ValueError, msg=str(bad)):
-                    rp.load_config(p)
-
-    def test_workflow_starts_one_build_per_run(self) -> None:
-        for rel in (".github/workflows/scheduled-refresh.yml", "ops/github-workflows/scheduled-refresh.yml"):
-            wf = (ROOT / rel).read_text()
+    def test_workflows(self) -> None:
+        for folder in (".github/workflows", "ops/github-workflows"):
+            wf = (ROOT / folder / "scheduled-refresh.yml").read_text()
             self.assertIn('cron: "41 10 * * *"', wf)
-            self.assertIn('--day "$DAY"', wf)
-            self.assertIn('[ -n "$started" ]', wf)
-
-    def test_live_key_and_total(self) -> None:
-        """Releases built before 2026-12-10 hold a species ID as gbif_download_key: use the URL, or the stored count."""
-        bad = {"gbif_download_key": "3F7X8",
-               "gbif_download_url": "https://api.gbif.org/v1/occurrence/download/request/0013285-261203113834103.zip"}
-        self.assertEqual(rp.download_key(bad), "0013285-261203113834103")
-        self.assertEqual(rp.download_key({"gbif_download_key": "0005008-261203113834103"}), "0005008-261203113834103")
-        self.assertEqual(rp.download_key({}), "")
-        self.assertEqual(rp.manifest_total({"provenance": {**bad, "gbif_total_records": 509507}}), 509507)
-        self.assertEqual(rp.manifest_total(None), 0)
-        p = rp.plan(self.d, {"current_version": "v0.13.0", "provenance": {**bad, "gbif_download_created": "2026-12-10"}}, 1, 1, TODAY)
-        self.assertEqual(p["live_download_key"], "0013285-261203113834103")
-        for rel in (".github/workflows/scheduled-refresh.yml", "ops/github-workflows/scheduled-refresh.yml"):
-            self.assertIn("live-total --manifest /tmp/live.json", (ROOT / rel).read_text())
-
-    def test_cli_plan(self) -> None:
-        import contextlib
-        import io
-        with tempfile.TemporaryDirectory() as tmp:
-            m = Path(tmp) / "live.json"
-            m.write_text(json.dumps(live()))
-            out = io.StringIO()
-            with contextlib.redirect_stdout(out):
-                rp.main(["plan", "--config", str(ROOT / "data-pipeline" / "refresh.json"), "--dataset", "default",
-                         "--live-manifest", str(m), "--live-total", "509384", "--new-count", "530000", "--today", "2027-01-03"])
-            res = json.loads(out.getvalue())
-            self.assertTrue(res["rebuild"])
-            self.assertIn("building **v0.10.0-r20270103** on staging", res["summary"])
-            self.assertEqual(rp.live_total("not-a-key"), 0)
+            self.assertIn("--ref staging", wf)
+            build = (ROOT / folder / "build-release.yml").read_text()
+            self.assertIn("refresh_plan.py gate", build)
+            self.assertIn("if: needs.gate.outputs.go == 'true'", build)
 
 
 if __name__ == "__main__":
