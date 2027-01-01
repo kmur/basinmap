@@ -70,18 +70,23 @@ function link(root: any, names: GenusNames): void {
 }
 
 let load: Promise<GenusNames> | null = null;
+/** 2027-01-01: every genus by name, read once a page; null when it cannot be read. */
+export function genusNames(): Promise<GenusNames | null> {
+  load ??= fetch("/genus-names.json").then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); }).then(parseNames);
+  return load.catch(() => { load = null; return null; });
+}
 const watched = new WeakSet<any>();
 /** Links the genera in `root` now and whenever something is added to it. */
 export function watchGenera(root: any): void {
   if (!root || watched.has(root)) return;
   watched.add(root);
-  load ??= fetch("/genus-names.json").then((r) => (r.ok ? r.json() : null)).then(parseNames);
-  load.then((names) => {
+  void genusNames().then((names) => {
+    if (!names) { watched.delete(root); return; } // without the names the page stays as it was
     let due = false;
     const run = () => { due = false; link(root, names); };
     new MutationObserver(() => { if (!due) { due = true; setTimeout(run, 60); } }).observe(root, { childList: true, subtree: true });
     run();
-  }).catch(() => { load = null; watched.delete(root); }); // without the names the page stays as it was
+  });
 }
 
 if (typeof document !== "undefined" && document.querySelector('script[src="/assets/genuslinks.js"]')) watchGenera(document.querySelector("main") || document.body);

@@ -5,7 +5,8 @@
 // ranking as there (globalsearch.ts); the box and its styles are added to the page's own <header>.
 import { buildTaxonEntries, searchTaxa } from "./explore.ts";
 import { PER_MAP, otherHits, otherLink, rankHits, withGuesses } from "./crosssearch.ts";
-import { GROUP_TITLES, LIFE_SKIP, afterDrawing, arrange, fold, mapHits, markBest, placeItems, safeUrl, speciesItems, storyHits } from "./globalsearch.ts";
+import { GROUP_TITLES, LIFE_SKIP, afterDrawing, arrange, fold, mapHits, markBest, placeItems, safeUrl, speciesItems, storyHits, withGenusPages } from "./globalsearch.ts";
+import { genusNames, type GenusNames } from "./genuslinks.ts";
 import type { GsItem } from "./globalsearch.ts";
 import { codeNote } from "./fishcodes.ts"; // 2026-12-26: "L46"
 import { findFiltered, mayBeFiltered, placesReader, type Found } from "./groupplace.ts"; // 2026-12-25: "cichlids in Mexico"
@@ -76,14 +77,14 @@ function inOrder(items: GsItem[]): GsItem[] {
 }
 
 /** The page's results for a query: what bears that name, then stories, collectors, species in any map, places, rivers and maps. */
-export function pageResults(q: string, datasets: any[], groups: any[] | null, onStoriesPage: boolean, origin: string, land: PageLand | null = null): GsItem[] {
+export function pageResults(q: string, datasets: any[], groups: any[] | null, onStoriesPage: boolean, origin: string, land: PageLand | null = null, genera: GenusNames | null = null): GsItem[] {
   const qt = String(q || "").trim();
   if (qt.length < 2) return [];
   const stories = storyHits(STORY_GROUPS, (id: string) => storyById(id)?.title || "", qt, 5)
     .map((it) => (onStoriesPage ? { ...it, act: { type: "story", id: decodeURIComponent(String(it.act.url).split("#")[1] || "") } } : it));
   const hits = groups && qt.length >= 3 ? withGuesses(rankHits(otherHits(groups, searchTaxa, qt, PER_MAP, 1200), qt), groups, qt) : [];
   const linkOf = (id: string, kind: string, label: string) => otherLink({ datasetId: id, datasetTitle: "", kind, label, detail: "" }, `${origin}/`);
-  const species = speciesItems(speciesInMaps(hits, 6), NO_MAP, linkOf, 6);
+  const species = withGenusPages(speciesItems(speciesInMaps(hits, 6), NO_MAP, linkOf, 6), qt, genera, true);
   const maps = mapHits(datasets, qt, NO_MAP, 4).map((m) => ({ ...m, act: { type: "url", url: m.act.id === "default" ? "/" : `/?dataset=${encodeURIComponent(m.act.id)}` } }));
   const places = land?.places ? placeItems(browsePlaces(land.places, "", qt, inWords), 4, (code) => placeUrl([code])) : [];
   const river = land ? namedRivers(land.names, qt, inWords, land.rivers, false) : [];
@@ -156,6 +157,7 @@ export function initPageSearch(opts: { storiesPage?: boolean } = {}): void {
     }))).then((list) => { groups = list.filter(Boolean); });
     return loading;
   };
+  let genera: GenusNames | null = null;
   let land: PageLand | null = null;
   let landRead: Promise<any> | null = null;
   const loadLand = (): Promise<any> => (landRead ??= Promise.all(["/basin-names.json", "/basin-names-world.json", "/whole-rivers.json", "/place-counts.json", "/family-orders.json"].map((f) => getJson(f).catch(() => null)))
@@ -196,7 +198,7 @@ export function initPageSearch(opts: { storiesPage?: boolean } = {}): void {
   const update = () => {
     const q = input.value;
     const mine = ++seq;
-    items = pageResults(q, datasets, groups, Boolean(opts.storiesPage), location.origin, land);
+    items = pageResults(q, datasets, groups, Boolean(opts.storiesPage), location.origin, land, genera);
     const river = items.some((i) => i.group === "basins" && fold(i.label) === fold(q)); // "Mekong at Pakse" is a place on a river, not a group of fishes in a place
     if (filtered.q === q && filtered.found && river) filtered.found = null;
     if (filtered.q === q && filtered.found) {
@@ -208,7 +210,7 @@ export function initPageSearch(opts: { storiesPage?: boolean } = {}): void {
     if (off.q === q.trim() && off.name) items = items.filter((i) => !i.guess); // a chance likeness is no answer for a fish known by name
     const want = q.trim().length >= 3 && (!groups || !land) && datasets.length > 0;
     render(want);
-    if (want) void Promise.all([loadSpecies(), loadLand()]).then(() => {
+    if (want) void Promise.all([loadSpecies(), loadLand(), genusNames().then((n) => { genera = n; })]).then(() => {
       if (mine !== seq) return;
       update();
       if (enterFor === q && !looking) { if (items.length && !items[0].guess) choose(active); enterFor = ""; }
