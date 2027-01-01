@@ -1397,6 +1397,7 @@ Steps 3 (map views and links to tools) and 4 (a list of gaps) of the plan are **
 - `data-pipeline/lake_shores.py [WORK]` makes `lake-fishes.json` and `lake-shore-bl-NNNN.json`: **run it after every `lake_life.py build`**. It takes the places that count as in the lake from the lake's file and asks GBIF how many records each has (25 minutes for all; WORK keeps the answers). Up to 2 km from the shore counts for the nearest stretch; a stated error above 5 km counts for none.
 - Fishes of open or deep water (`OPEN` in that script, by hand, each with a source) shade the whole lake, in one tone. A fish without a record within 2 km of the shore gets the lake's outline and its dots (*Neolamprologus similis*, pinned out on the water). Add one only with a source; FishBase's "pelagic" also covers rock grazers.
 - Records without coordinates: a place on the label within 15 km of the shore is its nearest stretch, everything else ("Lake Tanganyika", a country, a province) is the lake as a whole, told in the key as a number. A threatened species' label is never placed on a stretch.
+- Its page says "Lives only in Lake Tanganyika" in place of "Recorded in 10 river basins" (`speciesSentence` with `lake`), and a tile names the lake in place of the number of basins. Not in embeds.
 
 ## 2027-01-01: lakes and reservoirs (owner's brief "Global Lake and Reservoir Expansion", plan approved the same day; phases 1 and 2; staging)
 

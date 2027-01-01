@@ -127,7 +127,7 @@ import { CONFIDENCE_ABOUT, confidenceBadgeHtml, confidenceOf } from "./confidenc
 import { revealPanel, roomForReport, setupPanels } from "./panels.js";
 import { ATLAS } from "./atlasnumbers.js";
 import { dayInWords, roughly } from "./frontcards.js";
-import { HABITAT_NOTE, basinTiles, compositionHtml, habitatSentence, habitatTiles, speciesSentence, tilesHtml, togetherHtml } from "./glance.js"; // 2026-12-26
+import { HABITAT_NOTE, basinTiles, compositionHtml, habitatSentence, habitatTiles, speciesSentence, tilesHtml, togetherHtml, type SpeciesFacts } from "./glance.js"; // 2026-12-26
 import { askTaxa } from "./asktaxa.js"; // 2026-12-26
 import { EXTENSION_URL, SCREEN_EXAMPLE, SPECIES_EXAMPLE, TOOL_KEY, asksForMenu, toolOfAddress, toolStep, waitingText, waitingTool, type ToolId } from "./tools.js";
 import { drawTools, showTools } from "./toolsmenu.js"; // 2026-12-28
@@ -6470,11 +6470,12 @@ function renderSpeciesReport(body: any, title: any, r: any): void {
   const years = row.first_year ? `${row.first_year}–${row.last_year || row.first_year}` : "undated";
   const farOff = farCountFor(state.manifest, String(row.name));
   // 2026-12-26: the finding first (what, where, in what habitat, with what), then the tables, then names and sources
+  const finding: SpeciesFacts = { records: Number(row.occurrence_count || 0), basins: Number(row.basin_count || 0), first: Number(row.first_year) || 0, last: Number(row.last_year) || 0, countries };
   const has = (layer: string) => Boolean((state.manifest?.layers as any)?.[layer]);
   body.innerHTML = `
     <div id="sr-hero" aria-live="polite"></div>
     <p class="sr-lead">${commonNames(row, namesRanked).main ? `<strong>${escapeHtml(commonNames(row, namesRanked).main)}</strong>, <em>${escapeHtml(row.name)}</em>` : `<strong><em>${escapeHtml(row.name)}</em></strong>`}
-      ${row.iucn ? `<span class="iucn-badge iucn-${escapeHtml(row.iucn)}">${escapeHtml(row.iucn)}</span>` : ""} ${citesBadgeHtml(citesFor(row), escapeHtml)}${row.authorship ? ` <span class="muted">${authorHtml(String(row.authorship), escapeHtml, { key: String(row.key), name: String(row.name) })}</span>` : ""}<br />${escapeHtml(speciesSentence({ records: Number(row.occurrence_count || 0), basins: Number(row.basin_count || 0), first: Number(row.first_year) || 0, last: Number(row.last_year) || 0, countries }))}</p>
+      ${row.iucn ? `<span class="iucn-badge iucn-${escapeHtml(row.iucn)}">${escapeHtml(row.iucn)}</span>` : ""} ${citesBadgeHtml(citesFor(row), escapeHtml)}${row.authorship ? ` <span class="muted">${authorHtml(String(row.authorship), escapeHtml, { key: String(row.key), name: String(row.name) })}</span>` : ""}<br /><span id="sr-finding">${escapeHtml(speciesSentence(finding))}</span></p>
     ${hasHabitatPage(row) ? `<a class="sr-explore" id="sr-explore" href="${escapeHtml(habitatPageUrl(row.key))}"><strong>Habitat and Biotope Explorer</strong><span>Its home on one page: seasons, land, satellite pictures and its neighbors</span></a>` : ""}
     <div id="sr-about"></div>
     <p id="sr-after"></p>
@@ -6482,7 +6483,7 @@ function renderSpeciesReport(body: any, title: any, r: any): void {
     <div class="metric-grid">
       <div class="metric-tile"><div class="metric-label">Records mapped</div><div class="metric-value">${escapeHtml(Number(row.occurrence_count || 0).toLocaleString("en-US"))}</div></div>
       <div class="metric-tile hidden" title="All records of the species on GBIF today, those without coordinates too"><div class="metric-label">Records on GBIF</div><div class="metric-value" id="sr-gbif-total" data-key="${escapeHtml(String(row.key))}"></div></div>
-      <div class="metric-tile"><div class="metric-label">Basins</div><div class="metric-value">${escapeHtml(Number(row.basin_count || 0).toLocaleString("en-US"))}</div></div>
+      <div class="metric-tile" id="sr-basins-tile"><div class="metric-label">Basins</div><div class="metric-value">${escapeHtml(Number(row.basin_count || 0).toLocaleString("en-US"))}</div></div>
       <div class="metric-tile"><div class="metric-label">Countries</div><div class="metric-value">${countries.length || "–"}</div></div>
       <div class="metric-tile"><div class="metric-label">Years</div><div class="metric-value">${escapeHtml(years)}</div></div>
     </div>
@@ -6535,7 +6536,14 @@ function renderSpeciesReport(body: any, title: any, r: any): void {
     const el = getEl("sr-after"), said = embedMode ? "" : namedAfterHtml(doc, String(row.key), (code) => placeInSentence(countryName(code, "en")), escapeHtml);
     if (el && said) el.innerHTML = said; else el?.remove();
   });
-  void fillLakes(getEl("sr-lakes"), "species", String(row.key), escapeHtml);
+  if (embedMode) { /* no lakes there */ } else void lakeHome(String(row.key)).then((home) => { // a fish of one lake: the lake, not "10 river basins"
+    if (state.report !== r) return;
+    if (!home) { void fillLakes(getEl("sr-lakes"), "species", String(row.key), escapeHtml); return; }
+    const { lake, fish } = home, say = getEl("sr-finding"), tile = getEl("sr-basins-tile"), line = getEl("sr-lakes");
+    if (say) say.textContent = speciesSentence({ ...finding, lake: { name: lake.name, mostly: Boolean(fish.mostly) } });
+    if (tile) tile.innerHTML = `<div class="metric-label">Lake</div><div class="metric-value">${escapeHtml(lake.name.replace(/^Lake | Lake$/, ""))}</div>`;
+    if (line) line.innerHTML = `More on this fish in its lake: <a href="/lake?id=${escapeHtml(lake.id)}&amp;species=${escapeHtml(String(row.key))}">${escapeHtml(lake.name)}</a>.`;
+  });
   void fillWater(row, "sr-water");
   void renderProfileBox(row, "sr-profile").then(() => { // no heading over nothing
     const part = getEl("sr-profile-section");
