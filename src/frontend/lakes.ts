@@ -33,7 +33,7 @@ function residence(days: number): string {
 }
 
 /** Popup for one lake; missing or no-data values (HydroLAKES uses -1 or -9999) are left out. */
-export function lakePopupHtml(p: Record<string, any>, esc: (s: string) => string, known = ""): string {
+export function lakePopupHtml(p: Record<string, any>, esc: (s: string) => string, known = "", link = ""): string {
   const name = known || (typeof p.Lake_name === "string" && p.Lake_name.trim() ? p.Lake_name.trim() : "");
   const type = LAKE_TYPE[num(p.Lake_type) ?? 0] || "Lake";
   const rows: string[] = [];
@@ -50,5 +50,5 @@ export function lakePopupHtml(p: Record<string, any>, esc: (s: string) => string
   const el = num(p.Elevation);
   if (el !== null && el > -500) rows.push(`Surface at ${Math.round(el).toLocaleString("en-US")} m above sea level`);
   const titleHtml = name ? `<strong>${esc(name)}</strong> <span class="muted-note">(${esc(type.toLowerCase())})</span>` : `<strong>${esc(type)}</strong>`;
-  return `${titleHtml}<br><span class="muted-note">${rows.map(esc).join("<br>")}${rows.length ? "<br>" : ""}${esc("HydroLAKES (Messager et al. 2016); depth and volume modeled for most lakes")}</span>`;
+  return `${titleHtml}${link || "<br>"}<span class="muted-note">${rows.map(esc).join("<br>")}${rows.length ? "<br>" : ""}${esc("HydroLAKES (Messager et al. 2016); depth and volume modeled for most lakes")}</span>`;
 }

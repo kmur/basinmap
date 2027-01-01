@@ -42,9 +42,10 @@ test("Malawi, Nyasa and Niassa are one lake", () => {
 });
 
 test("a click on the map finds the lake by place, area and name", () => {
-  assert.equal(lakeOfTile(pages, { Lake_name: "Malawi", Lake_area: 29500 }, [34.5, -12])?.id, "bl-0002");
+  assert.equal(lakeOfTile(pages, { Lake_name: "Malawi", Lake_area: 30000 }, [34.5, -12])?.id, "bl-0002");
   assert.equal(lakeOfTile(pages, { Lake_name: "", Lake_area: 0.27 }, [9.636, 5.159])?.id, "bl-0004");
   assert.equal(lakeOfTile(pages, { Lake_name: "", Lake_area: 0.27 }, [20, 50]), null);
+  for (const l of pages.lakes) assert.equal(lakeOfTile(pages, { Lake_name: "", Lake_area: Number(l.drawn.toPrecision(2)) }, [(l.box[0] + l.box[2]) / 2, (l.box[1] + l.box[3]) / 2])?.id, l.id, l.name); // as the tiles round it
   assert.equal(lakeOfTile(pages, { Lake_name: "Victoria", Lake_area: 3 }, [33, -1]), null);
 });
 

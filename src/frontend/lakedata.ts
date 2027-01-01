@@ -18,10 +18,11 @@ export function findLake(doc: LakePages | null, asked: string): Lake | null {
   return doc?.lakes?.find((l) => l.id === q.toLowerCase()) || (want ? doc?.lakes?.find((l) => [l.name, ...l.names].some((n) => bareLake(n) === want)) : null) || null;
 }
 
-/** The lake a map tile stands for. The tiles carry no HydroLAKES number, so the place clicked, the area and the name, where there is one, decide. */
+/** The lake a map tile stands for. The tiles carry no HydroLAKES number, so the place clicked, the area (rounded to two
+ * digits in the tiles, rivers_trial.py) and the name, where there is one, decide. */
 export function lakeOfTile(doc: LakePages | null, p: Record<string, any>, at: [number, number]): Lake | null {
   const named = bareLake(String(p.Lake_name || "")), [lon, lat] = at;
-  return doc?.lakes?.find((l) => Math.abs(Number(p.Lake_area) - l.drawn) <= Math.max(0.011, l.drawn * 0.01) && lon >= l.box[0] - 0.02 && lon <= l.box[2] + 0.02 && lat >= l.box[1] - 0.02 && lat <= l.box[3] + 0.02
+  return doc?.lakes?.find((l) => Math.abs(Number(p.Lake_area) - Number(l.drawn.toPrecision(2))) <= l.drawn * 0.005 && lon >= l.box[0] - 0.02 && lon <= l.box[2] + 0.02 && lat >= l.box[1] - 0.02 && lat <= l.box[3] + 0.02
     && (!named || [l.name, ...l.names].some((n) => bareLake(n) === named))) || null;
 }
 
