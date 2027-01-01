@@ -55,6 +55,16 @@ How each part works is in `AGENTS.md`. Nothing here is on the live site until th
   5. New profiles in small batches, chosen by specimens and publications together with historical, geographical, scientific and editorial weight. Begun 2026-12-31 with eight collectors, on staging for the owner’s review: Darwin, Anisits, Hartt, William James, Edward Bartlett, Baudon, Christy and Ternetz.
   - Names of people with a page become links all over the site (`people.ts`, `people-index.json`): built December 31, 2026, on staging for the owner's review.
 - A choice for scientists of how strict the record checks are.
+- **Managed aquatic habitats, farm wetlands and water through time** (owner's brief, January 1, 2027). Canals, rice fields, farm ponds and regulated floodplains where they matter for freshwater life, and sharper satellite
+  pictures by date for lakes, reservoirs and wetlands too. Planned only: no phase, the audit included, begins until the owner says so. Datasets, limits, dependencies and demonstrations: `docs/managed-aquatic-habitats-plan.md`.
+  It comes after entities and links, provenance, lakes and reservoirs, and the first history cluster. In order:
+  - A. Audit of the irrigation and land-use figures we have. Low effort.
+  - B. Irrigation on the habitat and comparison pages (low effort; basin reports have it already), then as a map coloring (needs a separate file, or a new shared base and all maps again).
+  - C. Rice and seasonal water by basin, in one pilot region, together with the first part of D: dated picture sets for chosen places. Moderate.
+  - D. Sharp pictures of any place by date. High; any service or running cost needs its own approval.
+  - E. A few canals and irrigation systems as entities. High. A canal never counts as proof that a fish can pass.
+  - F. Stories and case studies, where the evidence holds.
+- **Cenotes, springs and groundwater habitats** (named in the same brief): a plan of its own, still to be written. To come after phase B above and before phase C.
 
 ## Bionomia (pilot done; the first accepted attributions are on staging)
 
