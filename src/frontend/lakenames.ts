@@ -43,6 +43,13 @@ export const LAKE_PAGES: [string, string, string[]][] = [
   ["bl-0038", "Lake Chapala", ["Chapala", "Lago de Chapala", "Laguna de Chapala"]],
   ["bl-0039", "Lake Pátzcuaro", ["Pátzcuaro", "Patzcuaro", "Lago de Pátzcuaro", "Laguna de Pátzcuaro"]],
   ["bl-0040", "Lake Poso", ["Poso", "Danau Poso", "Posso"]],
+  ["bl-0041", "Itaipu Reservoir", ["Itaipu", "Lago de Itaipu", "Represa de Itaipu", "Embalse de Itaipu"]],
+  ["bl-0042", "Caspian Sea", ["Caspian", "Kaspisches Meer", "Mer Caspienne", "Khazar"]],
+  ["bl-0043", "Lake Taal", ["Taal", "Taal Lake", "Bombon", "Lake Bombon", "Lawa ng Taal"]],
+  ["bl-0044", "Lake Kutubu", ["Kutubu"]],
+  ["bl-0045", "Lake Winnipeg", ["Winnipeg", "Lac Winnipeg"]],
+  ["bl-0046", "Pyramid Lake", ["Pyramid"]],
+  ["bl-0047", "Lake Maracaibo", ["Maracaibo", "Lago de Maracaibo", "Coquivacoa"]],
 ];
 
 /** Groups of lakes, which the search finds by name. In the registry: `groups`. */
