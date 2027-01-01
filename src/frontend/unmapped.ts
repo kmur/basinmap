@@ -453,7 +453,7 @@ export const gap = (a: Ring[], b: Ring[]): number => { let d = Infinity; for (co
 // --- in words --------------------------------------------------------------------------------------------------------------------
 
 const many = (n: number, one: string, more = `${one}s`) => `${n.toLocaleString("en-US")} ${n === 1 ? one : more}`;
-export const AREAS_NOTE = "Shaded areas are our reading of the words on these records. The fish was found somewhere inside them, if the label and its name are right; it was not found all over them. They count in no basin and in no number on this site.";
+export const AREAS_NOTE = "Shaded areas are our reading of the words on these records. The animal was found somewhere inside them, if the label and its name are right; it was not found all over them. They count in no basin and in no number on this site.";
 export const WITHHELD_NOTE = "The authors of this species keep its site back, so we show the country only.";
 export const CAREFUL_NOTE = "This species is threatened or traded, so we stop at the river basin and do not say which place on a label led to it.";
 const WHAT: Record<Tier, string> = { basin: "River basin", river: "River named on the label", state: "State or province", country: "Country only", shore: "Shore", lake: "No closer place than the lake" };

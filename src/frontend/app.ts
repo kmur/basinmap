@@ -107,7 +107,8 @@ import { emptyNoteHtml } from "./emptynote.js"; // 2026-12-26
 import { FAIRLY, completeness, completenessHtml, completenessMethod, completenessText, type Completeness } from "./completeness.js"; // 2026-12-24
 import { ALL_FISHES, FISH_NARROW, FISH_PRIORITY, FISH_STUDIED, countsOneMap, opensOnAllFishes, overEveryMap, parseRichness, parseStudy, richnessExpression, type Richness } from "./richness.js"; // 2026-12-24
 import { parsePlaceCounts, placeUrl } from "./allplaces.js"; // 2026-12-27
-import { ViewState, encodeView, hasView, opacityDiff, parseView } from "./viewstate.js";
+import { otherAnimal } from "./animals.js";
+import { ViewState, encodeView, forOtherMap, hasView, opacityDiff, parseView } from "./viewstate.js";
 import { addNetwork, bucketOf, riverSystem, traceBounds, traceDown, traceExpression, traceSummary, traceUp } from "./network.js";
 import { apartHtml, doubtfulInBasin, doubtfulInPlace, againIn, introducedShare, regionsHere, setApart } from "./placedoubt.js";
 import { PER_MAP, otherHits, otherLink, rankHits, shouldSearchOthers, sureHit, withGuesses } from "./crosssearch.js";
@@ -1434,7 +1435,7 @@ function areasKeyHtml(): string {
     const num = (v: number) => escapeHtml(v.toLocaleString("en-US")), used = new Set([...at.stretches.values()].map(shadeOf)), name = escapeHtml(at.lake.name), others = groups.filter((g) => g.area.tier !== "shore" && g.area.tier !== "lake").reduce((a, g) => a + g.records, 0);
     return `<div class="mk-areas"><div><strong>${at.whole ? `${num(at.whole)} records in ${name}` : used.size ? "Records per stretch of shore" : `Lives in ${name}`}</strong> <button type="button" class="link-btn" data-np-hide>Hide</button></div>
       <div class="np-shades">${SHADES.map(([, words], i) => (used.has(i) ? `<span><span class="np-swatch np-shore" style="background:${SHORE_COLORS[i]}" aria-hidden="true"></span>${words}</span>` : "")).join(" ")}</div>
-      <small>${at.whole ? "A fish of open or deep water, so the lake is shaded as a whole and not its shore." : `${at.fish.mostly ? "Nearly all its records are from" : "It lives only in"} ${name}. ${used.size ? "Unshaded shore: no record, which is not proof that none live there." : "None of its records lies within 2 km of the shore, so no shore is shaded."}`}${!at.whole && at.fish.off ? ` ${num(at.fish.off)} farther out on the lake, as dots only.` : ""}${at.rest ? ` ${num(at.rest)} more record${at.rest === 1 ? " names" : "s name"} no closer place than the lake.` : ""}${others ? ` ${num(others)} without coordinates from elsewhere.` : ""}</small></div>`;
+      <small>${at.whole ? "Lives in open or deep water, so the lake is shaded as a whole and not its shore." : `${at.fish.mostly ? "Nearly all its records are from" : "It lives only in"} ${name}. ${used.size ? "Unshaded shore: no record, which is not proof that none live there." : "None of its records lies within 2 km of the shore, so no shore is shaded."}`}${!at.whole && at.fish.off ? ` ${num(at.fish.off)} farther out on the lake, as dots only.` : ""}${at.rest ? ` ${num(at.rest)} more record${at.rest === 1 ? " names" : "s name"} no closer place than the lake.` : ""}${others ? ` ${num(others)} without coordinates from elsewhere.` : ""}</small></div>`;
   }
   const n = areaRecords(), tiers = new Set<string>(groups.map((g) => g.area.tier)), shades = new Set([...groups.filter((g) => (g.area.tier === "basin" || g.area.tier === "river") && !own.within.has(g)).map((g) => g.records), ...(own.key ? own.records.values() : [])].map(shadeOf));
   const item = (t: string, words: string) => (tiers.has(t) ? `<div><span class="np-swatch np-${t}" aria-hidden="true"></span>${words}</div>` : "");
@@ -3476,11 +3477,14 @@ async function fillRecordSpring(props: any): Promise<void> {
   el.innerHTML = nearSpringNote(nearestSpring(doc, Number(xy[0]), Number(xy[1])), escapeHtml);
 }
 
+let hucSeq = 0;
 async function runHucSearch(query: string): Promise<void> {
   const box = getEl("huc-search-results");
   if (!box) return;
-  if (!query.trim()) { box.innerHTML = ""; hucResults = []; return; }
+  if (!query.trim()) { hucSeq++; box.innerHTML = ""; hucResults = []; return; }
+  const mine = ++hucSeq; // 2027-01-01: the answer to an earlier line does not replace a later one
   const units = await hucFile("units.json");
+  if (mine !== hucSeq) return;
   if (!units) { box.innerHTML = `<p class="muted-note">The watershed list could not be loaded.</p>`; return; }
   hucResults = searchUnits(units, query, 8);
   box.innerHTML = hucResults.length
@@ -6548,7 +6552,7 @@ function renderSpeciesReport(body: any, title: any, r: any): void {
     const { lake, fish } = home, say = getEl("sr-finding"), tile = getEl("sr-basins-tile"), line = getEl("sr-lakes");
     if (say) say.textContent = speciesSentence({ ...finding, lake: { name: lake.name, mostly: Boolean(fish.mostly) } });
     if (tile) tile.innerHTML = `<div class="metric-label">Lake</div><div class="metric-value">${escapeHtml(lake.name.replace(/^Lake | Lake$/, ""))}</div>`;
-    if (line && !embedMode) line.innerHTML = `More on this fish in its lake: <a href="/lake?id=${escapeHtml(lake.id)}&amp;species=${escapeHtml(String(row.key))}">${escapeHtml(lake.name)}</a>.`;
+    if (line && !embedMode) line.innerHTML = `More on ${otherAnimal(state.dataset?.id, row.family) ? "this species" : "this fish"} in its lake: <a href="/lake?id=${escapeHtml(lake.id)}&amp;species=${escapeHtml(String(row.key))}">${escapeHtml(lake.name)}</a>.`;
   });
   void fillWater(row, "sr-water");
   void renderProfileBox(row, "sr-profile").then(() => { // no heading over nothing
@@ -7814,7 +7818,7 @@ let suggestedTitle = "";
 
 function openExportModal(): void {
   const modal = getEl("export-modal");
-  if (!modal || !state.usingMapLibre) return;
+  if (!modal || !(state.usingMapLibre || simpleMode)) return;
   const titleInput = getEl("export-map-title");
   // the suggested title follows the view until someone writes their own (2026-12-25)
   if (titleInput && (!titleInput.value || titleInput.value === suggestedTitle)) {
@@ -7868,10 +7872,21 @@ function waitForIdle(map: any, timeoutMs: number): Promise<void> {
   });
 }
 
+/** 2027-01-01: the simplified map of a browser without WebGL as a picture, with its own key and credits. */
+async function simpleExport(title: string, factor: number, withKey: boolean, qrText: string): Promise<HTMLCanvasElement> {
+  const svg: any = document.querySelector("#svg-map-container svg.simple-map");
+  if (!svg) throw new Error("The simplified map is still drawing. Wait for it to settle and try again");
+  const { simplePicture } = await import("./simplemap.js"), info = exportInfo(title);
+  let code: number[][] | null = null;
+  try { code = qrText ? qrWithQuietZone(qrText) : null; } catch (_err) { /* a link too long for the code */ }
+  return simplePicture(svg, { title, under: [info?.dataset, info?.release ? `release ${info.release}` : "", info?.selection].filter(Boolean).join(" · "), scale: factor > 1 ? 2 : 1, key: withKey,
+    credits: [`Data: GBIF.org occurrence download doi:${info?.doi || ""}`, "HydroBASINS (Lehner & Grill 2013)", `Background: ${plainAttribution((BASEMAPS[0] as any).attribution)}`, `Made with basinmap.org on ${new Date().toISOString().slice(0, 10)}`], code });
+}
+
 async function exportMap(): Promise<void> {
   const map = state.mapInstance;
   const manifest: any = state.manifest;
-  if (!map || !manifest) return;
+  if (!(map || simpleMode) || !manifest) return;
   const status = getEl("export-status");
   const go = getEl("export-go");
   const format = (document.querySelector('input[name="export-format"]:checked') as any)?.value || "png";
@@ -7883,15 +7898,18 @@ async function exportMap(): Promise<void> {
   const saveDescription = Boolean(getEl("export-save-description")?.checked);
   if (go) go.disabled = true;
   if (status) status.textContent = "Rendering the map…";
-  const originalRatio = typeof map.getPixelRatio === "function" ? map.getPixelRatio() : window.devicePixelRatio || 1;
+  const originalRatio = map && typeof map.getPixelRatio === "function" ? map.getPixelRatio() : window.devicePixelRatio || 1;
   try {
+    let out: HTMLCanvasElement;
+    if (simpleMode || !map) out = await simpleExport(title, factor, withLegend, qrText);
+    else {
     if (factor > 1 && typeof map.setPixelRatio === "function") {
       map.setPixelRatio(Math.min(4, (window.devicePixelRatio || 1) * factor));
       await waitForIdle(map, 15000);
     }
     const mapCanvas = await captureMapCanvas(map);
     const ratio = mapCanvas.width / map.getCanvas().clientWidth;
-    let out = composeExport(mapCanvas, ratio, title, withLegend, manifest, qrText);
+    out = composeExport(mapCanvas, ratio, title, withLegend, manifest, qrText);
     if (size.width) {
       // Social sizes: crop the map so the finished picture has the target shape, then scale to its pixel size.
       const extra = out.height - mapCanvas.height;
@@ -7915,6 +7933,7 @@ async function exportMap(): Promise<void> {
       fctx.drawImage(composed, Math.round((fin.width - dw) / 2), Math.round((fin.height - dh) / 2), dw, dh);
       out = fin;
     }
+    }
     const date = new Date();
     const info = exportInfo(title);
     if (saveDescription && info) {
@@ -7934,7 +7953,7 @@ async function exportMap(): Promise<void> {
   } catch (err: any) {
     if (status) status.textContent = `Export failed: ${err?.message || err}. A background map provider may block image export; try “No background map”.`;
   } finally {
-    if (factor > 1 && typeof map.setPixelRatio === "function") map.setPixelRatio(originalRatio);
+    if (map && factor > 1 && typeof map.setPixelRatio === "function") map.setPixelRatio(originalRatio);
     if (go) go.disabled = false;
   }
 }
@@ -8313,6 +8332,7 @@ function exportInfo(title: string): ExportInfo | null {
   if (state.pinned) layers.push(`a pinned reference basin, ${state.pinned.name}, outlined in purple`);
   const rf = describeFilters(state.recordFilters);
   if (rf) layers.push(`${rf.replace("GBIF records:", "GBIF records filtered to")}`);
+  if (simpleMode) { metricText = "number of records"; layers.splice(0, layers.length, "HydroBASINS river basins with records, in a simplified map"); } // 2027-01-01: what that map draws
   let bounds: number[] | null = null;
   try {
     const b = map ? map.getBounds() : null;
@@ -8321,7 +8341,7 @@ function exportInfo(title: string): ExportInfo | null {
     bounds = null;
   }
   const bm = state.basemap !== "none" ? BASEMAPS.find((x) => x.id === state.basemap) : null;
-  const background = state.basemap === "gibs" ? `NASA Terra MODIS satellite imagery, ${state.gibsDate}` : bm ? bm.label : "none";
+  const background = simpleMode ? BASEMAPS[0].label : state.basemap === "gibs" ? `NASA Terra MODIS satellite imagery, ${state.gibsDate}` : bm ? bm.label : "none";
   const credits = exportCredits(manifest).filter((c) => !c.startsWith("Data: GBIF") && !c.startsWith("Dots: GBIF") && !c.startsWith("HydroBASINS") && !c.startsWith("Made with") && !c.startsWith("Background:"));
   return {
     title, dataset: state.dataset && !(every && !state.showOccurrences) && !onOpeningView() ? state.dataset.title : "", release: manifest.current_version,
@@ -10394,7 +10414,7 @@ function applyViewEarly(v: ViewState): void {
   }
   if (v.dotsOnly) dots.only = v.dotsOnly;
   fadeOthers = Boolean(v.fadeOthers);
-  hideLivebearers = Boolean(v.hideLivebearers);
+  hideLivebearers = Boolean(v.hideLivebearers) && (!state.dataset || state.dataset.id === "default"); // a choice of the killifish map only
   const springsBox: any = getEl("toggle-springs");
   if (springsBox) springsBox.checked = Boolean(v.springs);
   for (const k of v.show || []) { const box: any = getEl(`toggle-${k}`); if (box) box.checked = true; }
@@ -11810,7 +11830,7 @@ async function renderSimpleMap(container: any): Promise<void> {
     const what = state.selection ? state.selection.label : state.dataset?.title || "this map";
     const placeNames = regionInSentence(regionNamed(places, placesDoc())) || countriesTitle(places.map((c) => placeInSentence(placeName(c))), 3);
     const hud = getEl("hud-engine");
-    if (hud) hud.innerHTML = `<strong>Simplified map: ${escapeHtml(what)}.</strong> ${basins.length ? `${basins.length.toLocaleString("en-US")} river basin${basins.length === 1 ? "" : "s"}${alone ? ` mostly in ${escapeHtml(placeNames)}` : ""} with records${wet.shores.length ? ", and the shores of the lakes that some of these fishes never leave" : ""}; choose one to open its page. ` : alone ? `No river basin mostly in ${escapeHtml(placeNames)} has records of it. ` : ""}The full map needs WebGL graphics, which this browser has switched off or lacks.`;
+    if (hud) hud.innerHTML = `<strong>Simplified map: ${escapeHtml(what)}.</strong> ${basins.length ? `${basins.length.toLocaleString("en-US")} river basin${basins.length === 1 ? "" : "s"}${alone ? ` mostly in ${escapeHtml(placeNames)}` : ""} with records${wet.shores.length ? ", and the shores of the lakes that some of these species never leave" : ""}; choose one to open its page. ${simple.simpleKeyHtml()}` : alone ? `No river basin mostly in ${escapeHtml(placeNames)} has records of it. ` : ""}The full map needs WebGL graphics, which this browser has switched off or lacks.`;
   } catch (_err) {
     if (sig === simpleDrawn) simpleDrawn = ""; // tried again at the next change
   }
@@ -12525,6 +12545,7 @@ function switchToSvgFallback(reason: string): void {
   if (ml) ml.classList.add("hidden");
   if (svg) svg.classList.remove("hidden");
   simpleMode = true;
+  document.body.classList.add("simple-map-on"); // what needs the full map steps back (styles.css)
   window.addEventListener("resize", () => { clearTimeout(simpleTimer); simpleTimer = setTimeout(renderSvgMapFallback, 250); });
   if (hud) {
     // 2026-12-22: shown only when the full map cannot run, in plain words
@@ -15722,9 +15743,9 @@ const picker: any = { stats: new Map<string, any>(), seq: 0, timer: 0 };
 
 function goToMap(id: string): void {
   const url = new URL(window.location.href);
+  url.search = forOtherMap(url.searchParams).toString(); // 2027-01-01: the perches of ?species= stayed on the cichlid map
   if (id === "default" && !onOpeningView()) url.searchParams.delete("dataset");
   else url.searchParams.set("dataset", id); // the bare address is that of all fishes: the killifish map is named
-  url.searchParams.delete("ov"); // the overlays chosen for the old map
   if (onOpeningView()) for (const k of ["m", "hide", "v", "all"]) url.searchParams.delete(k); // the chosen map shows its records
   window.location.assign(url.toString());
 }

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { landSvg, tileLayers } from "../src/frontend/minimap.ts";
-import { basinsIn, basinsSvg, basinsWith, boxRing, closeFrame, MOST_OUTLINES, type SimpleView } from "../src/frontend/simplemap.ts";
+import { bandOf, basinsIn, basinsSvg, basinsWith, boxRing, closeFrame, MOST_OUTLINES, SIMPLE_BANDS, simpleKeyHtml, type SimpleView } from "../src/frontend/simplemap.ts";
 
 const view = (basins: SimpleView["basins"]): SimpleView => ({ box: [-83, 7, -77, 10], places: [], basins, width: 900, height: 700, centre: () => [-80, 9], name: (id) => (id === "1" ? "Chagres & coast" : "") });
 
@@ -45,4 +45,10 @@ test("our own land: countries in the frame, with a name where it fits", () => {
   const { land, names } = landSvg({ PA: square }, f, () => "Panama");
   assert.equal(typeof land, "string");
   assert.ok((names.match(/<text/g) || []).length <= 1);
+});
+
+test("2027-01-01: the basins are colored by their records, and the key names the same bands", () => {
+  assert.deepEqual([1, 9, 10, 99, 100, 1000, 50000].map(bandOf), [0, 0, 1, 1, 2, 3, 3]);
+  const svg = basinsSvg(view([{ id: "1", records: 5 }, { id: "2", records: 2000 }]), new Map(), closeFrame([boxRing([-83, 7, -77, 10])], 900, 700));
+  for (const i of [0, 3]) assert.ok(svg.includes(SIMPLE_BANDS[i].color) && simpleKeyHtml().includes(SIMPLE_BANDS[i].color));
 });

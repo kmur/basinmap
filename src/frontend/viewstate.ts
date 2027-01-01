@@ -81,6 +81,16 @@ export function pointsFileUrl(value: string | null | undefined): string | null {
   }
 }
 
+/** 2027-01-01: the address for another map: where it looks, the background, years, places and layers stay; what named species of the
+ *  map left behind goes: a list of species, the report on one, colors and filters made of its groups, and maps laid over it. A family
+ *  or genus that was chosen stays: the other map shows it, or says which map has it. */
+export function forOtherMap(params: URLSearchParams): URLSearchParams {
+  const p = new URLSearchParams(params);
+  if (p.get("report") === "species") for (const k of ["report", "level", "basin", "shard", "country", "countries"]) p.delete(k);
+  for (const k of ["species", "label", "dg", "hl", "rk", "sp", "ov"]) p.delete(k);
+  return p;
+}
+
 /** Query string (without "?") for a view; empty values and defaults are left out. */
 export function encodeView(v: ViewState): string {
   const p: [string, string][] = [];
