@@ -63,9 +63,9 @@ export const onlyHere = (r: LakeRow) => r.d.st === "endemic";
 
 export function lakeCounts(rows: LakeRow[]): { here: number; endemic: number; introduced: number; possible: number; uncertain: number; animals: string } {
   const here = rows.filter(inLake), n = (g: string) => here.filter((r) => r.s.group === g).length;
-  const mussels = n("mussel"), cray = n("crayfish"), frogs = n("frog"), fish = here.length - mussels - cray - frogs;
+  const mussels = n("mussel"), cray = n("crayfish"), shrimp = n("shrimp"), frogs = n("frog"), crocs = n("croc"), fish = here.length - mussels - cray - shrimp - frogs - crocs;
   return { here: here.length, endemic: here.filter(onlyHere).length, introduced: here.filter((r) => r.s.standing === "introduced").length, possible: rows.filter((r) => r.ev === "possible").length, uncertain: rows.filter((r) => r.ev === "uncertain").length,
-    animals: [fish && many(fish, "fish", "fishes"), mussels && many(mussels, "mussel"), cray && `${cray} crayfish`, frogs && many(frogs, "frog")].filter(Boolean).join(", ") };
+    animals: [fish && many(fish, "fish", "fishes"), mussels && many(mussels, "mussel"), cray && `${cray} crayfish`, shrimp && `${shrimp} shrimp`, frogs && many(frogs, "frog"), crocs && many(crocs, "crocodilian")].filter(Boolean).join(", ") };
 }
 
 /** Where its records lie: "212 in the lake, 48 beside it". */
@@ -178,7 +178,7 @@ export function liveData(doc: LakeDoc, st: MapState): { shore: any; shoals: any;
 /** The map of the site that holds most of the lake's fishes: the main map opens on it. */
 export function mainMapOf(doc: LakeDoc): string {
   const n = new Map<string, number>();
-  for (const s of doc.species) if (s.map && !["unionida", "crayfish"].includes(s.map)) n.set(s.map, (n.get(s.map) || 0) + 1);
+  for (const s of doc.species) if (s.map && !["unionida", "crayfish", "atyidae", "crocodilians"].includes(s.map)) n.set(s.map, (n.get(s.map) || 0) + 1);
   return [...n].sort((a, b) => b[1] - a[1])[0]?.[0] || "default";
 }
 

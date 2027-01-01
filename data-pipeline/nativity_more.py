@@ -40,7 +40,7 @@ from basin_names import load_basins
 from nativity import ranges, stem
 from species_lite import SKIP, get
 
-INVERTEBRATES = {"crayfish", "unionida"}
+INVERTEBRATES = {"crayfish", "unionida", "atyidae"}
 HUC_SHARE = 10
 # parts of the world by the first digit of a basin, each with those it touches: a country list is too coarse to call a fish of the next one a stray
 NEAR = {"1": "12", "2": "1234", "3": "2348", "4": "2345", "5": "45", "6": "67", "7": "678", "8": "3789", "9": "123456789"}
@@ -294,7 +294,7 @@ def main() -> None:
             if names.get(k) and any(b[0] == region for b in rows):
                 at = {c: "n" for c in frog.get(stem(names[k]), ())} if of_map[k] == "dendrobatidae" else (more if of_map[k] in INVERTEBRATES else fish).get(names[k])
                 home = {c for c, v in (at or {}).items() if v == "n"}
-                if home and of_map[k] not in {*INVERTEBRATES, "dendrobatidae"} and not any(c in lands for c in at) and all(parts.get(c) and not parts[c] & set(NEAR[region]) for c in home):
+                if home and of_map[k] not in {*INVERTEBRATES, "dendrobatidae", "crocodilians"} and not any(c in lands for c in at) and all(parts.get(c) and not parts[c] & set(NEAR[region]) for c in home):
                     species[names[k]] = ["-"]  # native only to far parts of the world, and in no country of this one
                     continue
                 got = [" ".join(sorted(c for c, v in at.items() if v == s and c in lands and not {(names[k], c), (names[k], "")} & NOT_LAND)) for s in "ni"] if at else []

@@ -401,7 +401,7 @@ def build(work: Path, only: list) -> None:
             other = endemic_of.get(key)
             if other and other not in l.get("fishbase", []) and not s["st"]:
                 s["home"] = f"{'' if 'ake' in eco_name[other] else 'Lake '}{eco_name[other]}"
-            s["ev"] = evidence_of(s["st"], s["z"], bool(l.get("fullList")) and s["map"] not in ("unionida", "crayfish"))
+            s["ev"] = evidence_of(s["st"], s["z"], bool(l.get("fullList")) and s["map"] not in ("unionida", "crayfish", "atyidae", "crocodilians"))
         ask_world = [k for k, s in species.items() if l.get("shore") and not s["st"] == "endemic" and sum(s["z"].values()) >= RULES["mostlyMin"]]
         wcache = work / f"world-{l['id']}.json"
         known = json.loads(wcache.read_text()) if wcache.exists() else {}

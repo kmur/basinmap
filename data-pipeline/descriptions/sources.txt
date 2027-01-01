@@ -15,3 +15,7 @@ sicyopterus2013 | Cullen and others (2013), Feeding and climbing in Sicyopterus 
 amphibiaweb | AmphibiaWeb, family Dendrobatidae | https://amphibiaweb.org/lists/Dendrobatidae.shtml
 electriceel | Wikipedia: Electric eel | https://en.wikipedia.org/wiki/Electric_eel
 col | Catalogue of Life | https://www.catalogueoflife.org
+degrave2008 | De Grave, Cai and Anker (2008), Global diversity of shrimps in freshwater, Hydrobiologia 595 | https://doi.org/10.1007/s10750-007-9024-2
+iucncsg | IUCN Crocodile Specialist Group, Crocodilian species | https://www.iucncsg.org/pages/Crocodilian-Species.html
+fws2025shrimp | U.S. Fish and Wildlife Service (2025), Ecological risk screening summary: cherry shrimp | https://www.fws.gov/sites/default/files/documents/2025-06/ecological-risk-screening-summary-cherry-shrimp-june-2025.pdf
+iucngisd1206 | IUCN Global Invasive Species Database: Caiman crocodilus | https://www.iucngisd.org/gisd/species.php?sc=1206

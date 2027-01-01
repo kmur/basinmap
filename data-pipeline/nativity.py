@@ -34,7 +34,7 @@ from basin_maps import base36
 from basin_names import load_basins
 from species_lite import ROVERS, SEA_GENERA, SKIP, SETTLED, get, rover
 
-NOT_FISH = {"crayfish", "unionida", "dendrobatidae"}
+NOT_FISH = {"crayfish", "unionida", "dendrobatidae", "atyidae", "crocodilians"}
 # lists older than the split of a species: the name they used for the fish of both
 SPLIT = {"Micropterus nigricans": "Micropterus salmoides", "Amia ocellicauda": "Amia calva"}
 NOT_SAME = {"Sternarchella calhamazon", "Ichthyborus congolensis"}  # the list has other fishes by these epithets: Pachyurus calhamazon, Eutropius congolensis
