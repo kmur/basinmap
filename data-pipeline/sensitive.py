@@ -11,6 +11,9 @@ coordinates by default in exports of the user's own lists.
 
 ``withheld`` in the list goes further: the authors of these species keep the exact site back, so no record of them becomes a
 point on a map (see ``normalize_row`` in ingest_gbif_download.py) and the collectors' pages give the province only.
+
+``blurred`` is for poached or very rare animals whose public points are exact: each point is rounded to 0.1 degree before
+anything is written, and its place name, collector, date (but the year), photo and record number are left out (``blur``).
 """
 from __future__ import annotations
 
@@ -21,12 +24,13 @@ from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 SCHEMA = "basinmap-sensitive/1"
 SENSITIVE_IUCN = ("CR", "EN", "VU")
+BLUR_M = 11_100  # 0.1 degree of latitude
 DEFAULT_LIST = Path(__file__).resolve().parent / "sensitive_taxa.json"
 
 
 def load_list(path: Path = DEFAULT_LIST) -> Dict[str, Any]:
     doc = json.loads(Path(path).read_text("utf-8"))
-    for group in ("cites", "trade", "withheld"):
+    for group in ("cites", "trade", "withheld", "blurred"):
         for t in doc.get(group, []):
             if not str(t.get("name", "")).strip() or t.get("rank") not in ("genus", "species"):
                 raise ValueError(f"{path.name}: every {group} entry needs a name and rank genus or species")
@@ -34,7 +38,28 @@ def load_list(path: Path = DEFAULT_LIST) -> Dict[str, Any]:
                 raise ValueError(f"{path.name}: CITES entry {t['name']} needs appendix I, II or III")
             if group == "withheld" and not (t["rank"] == "species" and t.get("place") and t.get("source")):
                 raise ValueError(f"{path.name}: withheld entry {t['name']} needs rank species, a place (a province) and a source")
+            if group == "blurred" and not (t["rank"] == "species" and t.get("reason")):
+                raise ValueError(f"{path.name}: blurred entry {t['name']} needs rank species and a reason")
     return doc
+
+
+@lru_cache(maxsize=1)
+def _blurred_list() -> Dict[str, Dict[str, Any]]:
+    return {_norm(t["name"]): t for t in load_list().get("blurred", [])}
+
+
+def blurred(names: Iterable[str]) -> Optional[Dict[str, Any]]:
+    """The entry of a species whose points are rounded at the build, by any of the names a record has."""
+    found = _blurred_list()
+    return next((found[k] for k in (" ".join(str(n or "").lower().split()[:2]) for n in names) if k in found), None)
+
+
+def blur(rec: Dict[str, Any]) -> Dict[str, Any]:
+    """The record on the 0.1 degree grid, without what would lead back to the exact place."""
+    return {**rec, "lat": round(round(rec["lat"], 1), 1), "lon": round(round(rec["lon"], 1), 1), "blur": 1,
+            "coordinateUncertaintyInMeters": max(BLUR_M, int(rec.get("coordinateUncertaintyInMeters") or 0)),
+            "gbifID": 0, "occurrenceID": "", "recordedBy": "", "locality": "", "photo": "", "institutionCode": "",
+            "eventDate": str(rec["year"]) if rec.get("year") else ""}
 
 
 @lru_cache(maxsize=1)
@@ -93,6 +118,10 @@ def build(species: Sequence[Tuple[Any, str, str]], synonyms: Optional[Dict[Any, 
         if hidden:
             reasons.append("site withheld")
             entry["withheld"] = hidden["place"]
+        soft = next((t for t in taxa.get("blurred", []) if _matches(t, names)), None)
+        if soft:
+            reasons.append("place rounded")
+            entry["blurred"] = soft["reason"]
         if reasons:
             out[str(key)] = {"name": name, "reasons": reasons, **entry}
     return {"schema": SCHEMA, "species": out, "counts": {"sensitive": len(out), **counts},

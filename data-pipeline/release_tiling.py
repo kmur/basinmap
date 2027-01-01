@@ -107,6 +107,7 @@ OCCURRENCE_POINT_FIELDS = {
     "snap_m": "Number",  # Stage 16 part 3: metres snapped to the nearest basin (absent when inside a polygon)
     "cc": "String",  # 2026-12-12: GBIF countryCode, for showing one place's records (absent when unknown)
     "adm1": "String",  # 2026-12-12: state or province code from states.json (absent when none)
+    "blur": "Number",  # 2027-01-01: 1 when the build rounded the place to 0.1 degree (sensitive.py, blurred)
     "far": "Number",  # 2026-12-12: 1 far from the species' other records, 2 isolated with an aquarium/captive locality
 }
 

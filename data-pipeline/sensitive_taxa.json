@@ -1,9 +1,36 @@
 {
-  "about": "Stage 18: taxa treated as sensitive beyond IUCN CR, EN and VU (which every release flags from the species' own IUCN category). 'cites' lists CITES-listed taxa in the groups basinmap.org maps; 'trade' lists taxa targeted by collectors or the pet and aquarium trade (curated; add a short reason and a source for each). 'withheld' lists species whose authors keep the exact site back: basinmap.org shows no point of them at all, not even a public GBIF record, only the 'place' (a province); the same names stand in src/worker/sensitive.ts. Genus entries cover every species of the genus. Sensitive species stay mapped from public GBIF records; the flag affects what basinmap.org itself publishes from user submissions and lists (Stage 18 parts 2-3). Check 'cites' against the current CITES appendices (checklist.cites.org) when CITES amends them.",
+  "about": "Stage 18: taxa treated as sensitive beyond IUCN CR, EN and VU (which every release flags from the species' own IUCN category). 'cites' lists CITES-listed taxa in the groups basinmap.org maps; 'trade' lists taxa targeted by collectors or the pet and aquarium trade (curated; add a short reason and a source for each). 'withheld' lists species whose authors keep the exact site back: basinmap.org shows no point of them at all, not even a public GBIF record, only the 'place' (a province); the same names stand in src/worker/sensitive.ts. 'blurred' lists poached or very rare animals whose public points are exact: the build rounds them to 0.1 degree (sensitive.py, blur). Genus entries cover every species of the genus. Sensitive species stay mapped from public GBIF records; the flag affects what basinmap.org itself publishes from user submissions and lists (Stage 18 parts 2-3). Check 'cites' against the current CITES appendices (checklist.cites.org) when CITES amends them.",
   "sources": {
-    "cites": "CITES Appendices I, II and III (Appendix II entries for Dendrobatidae and Aromobatidae as listed since the 4 April 2017 appendices; no fishes of Cyprinodontiformes, Cichlidae, Melanotaeniidae, Poeciliidae, Channidae or Cyprinus are listed). Checked 2026-12-10 against a secondary list; confirm at checklist.cites.org. Crocodylia (read 2027-01-01 in the Australian Government's list in force 7 February 2025; the changes of 5 March 2026 name none): the whole order is in Appendix II except what is in Appendix I. Species with some populations in each are given as I here; src/frontend/cites.ts names the populations. A species rank entry stands before its genus, because the first match wins."
+    "cites": "CITES Appendices I, II and III (Appendix II entries for Dendrobatidae and Aromobatidae as listed since the 4 April 2017 appendices; no fishes of Cyprinodontiformes, Cichlidae, Melanotaeniidae, Poeciliidae, Channidae or Cyprinus are listed). Checked 2026-12-10 against a secondary list; confirm at checklist.cites.org. Crocodylia (read 2027-01-01 in the Australian Government's list in force 7 February 2025; the changes of 5 March 2026 name none): the whole order is in Appendix II except what is in Appendix I. Species with some populations in each are given as I here; src/frontend/cites.ts names the populations. A species rank entry stands before its genus, because the first match wins. Mammals (same list, read 2027-01-01): otters, hippopotamuses, river dolphins and manatees by species; Aonyx congicus is given as I, which holds for Cameroon and Nigeria only."
   },
+  "blurred": [
+    {"name": "Choeropsis liberiensis", "rank": "species", "reason": "Hunted for meat; GBIF holds exact places of most of its records (survey data)", "since": "2027-01-01", "review": "2028-01-01"},
+    {"name": "Trichechus senegalensis", "rank": "species", "reason": "Hunted for meat and oil; exact places are public", "since": "2027-01-01", "review": "2028-01-01"},
+    {"name": "Trichechus inunguis", "rank": "species", "reason": "Hunted for meat; nearly all public places are exact", "since": "2027-01-01", "review": "2028-01-01"},
+    {"name": "Lutra sumatrana", "rank": "species", "reason": "One of the rarest otters, hunted for fur and the pet trade", "since": "2027-01-01", "review": "2028-01-01"},
+    {"name": "Desmana moschata", "rank": "species", "reason": "Critically endangered; drowned in fishing nets, few places left", "since": "2027-01-01", "review": "2028-01-01"}
+  ],
   "cites": [
+    {"name": "Aonyx cinereus", "rank": "species", "appendix": "I"},
+    {"name": "Lontra longicaudis", "rank": "species", "appendix": "I"},
+    {"name": "Lontra provocax", "rank": "species", "appendix": "I"},
+    {"name": "Lutra lutra", "rank": "species", "appendix": "I"},
+    {"name": "Lutrogale perspicillata", "rank": "species", "appendix": "I"},
+    {"name": "Pteronura brasiliensis", "rank": "species", "appendix": "I"},
+    {"name": "Platanista gangetica", "rank": "species", "appendix": "I"},
+    {"name": "Platanista minor", "rank": "species", "appendix": "I"},
+    {"name": "Sotalia fluviatilis", "rank": "species", "appendix": "I"},
+    {"name": "Lipotes vexillifer", "rank": "species", "appendix": "I"},
+    {"name": "Trichechus inunguis", "rank": "species", "appendix": "I"},
+    {"name": "Trichechus senegalensis", "rank": "species", "appendix": "I"},
+    {"name": "Aonyx congicus", "rank": "species", "appendix": "I"},
+    {"name": "Lontra canadensis", "rank": "species", "appendix": "II"},
+    {"name": "Lutra sumatrana", "rank": "species", "appendix": "II"},
+    {"name": "Aonyx capensis", "rank": "species", "appendix": "II"},
+    {"name": "Hydrictis maculicollis", "rank": "species", "appendix": "II"},
+    {"name": "Hippopotamus amphibius", "rank": "species", "appendix": "II"},
+    {"name": "Choeropsis liberiensis", "rank": "species", "appendix": "II"},
+    {"name": "Inia geoffrensis", "rank": "species", "appendix": "II"},
     {"name": "Adelphobates", "rank": "genus", "appendix": "II"},
     {"name": "Ameerega", "rank": "genus", "appendix": "II"},
     {"name": "Andinobates", "rank": "genus", "appendix": "II"},

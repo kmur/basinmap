@@ -296,6 +296,54 @@ class TestMultiLevelRelease(unittest.TestCase):
         self.assertTrue(any(k.startswith("releases/v0.4.0-test/basins_l03/") for k in keys))
         self.assertTrue(any(k.endswith("basins_l08.pmtiles") for k in keys))
 
+    def test_blurred_species_and_vague_records(self) -> None:
+        """2027-01-01: no output file holds the place, number, collector or locality of a blurred species, and a record with a
+        stated error above the limit counts at level 6 (marked) and level 3, but not in the small basins of level 8."""
+        import zlib
+        import sensitive
+        from unittest import mock
+        with zipfile.ZipFile(self.gbif_dir / f"{FAKE_KEY}.zip") as zf:
+            lines = zf.read(f"{FAKE_KEY}.csv").decode("utf-8").splitlines()
+        head = lines[0].split("\t")
+        raw = [dict(zip(head, x.split("\t"))) for x in lines[1:]]
+        name = raw[0]["species"]
+        exact = [r for r in raw if r["species"] == name]
+        root = Path(self.tmp.name) / "build-r2-blur"
+        extra = ingest.group_hydrobasins_by_level([self.hb / "hybas_na_lev03_v1c.zip", self.hb / "hybas_na_lev08_v1c.zip"])
+        with mock.patch.object(sensitive, "_blurred_list", lambda: {name.lower(): {"reason": "test"}}), \
+                mock.patch.object(ingest, "record_rules", lambda _id: {"max_uncertainty_km": {"8": 10}}):
+            m = ingest.build_release_from_download(
+                self.gbif_dir, self.hb / "hybas_na_lev06_v1c.zip", "v0.4.2-blur", root, client=self.client, keep_unassigned=True,
+                basin_zooms=(0, 8), occurrence_zooms=(0, 6, 9), extra_levels=extra, level_zooms={8: (4, 8)})
+        rel = root / "releases" / "v0.4.2-blur"
+        self.assertEqual(m["counts"]["blurred_records"], len(exact))
+        self.assertEqual(m["counts"]["vague_l08"], len(exact))
+        levels = m["layers"]["basin_levels"]
+        self.assertEqual(levels["03"]["assigned_occurrences"] - levels["08"]["assigned_occurrences"], m["counts"]["vague_records"])
+        species = [s for f in (rel / "basins").glob("70*.json") for s in json.loads(f.read_text())["species"] if s["scientificName"] == name]
+        self.assertTrue(species and all(s["vague"] == s["count"] for s in species))
+        blob = b""
+        for f in rel.rglob("*"):
+            if f.is_file():
+                data = f.read_bytes()
+                blob += data
+                at = data.find(b"\x1f\x8b") if f.suffix == ".pmtiles" else -1
+                while at >= 0:
+                    try:
+                        blob += zlib.decompressobj(31).decompress(data[at:])
+                    except Exception:
+                        pass
+                    at = data.find(b"\x1f\x8b", at + 2)
+        for r in exact:
+            for field in ("gbifID", "occurrenceID"):
+                if len(r.get(field) or "") > 3:
+                    self.assertNotIn(r[field].encode(), blob, field)
+        other = next(r for r in raw if r["species"] != name and r["occurrenceID"])
+        self.assertIn(other["occurrenceID"].encode(), blob, "the search does read the tiles")
+        for f in json.loads((rel / "occurrences.geojson").read_text())["features"]:
+            if f["properties"].get("blur"):
+                self.assertTrue(all(abs(c * 10 - round(c * 10)) < 1e-6 for c in f["geometry"]["coordinates"]))
+
     def test_without_stage8_inputs_manifest_is_unchanged(self) -> None:
         root = Path(self.tmp.name) / "build-r2"
         m = ingest.build_release_from_download(self.gbif_dir, self.hb / "hybas_na_lev06_v1c.zip", "v0.4.0-plain", root,

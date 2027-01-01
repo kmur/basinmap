@@ -1,0 +1,213 @@
+{
+  "id": "freshwater-mammals",
+  "title": "Freshwater mammals (river dolphins, otters, beavers and others)",
+  "theme": "Mammals",
+  "description": "Thirty-three mammals bound to rivers, lakes and wetlands: river dolphins, manatees, otters, beavers, the platypus, hippopotamuses, capybaras, desmans, otter shrews and others. A chosen list, not every mammal that uses fresh water. Seals, sea otters and whales of the sea are left out.",
+  "taxa": [
+    {
+      "key": "3PQ9B",
+      "name": "Inia geoffrensis",
+      "rank": "species"
+    },
+    {
+      "key": "6VNVB",
+      "name": "Platanista gangetica",
+      "rank": "species"
+    },
+    {
+      "key": "6VNVD",
+      "name": "Platanista minor",
+      "rank": "species"
+    },
+    {
+      "key": "6Z842",
+      "name": "Sotalia fluviatilis",
+      "rank": "species"
+    },
+    {
+      "key": "6QJQR",
+      "name": "Lipotes vexillifer",
+      "rank": "species"
+    },
+    {
+      "key": "58862",
+      "name": "Trichechus inunguis",
+      "rank": "species"
+    },
+    {
+      "key": "58865",
+      "name": "Trichechus senegalensis",
+      "rank": "species"
+    },
+    {
+      "key": "4PZZS",
+      "name": "Pteronura brasiliensis",
+      "rank": "species"
+    },
+    {
+      "key": "3VZKQ",
+      "name": "Lontra canadensis",
+      "rank": "species"
+    },
+    {
+      "key": "3VZKS",
+      "name": "Lontra longicaudis",
+      "rank": "species"
+    },
+    {
+      "key": "3VZKT",
+      "name": "Lontra provocax",
+      "rank": "species"
+    },
+    {
+      "key": "72PQL",
+      "name": "Lutra lutra",
+      "rank": "species"
+    },
+    {
+      "key": "3WGGS",
+      "name": "Lutra sumatrana",
+      "rank": "species"
+    },
+    {
+      "key": "F65C",
+      "name": "Aonyx capensis",
+      "rank": "species"
+    },
+    {
+      "key": "F65F",
+      "name": "Aonyx congicus",
+      "rank": "species"
+    },
+    {
+      "key": "67L4L",
+      "name": "Aonyx cinereus",
+      "rank": "species"
+    },
+    {
+      "key": "3WGKH",
+      "name": "Lutrogale perspicillata",
+      "rank": "species"
+    },
+    {
+      "key": "3N527",
+      "name": "Hydrictis maculicollis",
+      "rank": "species"
+    },
+    {
+      "key": "74WBV",
+      "name": "Ornithorhynchus anatinus",
+      "rank": "species"
+    },
+    {
+      "key": "3N7RM",
+      "name": "Hydromys chrysogaster",
+      "rank": "species"
+    },
+    {
+      "key": "6MK7J",
+      "name": "Hydrochoerus hydrochaeris",
+      "rank": "species"
+    },
+    {
+      "key": "3N64F",
+      "name": "Hydrochoerus isthmius",
+      "rank": "species"
+    },
+    {
+      "key": "6RRQT",
+      "name": "Myocastor coypus",
+      "rank": "species"
+    },
+    {
+      "key": "RQPV",
+      "name": "Castor canadensis",
+      "rank": "species"
+    },
+    {
+      "key": "RQPW",
+      "name": "Castor fiber",
+      "rank": "species"
+    },
+    {
+      "key": "49JSC",
+      "name": "Ondatra zibethicus",
+      "rank": "species"
+    },
+    {
+      "key": "3M2JB",
+      "name": "Hippopotamus amphibius",
+      "rank": "species"
+    },
+    {
+      "key": "MKXM8",
+      "name": "Choeropsis liberiensis",
+      "rank": "species"
+    },
+    {
+      "key": "34ZW4",
+      "name": "Desmana moschata",
+      "rank": "species"
+    },
+    {
+      "key": "3F3GC",
+      "name": "Galemys pyrenaicus",
+      "rank": "species"
+    },
+    {
+      "key": "6W7NC",
+      "name": "Potamogale velox",
+      "rank": "species"
+    },
+    {
+      "key": "434N4",
+      "name": "Micropotamogale lamottei",
+      "rank": "species"
+    },
+    {
+      "key": "434N5",
+      "name": "Micropotamogale ruwenzorii",
+      "rank": "species"
+    }
+  ],
+  "coastal_snap_km": 0,
+  "land_snap_km": 2,
+  "offshore_max_km": 10,
+  "offshore_note": "Otters, rakali and the West African manatee use coasts and estuaries. Limit chosen before the first build (2027-01-01).",
+  "max_uncertainty_km": {
+    "8": 10
+  },
+  "leave_out_datasets": [
+    {
+      "key": "45f54678-54ac-4468-8aac-bc83722fc768",
+      "title": "MICA - Muskrat and coypu occurrences collected by UVW in the Netherlands",
+      "records": 591544,
+      "reason": "Muskrat control: one record for nearly every animal trapped. Muskrat and nutria stay on the map there through other datasets."
+    },
+    {
+      "key": "7d75109d-a6cb-4e90-89d0-79d08577c580",
+      "title": "Muskrat trapping data in the Netherlands 1987 - 2014",
+      "records": 299179,
+      "reason": "Muskrat control: one record for nearly every animal trapped."
+    },
+    {
+      "key": "b7ee2a4d-8e10-410f-a951-a7f032678ffe",
+      "title": "Muskrat captures in Flanders, Belgium",
+      "records": 102704,
+      "reason": "Muskrat control: one record for nearly every animal trapped."
+    },
+    {
+      "key": "aa5a1c3c-2fd1-40eb-9845-95b96dfb5bd2",
+      "title": "Swiss National Mammal Databank",
+      "records": 83149,
+      "reason": "The same records stand in the Swiss National Fauna Databank, which is kept: counts per year agree (compared for the Eurasian beaver, 2027-01-01)."
+    }
+  ],
+  "no_points": [
+    {
+      "key": "6QJQR",
+      "name": "Lipotes vexillifer",
+      "reason": "None of the ten located records on GBIF can be used: seven are DNA matches from European and Red Sea water, two come from a fossil database and one is an unconfirmed sighting of 2018."
+    }
+  ]
+}
