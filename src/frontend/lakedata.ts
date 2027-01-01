@@ -19,7 +19,7 @@ export interface LakeCard {
   box: number[]; drawn: number; basins: [number, string][]; thumb: string; counts: { species: number; endemic: number; more: number; threatened: number; data: "good" | "partial" | "few" };
 }
 export interface Lake {
-  id: string; name: string; names: string[]; hylak: number[]; countries: string[]; intro: string; facts: LakeFact[]; type?: string; class: Kinds; dam?: Dam; beyond?: { name: string; common: string; gbif: number; t: string; s: string }[]; listFull?: boolean;
+  id: string; name: string; names: string[]; hylak: number[]; drawn?: string; countries: string[]; intro: string; facts: LakeFact[]; type?: string; class: Kinds; dam?: Dam; beyond?: { name: string; common: string; gbif: number; t: string; s: string }[]; listFull?: boolean;
   inflows?: string[]; inflowsNote?: string; outflow?: string; inflowSource?: string; outflowSource?: string; catchment: "basins" | "crater"; catchmentNote?: string; outflowNote?: string; seasonNote?: string; reverses?: boolean; hollow?: boolean; missing?: string;
   notes?: { t: string; s: string }[]; list?: string; listSource?: string; listAbout?: string; shoalSource?: string; towns?: [string, number, number][]; box: number[];
 }

@@ -68,10 +68,11 @@ def topo(lake) -> dict:
     rim = np.array(shapely.simplify(shapely.Polygon(g.exterior).buffer(at.a * 1.5).buffer(-at.a * 1.5), at.a * 0.7).exterior.coords)
     along = smooth[tuple(np.clip(((rim[:, 1] - at.f) / at.e).astype(int), 0, high.shape[0] - 1) if k == 0 else np.clip(((rim[:, 0] - at.c) / at.a).astype(int), 0, high.shape[1] - 1) for k in (0, 1))]
     xs, ys = at.c + at.a * (np.arange(high.shape[1]) + 0.5), at.f + at.e * (np.arange(high.shape[0]) + 0.5)
-    step = 10 if half < 0.03 else 20
-    gen, lines = contourpy.contour_generator(xs, ys, smooth), []
-    for h in range(math.ceil(smooth.min() / step) * step, int(smooth.max()) + 1, step):
-        keep = [shapely.simplify(shapely.LineString(c), at.a * 0.35).coords for c in gen.lines(h) if len(c) > 12]
+    step, big = 10 if half < 0.03 else 20 if half < 0.2 else 50, half >= 0.2  # a hollow as wide as Taal's: fewer and coarser lines
+    soft = np.where(water, level, ndimage.gaussian_filter(high, 4)) if big else smooth
+    gen, lines = contourpy.contour_generator(xs, ys, soft), []
+    for h in range(math.ceil(soft.min() / step) * step, int(soft.max()) + 1, step):
+        keep = [shapely.simplify(shapely.LineString(c), at.a * (2 if big else 0.35)).coords for c in gen.lines(h) if len(c) > (90 if big else 12)]
         if keep:
             lines.append([h, encode(keep, 10000)])
     row = int((lat - at.f) / at.e)

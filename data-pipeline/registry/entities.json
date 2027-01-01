@@ -343,6 +343,7 @@
   {"id": "bm-0347", "type": "dam", "name": "Kariba Dam", "same": {"grand": "4056"}},
   {"id": "bm-0348", "type": "dam", "name": "Aswan High Dam", "same": {"grand": "4478"}},
   {"id": "bm-0349", "type": "lake-group", "name": "Lakes of Mexico’s central highlands"},
-  {"id": "bm-0350", "type": "lake-group", "name": "Malili lakes"}
+  {"id": "bm-0350", "type": "lake-group", "name": "Malili lakes"},
+  {"id": "bm-0351", "type": "dam", "name": "Itaipu Dam", "same": {"grand": "2432"}}
  ]
 }

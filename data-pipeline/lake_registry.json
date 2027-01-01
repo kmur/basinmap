@@ -488,6 +488,99 @@
   "fao-mweru-2": {
    "n": "FAO Fisheries Technical Paper 426/1 (2003), fishing and fish stocks in the Mweru–Luapula",
    "u": "https://fao.org/docrep/pdf/010/y5056e/y5056e01.pdf"
+  },
+  "itaipu-85": {
+   "n": "Oliveira, Goulart and Minte-Vera 2003, the fishes of Itaipu Reservoir. Acta Scientiarum: Biological Sciences 25(1)",
+   "u": "https://periodicos.uem.br/ojs/index.php/ActaSciBiolSci/article/download/2085/1528",
+   "s": "a survey of 1997–1998"
+  },
+  "itaipu-size": {
+   "n": "Abujanra and Agostinho 2002, Hypophthalmus edentatus in Itaipu. Acta Scientiarum 24(2)",
+   "u": "https://periodicos.uem.br/ojs/index.php/ActaSciBiolSci/article/download/2312/2351"
+  },
+  "sete-quedas": {
+   "n": "Júlio and others 2009, a massive invasion of fish species after eliminating a natural barrier. Neotropical Ichthyology 7(4)",
+   "u": "https://www.scielo.br/j/ni/a/h6d5H89THSvgQbJ3DRSgnsf/?lang=en"
+  },
+  "itaipu-colonize": {
+   "n": "How fishes colonized Itaipu Reservoir, 1983–1989. Revista Brasileira de Zoologia",
+   "u": "https://scielo.br/j/rbzool/a/HM4F3dYktcmFmHTPrCzJ9pn/?lang=pt"
+  },
+  "itaipu-binacional": {
+   "n": "Itaipu Binacional, the company’s own history",
+   "u": "https://www.itaipu.gov.br/sites/default/files/rs2015/en/institutional.html"
+  },
+  "caspian-2020": {
+   "n": "Zoological Institute St. Petersburg 2020, past and current changes in the Caspian Sea",
+   "u": "https://www.zin.ru/labs/brackish/pdfs/2020/Past_and_Current_Changes_in_the_Largest_Lake_of_theWorld_The_Caspian_Sea.pdf"
+  },
+  "caspian-vliz": {
+   "n": "The Caspian Sea: depth, level and life (VLIZ library)",
+   "u": "https://www.vliz.be/imisdocs/publications/ocrd/133415.pdf"
+  },
+  "ilec-taal": {
+   "n": "ILEC World Lake Database: Lake Taal",
+   "u": "https://wldb.ilec.or.jp/Display/html/3575"
+  },
+  "taal-rivers": {
+   "n": "Fishes of three rivers around Lake Taal, 2016. Journal of Environmental Science and Management",
+   "u": "https://ovcre.uplb.edu.ph/journals-uplb/index.php/JESAM/article/download/158/140"
+  },
+  "taal-fish": {
+   "n": "Taal Lake and its fisheries (report)",
+   "u": "https://core.ac.uk/download/10863522.pdf"
+  },
+  "kutubu-1986": {
+   "n": "Allen and Hoese 1986, the eleotrid fishes of Lake Kutubu. Records of the Western Australian Museum",
+   "u": "https://museum.wa.gov.au/sites/default/files/THE%20ELEOTRID%20FISHES%20OF%20LAKE%20KUTUBU,%20PAPUA%20NEW%20GUINEA%20WITH%20DESCRIPTIONS%20OF%20FOUR%20NEW%20SPECIES.pdf",
+   "s": "Allen and Hoese (1986)"
+  },
+  "ramsar-kutubu": {
+   "n": "Ramsar Convention, Lake Kutubu becomes a Ramsar site",
+   "u": "https://www.ramsar.org/es/node/9159"
+  },
+  "iaglr-winnipeg": {
+   "n": "Great Lakes of the World: Lake Winnipeg (IAGLR)",
+   "u": "https://iaglr.org/lakes/profile/winnipeg"
+  },
+  "winnipeg-state": {
+   "n": "State of Lake Winnipeg, second edition (Canada and Manitoba)",
+   "u": "https://www.gov.mb.ca/sd/pubs/water/lakes-beaches-rivers/state_lake_wpg_report_tech.pdf"
+  },
+  "winnipeg-fish": {
+   "n": "Lake Winnipeg Research Consortium, fishes of Lake Winnipeg (Manitoba Education)",
+   "u": "https://www.edu.gov.mb.ca/m12/progetu/sn/ress_hydrique/docs/poissons_lac_winnipeg.pdf",
+   "s": "the Lake Winnipeg Research Consortium"
+  },
+  "vigg": {
+   "n": "Vigg 1981, the adult fish of Pyramid Lake, Nevada. Great Basin Naturalist 41(4)",
+   "u": "https://archive.org/details/biostor-238705",
+   "s": "Vigg (1981)"
+  },
+  "ilec-pyramid": {
+   "n": "ILEC World Lake Database: Pyramid Lake",
+   "u": "https://wldb.ilec.or.jp/Display/html/3424"
+  },
+  "usgs-cuiui": {
+   "n": "USGS Fact Sheet 2006-3068, the cui-ui of Pyramid Lake",
+   "u": "https://pubs.usgs.gov/fs/2006/3068/fs20063068.pdf"
+  },
+  "fws-pyramid": {
+   "n": "US Fish and Wildlife Service, Marble Bluff: featured species",
+   "u": "https://www.fws.gov/office/marble-bluff-fish-passage-and-research-facility/species"
+  },
+  "iaglr-maracaibo": {
+   "n": "Great Lakes of the World: Lake Maracaibo (IAGLR)",
+   "u": "https://iaglr.org/lakes/profile/maracaibo"
+  },
+  "maracaibo-2012": {
+   "n": "Lasso-Alcalá and others 2012, estuary fishes of Lake Maracaibo and the Catatumbo. Anartia 24",
+   "u": "https://produccioncientifica.luz.edu.ve/index.php/anartia/article/download/40425/45946",
+   "s": "Lasso-Alcalá and others (2012)"
+  },
+  "feow-maracaibo": {
+   "n": "Freshwater Ecoregions of the World: Maracaibo",
+   "u": "https://www.feow.org/ecoregions/details/303"
   }
  },
  "groups": [
@@ -5685,6 +5778,1068 @@
      "Periophthalmus malaccensis"
     ]
    }
+  },
+  {
+   "id": "bl-0041",
+   "name": "Itaipu Reservoir",
+   "names": [
+    "Itaipu",
+    "Lago de Itaipu",
+    "Represa de Itaipu",
+    "Embalse de Itaipu"
+   ],
+   "hylak": [
+    82
+   ],
+   "area": 1156.44,
+   "countries": [
+    "BR",
+    "PY"
+   ],
+   "label": "itaip[uú]",
+   "intro": "The Paraná between Brazil and Paraguay, dammed in 1982. The lake drowned the falls of Sete Quedas, which had kept the fishes of the lower river out of the upper one.",
+   "facts": [
+    {
+     "what": "maximum depth",
+     "value": "about 170",
+     "unit": "m",
+     "kind": "published",
+     "source": "itaipu-size"
+    },
+    {
+     "what": "mean depth",
+     "value": "about 21",
+     "unit": "m",
+     "kind": "published",
+     "source": "itaipu-size"
+    },
+    {
+     "what": "area",
+     "value": 1156,
+     "unit": "km²",
+     "kind": "measured",
+     "source": "hydrolakes",
+     "note": "Of the outline drawn here. Others give about 1,350 km²."
+    },
+    {
+     "what": "volume",
+     "value": 29,
+     "unit": "km³",
+     "kind": "published",
+     "source": "itaipu-binacional"
+    }
+   ],
+   "catchment": "basins",
+   "within": 100,
+   "type": "Reservoir",
+   "region": [
+    "South America"
+   ],
+   "inflows": [
+    "Paraná"
+   ],
+   "inflowSource": "gdw",
+   "outflow": "Paraná, through the dam",
+   "outflowSource": "gdw",
+   "list": "itaipu",
+   "catchmentNote": "Only the land within 100 km of the lake is counted here. The Paraná above it drains a far larger part of Brazil.",
+   "towns": [
+    [
+     "Foz do Iguaçu",
+     -54.588,
+     -25.547
+    ],
+    [
+     "Guaíra",
+     -54.256,
+     -24.08
+    ],
+    [
+     "Salto del Guairá",
+     -54.307,
+     -24.061
+    ]
+   ],
+   "class": {
+    "origin": {
+     "v": [
+      "reservoir"
+     ],
+     "s": "hydrolakes"
+    },
+    "formed": {
+     "v": [
+      "valley"
+     ],
+     "s": "sete-quedas"
+    },
+    "water": {
+     "v": [
+      "fresh"
+     ],
+     "s": "itaipu-85"
+    },
+    "flow": {
+     "v": [
+      "open",
+      "regulated"
+     ],
+     "s": "gdw"
+    },
+    "time": {
+     "v": [
+      "made"
+     ],
+     "s": "itaipu-size",
+     "n": "Since October 1982."
+    }
+   },
+   "dam": {
+    "id": "bm-0351",
+    "name": "Itaipu Dam",
+    "grand": 2432,
+    "gdw": 30,
+    "at": [
+     -54.595,
+     -25.405
+    ],
+    "height": 196,
+    "heightSource": "gdw",
+    "river": "Paraná",
+    "purpose": "Electricity",
+    "purposeSource": "gdw",
+    "periods": {
+     "before": 1981,
+     "after": 1983,
+     "why": "The dam was closed in October 1982 and the lake filled in 14 days."
+    },
+    "dates": [
+     {
+      "when": "1975",
+      "what": "Building began",
+      "s": "itaipu-binacional"
+     },
+     {
+      "when": "October 1982",
+      "what": "River closed; the lake filled in 14 days",
+      "s": "itaipu-size"
+     },
+     {
+      "when": "November 5, 1982",
+      "what": "Official opening",
+      "s": "itaipu-binacional"
+     },
+     {
+      "when": "1984",
+      "what": "First turbine makes power in tests",
+      "s": "itaipu-binacional"
+     },
+     {
+      "when": "Late 2002",
+      "what": "A channel for fishes, the Canal da Piracema, joins the river below the dam to the lake",
+      "s": "sete-quedas"
+     }
+    ],
+    "passage": "Yes, since late 2002: the Canal da Piracema leads from just below the dam up to the lake. It may also have let in some species that were not here before.",
+    "passageSource": "sete-quedas",
+    "claims": [
+     {
+      "kind": "documented",
+      "t": "The Sete Quedas Falls, about 150 km above the dam, kept many fishes of the lower Paraná out of the upper river. The lake flooded them completely, and 33 species of the lower river have since settled above.",
+      "s": "sete-quedas"
+     },
+     {
+      "kind": "documented",
+      "t": "Within seven years much of the fish life of this stretch had been replaced by other species, while the rivers running in gained species.",
+      "s": "itaipu-colonize"
+     },
+     {
+      "kind": "documented",
+      "t": "The curvina, Plagioscion squamosissimus, an Amazon fish, had been brought to the upper Paraná in 1968, before the dam. The peacock bass Cichla monoculus is not native either.",
+      "s": "itaipu-85"
+     }
+    ],
+    "basin": 6060793610
+   },
+   "recheck": {
+    "doubt": [
+     "Cichla ocellaris",
+     "Pseudoplatystoma tigrinum",
+     "Hemigrammus ora",
+     "Serrasalmus geryi"
+    ]
+   }
+  },
+  {
+   "id": "bl-0042",
+   "name": "Caspian Sea",
+   "names": [
+    "Caspian",
+    "Kaspisches Meer",
+    "Mer Caspienne",
+    "Khazar"
+   ],
+   "hylak": [
+    1
+   ],
+   "area": 377001.9,
+   "countries": [
+    "AZ",
+    "IR",
+    "KZ",
+    "RU",
+    "TM"
+   ],
+   "label": "caspi|kaspi|khazar",
+   "intro": "The largest inland water on Earth, cut off from the ocean for millions of years. It is home to sturgeons, to gobies and herrings found nowhere else, and to a seal of its own.",
+   "facts": [
+    {
+     "what": "maximum depth",
+     "value": 1025,
+     "unit": "m",
+     "kind": "published",
+     "source": "caspian-2020",
+     "note": "In the south. The north is no deeper than about 25 m."
+    },
+    {
+     "what": "mean depth",
+     "value": 184,
+     "unit": "m",
+     "kind": "published",
+     "source": "caspian-vliz"
+    },
+    {
+     "what": "area",
+     "value": 377002,
+     "unit": "km²",
+     "kind": "measured",
+     "source": "hydrolakes",
+     "note": "Of the outline drawn here. The level changes, so sources differ: 386,400 km² in 2017."
+    },
+    {
+     "what": "volume",
+     "value": 78200,
+     "unit": "km³",
+     "kind": "published",
+     "source": "caspian-2020"
+    },
+    {
+     "what": "elevation",
+     "value": "about −28",
+     "unit": "m",
+     "kind": "published",
+     "source": "caspian-2020",
+     "note": "Below the level of the ocean."
+    },
+    {
+     "what": "salt",
+     "value": "about 13",
+     "unit": "g per liter",
+     "kind": "published",
+     "source": "caspian-2020",
+     "note": "In the middle and south. Under 5 in the north, where the Volga runs in."
+    },
+    {
+     "what": "age",
+     "value": "about 5.6 million years",
+     "kind": "published",
+     "source": "caspian-2020",
+     "note": "Since an older sea, the Paratethys, split."
+    }
+   ],
+   "catchment": "basins",
+   "within": 50,
+   "outflowNote": "No river leaves it. Its water only evaporates.",
+   "type": "Inland sea",
+   "region": [
+    "Asia",
+    "Europe"
+   ],
+   "inflows": [
+    "Volga",
+    "Ural",
+    "Kura",
+    "Terek"
+   ],
+   "inflowSource": "fishbase",
+   "outflowSource": "fishbase",
+   "fishbase": [
+    154
+   ],
+   "catchmentNote": "Only the land within 50 km of the shore is counted here. The Volga alone drains a large part of Russia.",
+   "notes": [
+    {
+     "t": "The Volga brings about 84% of its river water.",
+     "s": "caspian-2020"
+    },
+    {
+     "t": "Its level fell by almost 3 m from about 1930 to 1977, then rose by about 2.5 m until the mid-1990s, and has fallen again since.",
+     "s": "caspian-vliz"
+    },
+    {
+     "t": "A canal has joined the Volga to the Don, and so to the Black Sea, since the middle of the 20th century. Animals of the Black Sea came through it, or with ships.",
+     "s": "caspian-2020"
+    },
+    {
+     "t": "The yearly catch of sturgeons fell from about 25,000 tons to about 1,000 tons.",
+     "s": "caspian-vliz"
+    }
+   ],
+   "beyond": [
+    {
+     "name": "Pusa caspica",
+     "common": "Caspian seal",
+     "gbif": 9816634,
+     "col": "4QKSK",
+     "t": "The only mammal found in the Caspian and nowhere else, and one of the smallest seals.",
+     "s": "caspian-vliz"
+    }
+   ],
+   "towns": [
+    [
+     "Baku",
+     49.867,
+     40.409
+    ],
+    [
+     "Aktau",
+     51.167,
+     43.65
+    ],
+    [
+     "Makhachkala",
+     47.504,
+     42.983
+    ],
+    [
+     "Atyrau",
+     51.924,
+     47.107
+    ]
+   ],
+   "missing": "FishBase’s list takes in fishes of the rivers that run in. Few records from the open sea have been shared with GBIF.",
+   "recheck": {
+    "left": [
+     "Alburnoides tabarestanensis",
+     "Paracobitis abrishamchiani",
+     "Sabanejewia caspia"
+    ],
+    "doubt": [
+     "Rutilus meidingeri",
+     "Rutilus virgo",
+     "Rutilus heckelii",
+     "Mauligobius nigri"
+    ]
+   },
+   "class": {
+    "origin": {
+     "v": [
+      "natural",
+      "inland-sea"
+     ],
+     "s": "caspian-2020"
+    },
+    "formed": {
+     "v": [
+      "tectonic"
+     ],
+     "s": "caspian-2020"
+    },
+    "water": {
+     "v": [
+      "brackish"
+     ],
+     "s": "caspian-2020",
+     "n": "About a third as salty as the ocean, and nearly fresh in the north."
+    },
+    "flow": {
+     "v": [
+      "closed"
+     ],
+     "s": "caspian-2020"
+    },
+    "time": {
+     "v": [
+      "permanent",
+      "changed"
+     ],
+     "s": "caspian-vliz",
+     "n": "Open water all year, but its level has swung by about 3 m in a century."
+    }
+   }
+  },
+  {
+   "id": "bl-0043",
+   "name": "Lake Taal",
+   "names": [
+    "Taal",
+    "Taal Lake",
+    "Bombon",
+    "Lake Bombon",
+    "Lawa ng Taal"
+   ],
+   "hylak": [
+    1535
+   ],
+   "area": 235.04,
+   "countries": [
+    "PH"
+   ],
+   "label": "(lake|lago|laguna de|l\\.) (taal|bombon)|(taal|bombon) lake|lawa ng taal",
+   "intro": "A lake inside a volcano on Luzon, with the volcano’s active cone as an island in it. It was open to the sea until an eruption in 1754 choked its river, and a sardine stayed behind in fresh water.",
+   "facts": [
+    {
+     "what": "maximum depth",
+     "value": "172 to 198",
+     "unit": "m",
+     "kind": "published",
+     "source": "ilec-taal",
+     "note": "Sources differ: 172 m here, 198 m in a later report."
+    },
+    {
+     "what": "mean depth",
+     "value": "60 to 100",
+     "unit": "m",
+     "kind": "published",
+     "source": "taal-fish",
+     "note": "Sources differ: 60 m here, 100 m in ILEC’s database."
+    },
+    {
+     "what": "area",
+     "value": 235,
+     "unit": "km²",
+     "kind": "measured",
+     "source": "hydrolakes",
+     "note": "Of the outline drawn here."
+    },
+    {
+     "what": "elevation",
+     "value": 2.5,
+     "unit": "m",
+     "kind": "published",
+     "source": "ilec-taal"
+    }
+   ],
+   "catchment": "crater",
+   "type": "Lake in a volcano",
+   "region": [
+    "Asia"
+   ],
+   "inflowsNote": "Small streams and springs.",
+   "inflowSource": "taal-rivers",
+   "outflow": "Pansipit, about 9 km to Balayan Bay",
+   "outflowSource": "taal-rivers",
+   "fishbase": [
+    293
+   ],
+   "notes": [
+    {
+     "t": "The eruption of 1754 is thought to have narrowed the way to the sea and trapped sea fishes. The freshwater sardine, tawilis, lives only here.",
+     "s": "taal-fish"
+    },
+    {
+     "t": "Mullets and jacks travel between lake and sea along the Pansipit. Their numbers are said to have fallen from heavy fishing there.",
+     "s": "ilec-taal"
+    }
+   ],
+   "missing": "Many fishes on FishBase’s list come in from the sea, and some may reach only the river.",
+   "towns": [
+    [
+     "Talisay",
+     121.022,
+     14.093
+    ],
+    [
+     "Agoncillo",
+     120.928,
+     13.934
+    ]
+   ],
+   "class": {
+    "origin": {
+     "v": [
+      "natural"
+     ],
+     "s": "hydrolakes"
+    },
+    "formed": {
+     "v": [
+      "crater"
+     ],
+     "s": "ilec-taal",
+     "n": "Partly the collapse of a volcano, partly sinking ground."
+    },
+    "water": {
+     "v": [
+      "fresh"
+     ],
+     "s": "taal-fish"
+    },
+    "flow": {
+     "v": [
+      "open"
+     ],
+     "s": "taal-rivers"
+    },
+    "time": {
+     "v": [
+      "permanent"
+     ],
+     "s": "gsw",
+     "n": "Open water all year in 2021 at nine in ten of 60 places or more."
+    }
+   },
+   "recheck": {
+    "doubt": [
+     "Pleurosicya mossambica",
+     "Vanderhorstia papilio"
+    ]
+   },
+   "catchmentNote": "The mapped river basin around it is larger than the volcano’s own hollow, so some of these fishes live in rivers that do not reach it."
+  },
+  {
+   "id": "bl-0044",
+   "name": "Lake Kutubu",
+   "names": [
+    "Kutubu"
+   ],
+   "hylak": [
+    16050
+   ],
+   "area": 51.84,
+   "countries": [
+    "PG"
+   ],
+   "label": "kutubu",
+   "intro": "A clear lake among limestone mountains in Papua New Guinea. More of its fishes live nowhere else than in any other lake of New Guinea or Australia.",
+   "facts": [
+    {
+     "what": "maximum depth",
+     "value": "about 70",
+     "unit": "m",
+     "kind": "published",
+     "source": "kutubu-1986"
+    },
+    {
+     "what": "mean depth",
+     "value": "about 36",
+     "unit": "m",
+     "kind": "published",
+     "source": "kutubu-1986"
+    },
+    {
+     "what": "area",
+     "value": 52,
+     "unit": "km²",
+     "kind": "measured",
+     "source": "hydrolakes",
+     "note": "Of the outline drawn here."
+    },
+    {
+     "what": "elevation",
+     "value": 800,
+     "unit": "m",
+     "kind": "published",
+     "source": "kutubu-1986"
+    },
+    {
+     "what": "age",
+     "value": "10,000 to 500,000 years",
+     "kind": "published",
+     "source": "kutubu-1986",
+     "note": "When lava dammed the valley, in the Pleistocene."
+    }
+   ],
+   "catchment": "basins",
+   "type": "Highland lake",
+   "region": [
+    "Oceania"
+   ],
+   "inflowsNote": "We found no source that names its streams.",
+   "outflow": "Soro, to the Kikori River and the Gulf of Papua",
+   "outflowSource": "kutubu-1986",
+   "list": "kutubu",
+   "notes": [
+    {
+     "t": "Ten of its 14 fish species live only here.",
+     "s": "ramsar-kutubu"
+    },
+    {
+     "t": "Five gudgeons of one genus, Mogurnda, live here side by side; four of them were new to science in 1986.",
+     "s": "kutubu-1986"
+    }
+   ],
+   "towns": [
+    [
+     "Moro",
+     143.233,
+     -6.363
+    ]
+   ],
+   "class": {
+    "origin": {
+     "v": [
+      "natural"
+     ],
+     "s": "hydrolakes"
+    },
+    "formed": {
+     "v": [
+      "volcanic"
+     ],
+     "s": "kutubu-1986"
+    },
+    "water": {
+     "v": [
+      "fresh"
+     ],
+     "s": "ramsar-kutubu"
+    },
+    "flow": {
+     "v": [
+      "open"
+     ],
+     "s": "kutubu-1986"
+    },
+    "time": {
+     "v": [
+      "permanent"
+     ],
+     "s": "gsw",
+     "n": "Open water all year in 2021 at nine in ten of 60 places or more."
+    }
+   }
+  },
+  {
+   "id": "bl-0045",
+   "name": "Lake Winnipeg",
+   "names": [
+    "Winnipeg",
+    "Lac Winnipeg"
+   ],
+   "hylak": [
+    4
+   ],
+   "area": 23923.04,
+   "countries": [
+    "CA"
+   ],
+   "label": "(lake|lac|l\\.) winnipeg(?!osis)",
+   "intro": "A wide, shallow lake in Manitoba, the largest piece left of Lake Agassiz, which the melting ice once filled. Goldeye, walleye and sauger live here, and smelt and zebra mussels are newcomers.",
+   "facts": [
+    {
+     "what": "maximum depth",
+     "value": "28 to 60",
+     "unit": "m",
+     "kind": "published",
+     "source": "iaglr-winnipeg",
+     "note": "Sources differ: 28 or 36 m here, about 60 m in Canada’s own report."
+    },
+    {
+     "what": "mean depth",
+     "value": 13,
+     "unit": "m",
+     "kind": "published",
+     "source": "iaglr-winnipeg"
+    },
+    {
+     "what": "area",
+     "value": 23923,
+     "unit": "km²",
+     "kind": "measured",
+     "source": "hydrolakes",
+     "note": "Of the outline drawn here."
+    },
+    {
+     "what": "volume",
+     "value": "284 to 371",
+     "unit": "km³",
+     "kind": "published",
+     "source": "iaglr-winnipeg",
+     "note": "Sources differ."
+    },
+    {
+     "what": "elevation",
+     "value": 217,
+     "unit": "m",
+     "kind": "published",
+     "source": "iaglr-winnipeg"
+    }
+   ],
+   "catchment": "basins",
+   "within": 100,
+   "type": "Lake left by glaciers",
+   "region": [
+    "North America"
+   ],
+   "inflows": [
+    "Winnipeg",
+    "Saskatchewan",
+    "Red",
+    "Dauphin"
+   ],
+   "inflowSource": "winnipeg-state",
+   "outflow": "Nelson, through gates",
+   "outflowSource": "gdw",
+   "list": "winnipeg",
+   "catchmentNote": "Only the land within 100 km of the lake is counted here. Its whole catchment reaches the Rocky Mountains.",
+   "notes": [
+    {
+     "t": "Since 1976 the outflow has been managed for power stations on the Nelson.",
+     "s": "winnipeg-state"
+    },
+    {
+     "t": "Zebra mussels were found in the lake in 2013.",
+     "s": "winnipeg-state"
+    }
+   ],
+   "missing": "We found no complete list that we may use. The one here names the best known fishes.",
+   "towns": [
+    [
+     "Gimli",
+     -96.99,
+     50.633
+    ],
+    [
+     "Norway House",
+     -97.833,
+     53.967
+    ]
+   ],
+   "class": {
+    "origin": {
+     "v": [
+      "natural",
+      "regulated"
+     ],
+     "s": "winnipeg-state",
+     "n": "Its outflow has been managed since 1976."
+    },
+    "formed": {
+     "v": [
+      "glacial"
+     ],
+     "s": "iaglr-winnipeg"
+    },
+    "water": {
+     "v": [
+      "fresh"
+     ],
+     "s": "iaglr-winnipeg"
+    },
+    "flow": {
+     "v": [
+      "open",
+      "regulated"
+     ],
+     "s": "winnipeg-state"
+    },
+    "time": {
+     "v": [
+      "permanent"
+     ],
+     "s": "gsw",
+     "n": "Open water all year in 2021 at nine in ten of 60 places or more."
+    }
+   },
+   "recheck": {
+    "doubt": [
+     "Anodonta oregonensis"
+    ]
+   }
+  },
+  {
+   "id": "bl-0046",
+   "name": "Pyramid Lake",
+   "names": [
+    "Pyramid"
+   ],
+   "hylak": [
+    791
+   ],
+   "area": 476.87,
+   "countries": [
+    "US"
+   ],
+   "label": "pyramid lake",
+   "intro": "A salty desert lake in Nevada, on the land of the Pyramid Lake Paiute Tribe. It is the largest piece left of Lake Lahontan and the only home of the cui-ui, a sucker that can live for more than 40 years.",
+   "facts": [
+    {
+     "what": "maximum depth",
+     "value": 103,
+     "unit": "m",
+     "kind": "published",
+     "source": "vigg"
+    },
+    {
+     "what": "mean depth",
+     "value": 59,
+     "unit": "m",
+     "kind": "published",
+     "source": "vigg"
+    },
+    {
+     "what": "area",
+     "value": 477,
+     "unit": "km²",
+     "kind": "measured",
+     "source": "hydrolakes",
+     "note": "Of the outline drawn here."
+    },
+    {
+     "what": "volume",
+     "value": 26.4,
+     "unit": "km³",
+     "kind": "published",
+     "source": "vigg"
+    },
+    {
+     "what": "elevation",
+     "value": 1157,
+     "unit": "m",
+     "kind": "published",
+     "source": "vigg",
+     "note": "In 1976. The level changes."
+    },
+    {
+     "what": "salt",
+     "value": "about 5",
+     "unit": "g per liter",
+     "kind": "published",
+     "source": "vigg"
+    },
+    {
+     "what": "acidity (pH)",
+     "value": 9.2,
+     "kind": "published",
+     "source": "vigg",
+     "note": "Alkaline."
+    }
+   ],
+   "catchment": "basins",
+   "outflowNote": "No river leaves it.",
+   "type": "Desert lake without an outlet",
+   "region": [
+    "North America"
+   ],
+   "inflows": [
+    "Truckee"
+   ],
+   "inflowSource": "ilec-pyramid",
+   "outflowSource": "ilec-pyramid",
+   "list": "pyramid",
+   "notes": [
+    {
+     "t": "From 1906 a canal took much of the Truckee to farms. The lake fell by about 80 feet (24 m), and a shallow delta kept fishes from swimming up the river to spawn.",
+     "s": "usgs-cuiui"
+    },
+    {
+     "t": "The lake’s own strain of Lahontan cutthroat trout was gone by the early 1940s.",
+     "s": "usgs-cuiui"
+    },
+    {
+     "t": "Trout descended from the old Truckee stock were found in mountains on the Nevada and Utah border in the late 1970s. They have been released here since 2006.",
+     "s": "fws-pyramid"
+    }
+   ],
+   "towns": [
+    [
+     "Sutcliffe",
+     -119.6,
+     39.95
+    ],
+    [
+     "Nixon",
+     -119.357,
+     39.829
+    ]
+   ],
+   "class": {
+    "origin": {
+     "v": [
+      "natural",
+      "changed"
+     ],
+     "s": "usgs-cuiui",
+     "n": "Its river has been tapped since 1906."
+    },
+    "formed": {
+     "v": [
+      "tectonic"
+     ],
+     "s": "ilec-pyramid"
+    },
+    "water": {
+     "v": [
+      "brackish"
+     ],
+     "s": "ilec-pyramid",
+     "n": "About 5 g of salt in a liter."
+    },
+    "flow": {
+     "v": [
+      "closed"
+     ],
+     "s": "ilec-pyramid"
+    },
+    "time": {
+     "v": [
+      "permanent",
+      "changed"
+     ],
+     "s": "usgs-cuiui",
+     "n": "Open water all year, but far lower than before 1906."
+    }
+   },
+   "recheck": {
+    "doubt": [
+     "Catostomus warnerensis"
+    ]
+   }
+  },
+  {
+   "id": "bl-0047",
+   "name": "Lake Maracaibo",
+   "names": [
+    "Maracaibo",
+    "Lago de Maracaibo",
+    "Coquivacoa"
+   ],
+   "hylak": [],
+   "area": 12071.4,
+   "countries": [
+    "VE"
+   ],
+   "label": "(lake|lago|lac|laguna)( de)? maracaibo|maracaibo lake",
+   "intro": "South America’s largest lake, joined to the Caribbean by a strait. Rivers bring fresh water, the sea pushes salt water in, and fishes of both meet here.",
+   "facts": [
+    {
+     "what": "maximum depth",
+     "value": "about 35",
+     "unit": "m",
+     "kind": "published",
+     "source": "maracaibo-2012",
+     "note": "Another source gives 60 m."
+    },
+    {
+     "what": "area",
+     "value": 12071,
+     "unit": "km²",
+     "kind": "measured",
+     "source": "gsw",
+     "note": "Of the outline drawn here, up to the bridge at Maracaibo. Others give 11,900 and 13,010 km²."
+    },
+    {
+     "what": "volume",
+     "value": 280,
+     "unit": "km³",
+     "kind": "published",
+     "source": "iaglr-maracaibo"
+    },
+    {
+     "what": "elevation",
+     "value": "under 1",
+     "unit": "m",
+     "kind": "published",
+     "source": "iaglr-maracaibo"
+    },
+    {
+     "what": "salt",
+     "value": "4.5 to 5.7",
+     "unit": "g per liter",
+     "kind": "published",
+     "source": "maracaibo-2012",
+     "note": "At the surface in 1994–1995. Earlier it was 1.0 to 1.5."
+    }
+   ],
+   "catchment": "basins",
+   "type": "Coastal lake open to the sea",
+   "region": [
+    "South America"
+   ],
+   "inflows": [
+    "Catatumbo",
+    "Santa Ana",
+    "Escalante",
+    "Apón"
+   ],
+   "inflowSource": "feow-maracaibo",
+   "outflow": "Strait of Maracaibo, to the Gulf of Venezuela",
+   "outflowSource": "maracaibo-2012",
+   "list": "maracaibo",
+   "drawn": "gsw",
+   "notes": [
+    {
+     "t": "The Catatumbo brings about 60% of its fresh water.",
+     "s": "maracaibo-2012"
+    },
+    {
+     "t": "A channel for ships was dug through the strait between 1938 and 1957. More sea water has come in since, and the lake has grown saltier.",
+     "s": "maracaibo-2012"
+    },
+    {
+     "t": "The rivers around it hold 66 fishes that live in no other basin.",
+     "s": "feow-maracaibo"
+    }
+   ],
+   "missing": "We found no list of the fishes of the lake itself. The one used here names fishes of its estuary that also enter rivers.",
+   "towns": [
+    [
+     "Maracaibo",
+     -71.612,
+     10.654
+    ],
+    [
+     "Cabimas",
+     -71.447,
+     10.395
+    ],
+    [
+     "Ojeda",
+     -71.316,
+     10.2
+    ]
+   ],
+   "class": {
+    "origin": {
+     "v": [
+      "natural"
+     ],
+     "s": "iaglr-maracaibo"
+    },
+    "formed": {
+     "v": [
+      "tectonic"
+     ],
+     "s": "iaglr-maracaibo"
+    },
+    "water": {
+     "v": [
+      "brackish"
+     ],
+     "s": "maracaibo-2012"
+    },
+    "flow": {
+     "v": [
+      "open"
+     ],
+     "s": "maracaibo-2012",
+     "n": "A strait joins it to the sea, and water runs both ways."
+    },
+    "time": {
+     "v": [
+      "permanent"
+     ],
+     "s": "gsw",
+     "n": "Open water all year in 2021 at nine in ten of 60 places or more."
+    }
+   },
+   "recheck": {
+    "doubt": [
+     "Psalidodon fasciatus",
+     "Schizodon fasciatus"
+    ]
+   }
   }
  ],
  "lists": {
@@ -6396,6 +7551,193 @@
     "Poecilia reticulata",
     "Colossoma macropomum"
    ]
+  },
+  "itaipu": {
+   "source": "itaipu-85",
+   "about": "85 kinds caught in the reservoir from March 1997 to December 1998. Those not named to species are left out.",
+   "endemic": [],
+   "introduced": [
+    "Plagioscion squamosissimus",
+    "Cichla monoculus",
+    "Clarias gariepinus",
+    "Coptodon rendalli",
+    "Cyprinus carpio"
+   ],
+   "native": [
+    "Potamotrygon motoro",
+    "Brycon orbignyanus",
+    "Astyanax altiparanae",
+    "Astyanax fasciatus",
+    "Moenkhausia intermedia",
+    "Salminus brasiliensis",
+    "Galeocharax knerii",
+    "Roeboides paranensis",
+    "Acestrorhynchus lacustris",
+    "Piaractus mesopotamicus",
+    "Serrasalmus marginatus",
+    "Serrasalmus spilopleura",
+    "Rhaphiodon vulpinus",
+    "Apareiodon affinis",
+    "Prochilodus lineatus",
+    "Steindachnerina insculpta",
+    "Leporellus vittatus",
+    "Leporinus lacustris",
+    "Leporinus friderici",
+    "Megaleporinus obtusidens",
+    "Leporinus octofasciatus",
+    "Megaleporinus macrocephalus",
+    "Schizodon altoparanae",
+    "Schizodon borellii",
+    "Schizodon nasutus",
+    "Hoplias malabaricus",
+    "Hoplerythrinus unitaeniatus",
+    "Rhamphichthys rostratus",
+    "Gymnotus carapo",
+    "Eigenmannia trilineata",
+    "Sternopygus macrurus",
+    "Apteronotus albifrons",
+    "Porotergus ellisi",
+    "Ageneiosus inermis",
+    "Ageneiosus militaris",
+    "Ageneiosus ucayalensis",
+    "Hypophthalmus edentatus",
+    "Rhamdia quelen",
+    "Pimelodella gracilis",
+    "Pimelodus ornatus",
+    "Pimelodus maculatus",
+    "Pimelodus blochii",
+    "Iheringichthys labrosus",
+    "Pinirampus pirinampu",
+    "Megalonema platanum",
+    "Hemisorubim platyrhynchos",
+    "Zungaro zungaro",
+    "Sorubim lima",
+    "Pseudoplatystoma corruscans",
+    "Auchenipterus osteomystax",
+    "Trachelyopterus galeatus",
+    "Pterodoras granulosus",
+    "Trachydoras paraguayensis",
+    "Rhinodoras dorbignyi",
+    "Hoplosternum littorale",
+    "Megalancistrus parananus",
+    "Ancistrus cirrhosus",
+    "Loricariichthys platymetopon",
+    "Loricariichthys rostratus",
+    "Hypostomus albopunctatus",
+    "Hypostomus commersoni",
+    "Hypostomus regani",
+    "Hypostomus auroguttatus",
+    "Hypostomus ancistroides",
+    "Pterygoplichthys ambrosettii",
+    "Satanoperca pappaterra",
+    "Cichlasoma paranaense",
+    "Crenicichla britskii",
+    "Crenicichla niederleinii",
+    "Synbranchus marmoratus",
+    "Catathyridium jenynsii"
+   ]
+  },
+  "kutubu": {
+   "source": "kutubu-1986",
+   "about": "With Mogurnda mosa and M. maccuneae, described since (FishBase). A goby without a name of its own is left out.",
+   "endemic": [
+    "Mogurnda variegata",
+    "Mogurnda kutubuensis",
+    "Mogurnda furva",
+    "Mogurnda spilota",
+    "Mogurnda vitta",
+    "Mogurnda mosa",
+    "Mogurnda maccuneae",
+    "Oloplotosus torobo",
+    "Craterocephalus lacustris",
+    "Melanotaenia lacustris",
+    "Hephaestus adamsoni"
+   ],
+   "native": [
+    "Oxyeleotris fimbriata"
+   ],
+   "introduced": [
+    "Gambusia affinis"
+   ]
+  },
+  "winnipeg": {
+   "source": "winnipeg-fish",
+   "about": "The best known fishes, and those at risk. Not complete.",
+   "endemic": [],
+   "native": [
+    "Sander vitreus",
+    "Sander canadensis",
+    "Perca flavescens",
+    "Percopsis omiscomaycus",
+    "Lota lota",
+    "Aplodinotus grunniens",
+    "Coregonus artedi",
+    "Notropis atherinoides",
+    "Hiodon alosoides",
+    "Macrhybopsis storeriana",
+    "Ictiobus cyprinellus",
+    "Coregonus zenithicus",
+    "Ichthyomyzon castaneus"
+   ],
+   "introduced": [
+    "Osmerus mordax",
+    "Cyprinus carpio",
+    "Morone chrysops"
+   ],
+   "partial": true
+  },
+  "pyramid": {
+   "source": "vigg",
+   "about": "After La Rivers (1962) and the Department of the Interior (1975). Hybrids are left out, and so are fishes only known from the Truckee.",
+   "endemic": [
+    "Chasmistes cujus"
+   ],
+   "native": [
+    "Oncorhynchus henshawi",
+    "Catostomus tahoensis",
+    "Pantosteus platyrhynchus",
+    "Richardsonius egregius",
+    "Siphateles bicolor",
+    "Rhinichthys osculus"
+   ],
+   "introduced": [
+    "Oncorhynchus nerka",
+    "Oncorhynchus kisutch",
+    "Oncorhynchus mykiss",
+    "Salmo trutta",
+    "Salvelinus fontinalis",
+    "Cyprinus carpio",
+    "Ictalurus punctatus",
+    "Lepomis macrochirus",
+    "Archoplites interruptus"
+   ]
+  },
+  "maracaibo": {
+   "source": "maracaibo-2012",
+   "about": "Fishes of sea and estuary that this paper names from the lake or its estuary. Fishes of fresh water are not on it.",
+   "endemic": [],
+   "native": [
+    "Hypanus guttatus",
+    "Anchoa argenteus",
+    "Anchovia nigra",
+    "Lycengraulis limnichthys",
+    "Sciades herzbergii",
+    "Cathorops spixii",
+    "Strongylura marina",
+    "Hyporhamphus unifasciatus",
+    "Oligoplites palometa",
+    "Centropomus ensiferus",
+    "Centropomus undecimalis",
+    "Eugerres plumieri",
+    "Bairdiella ronchus",
+    "Cynoscion acoupa",
+    "Achirus achirus"
+   ],
+   "introduced": [
+    "Oreochromis mossambicus",
+    "Omobranchus punctatus"
+   ],
+   "partial": true
   }
  },
  "alsoNamed": {
