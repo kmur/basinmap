@@ -39,6 +39,20 @@ class Zones(unittest.TestCase):
         self.assertNotEqual(lk.stem("Coptodon thysi"), lk.stem("Coptodon bemini"))
         self.assertEqual(lk.encode([[(-120.2, 38.5), (-120.95, 40.7), (-126.453, 43.252)]], 100000), "100000 _p~iF~ps|U_ulLnnqC_mqNvxq`@")
 
+    def test_shallows_that_run_to_a_shore_are_no_shoal(self):
+        try:
+            import numpy as np
+            import scipy  # noqa: F401
+        except ImportError:
+            self.skipTest("needs scipy")
+        import lake_shoals
+        off = np.tile(np.arange(12.0), (12, 1))  # the shore on the left, a km a cell
+        shelf, bank, near = np.zeros((3, 12, 12), bool)
+        shelf[0:2, 0:6], bank[5:7, 5:7], near[9, 1:3] = True, True, True
+        found = lake_shoals.apart(shelf | bank | near, off, 1.0)
+        self.assertEqual([int(q.sum()) for q in found], [4])
+        self.assertTrue((found[0] == bank).all())
+
     def test_registry(self):
         reg = lk.registry()
         for l in reg["lakes"]:

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { bareLake, LAKE_PAGES, lakePageHits } from "../src/frontend/lakenames.ts";
 import { findLake, lakeOfTile, scaleKm, viewOf, type LakePages } from "../src/frontend/lakedata.ts";
-import { binOf, csvOf, factsHtml, inLake, lakeCounts, mapSays, mapSvg, rowHtml, rowsOf, shoreCounts, type LakeDoc, type LakeRow } from "../src/frontend/lakepage.ts";
+import { binOf, csvOf, factsHtml, inLake, lakeCounts, mapSays, mapSvg, rowHtml, rowsOf, shoalText, shoalsSay, shoreCounts, type LakeDoc, type LakeRow } from "../src/frontend/lakepage.ts";
 import { matches } from "../src/frontend/lakelist.ts";
 import { pageHits } from "../src/frontend/sitepages.ts";
 import { pageOfHit, withLakePages } from "../src/frontend/riverask.ts";
@@ -95,6 +95,13 @@ test("shaded shores: only species bound to the lake, or one species", () => {
 test("shoals come from soundings alone, and say so where there are none", () => {
   const d = docs.get("bl-0003")!;
   for (const s of d.shoals!.list) assert.ok(s.n >= 3 && s.max <= 40 && s.around - s.max >= 2, JSON.stringify(s).slice(0, 80));
+  for (const id of ["bl-0006", "bl-0007"]) { // from depth maps drawn from soundings: no number of soundings is claimed
+    const e = docs.get(id)!;
+    assert.equal(e.shoals!.list.length, 2);
+    for (const s of e.shoals!.list) assert.ok(s.n === 0 && s.max <= 40 && s.around - s.min >= 8 && !shoalText(s).includes("sounding"));
+    assert.ok(shoalsSay(e.shoals!).startsWith("2 shoals") && pages.sources[pages.lakes.find((l) => l.id === id)!.shoalSource!]);
+  }
+  assert.ok(docs.get("bl-0001")!.shoals === undefined && docs.get("bl-0002")!.shoals === undefined);
   assert.ok(mapSvg(pages.lakes[2], d, { mode: "dots", one: -1, shoals: true }).includes("data-shoal"));
   assert.ok(!mapSvg(pages.lakes[2], d, { mode: "dots", one: -1, shoals: false }).includes("data-shoal"));
 });
