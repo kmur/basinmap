@@ -12,7 +12,7 @@ export const matches = (l: Lake, q: string) => { const w = fold(q).split(" ").fi
 export function cardHtml(l: Lake): string {
   const area = l.facts.find((f) => f.what === "area"), deep = l.facts.find((f) => f.what === "maximum depth"), say = (f: any, t: string) => (f ? `${typeof f.value === "number" ? num(f.value) : esc(f.value)} ${f.unit}${t}` : "");
   return `<li><a class="lk-card" href="${lakeUrl(l)}">${lakeThumb(l)}<span><strong>${esc(l.name)}</strong><small>${esc([l.type, ...l.countries.map(country)].filter(Boolean).join(" · "))}</small>
-    <span>${num(l.counts.species)} species recorded${l.counts.endemic ? `, ${num(l.counts.endemic)} of them only here` : ""}</span><small>${[say(area, ""), say(deep, " deep")].filter(Boolean).join(", ")}</small></span></a></li>`;
+    <span>${num(l.counts.species)} species recorded${l.counts.endemic ? `, ${num(l.counts.endemic)} of them only here` : ""}${l.counts.more > l.counts.species ? `, ${num(l.counts.more)} more on its list without a record` : ""}</span><small>${[say(area, ""), say(deep, " deep")].filter(Boolean).join(", ")}</small></span></a></li>`;
 }
 
 async function start(): Promise<void> {
