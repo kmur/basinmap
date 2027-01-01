@@ -565,7 +565,7 @@ basinmap.org covers **freshwater biodiversity**, not only killifish. Killifish (
 
 ## 2026-12-25: the killifish pages in the menu and the search (owner; staging)
 
-- `#killi-menu` in the top bar of the map (behind the three lines on phones) links to `/collector`, `/killi-names` and `/bag`; the other pages link to the collectors in their top bar.
+- (Until 2027-01-01, see "Lakes in the top header".) `#killi-menu` in the top bar of the map (behind the three lines on phones) links to `/collector`, `/killi-names` and `/bag`; the other pages link to the collectors in their top bar.
 - `sitepages.ts` puts the 30 collectors and the site's own pages in both search boxes (`globalsearch.ts`, `pagesearch.ts`). It holds the names itself, since collectors.json is about 1 MB; a test compares the two, so a new collector goes in both. A result with `lead` (the name typed in full) puts its group first.
 
 
@@ -1425,3 +1425,6 @@ Steps 3 (map views and links to tools) and 4 (a list of gaps) of the plan are **
 - `leaveDatasets` skips a GBIF dataset for one lake. Lanao's is a species list entered as 26 records, nearly all dated 2008, which names barbs that a survey of that year did not find; counted, it would make lost fishes look recent.
 - Traps: FishBase files Bangweulu under wetlands, so `fishbase` also takes an ecosystem code named in the registry. Great Salt Lake counts 0 species on purpose: fishes inside its outline come from marshes, springs and river mouths, so all are in `recheck`. GBIF files *Rutilus prespensis* under *Leucos basak*.
 - Next: the later candidates of the plan.
+
+## 2027-01-01: Lakes in the top header (owner: "lakes page is difficult to find. remove killifish from the top header and replace with lakes instead"; staging)
+- Every header has World map, Rivers, Lakes, Research tools, Papers and data, Stories, Collectors (tests/sitenav.test.mts keeps them alike). The Killifish menu is gone; its three pages stand in the Tools menu under "Killifish specialist tools" (owner), where `killicollectors` is new, and in the search.
