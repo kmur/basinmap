@@ -11,7 +11,7 @@ import { RIVER_BLUE, RIVER_WIDTH, riverPopupHtml, RIVERS_ATTRIBUTION, riversTile
 import { TERRAIN_ATTRIBUTION, TERRAIN_TILES } from "./relief.ts";
 import { addTileSources } from "./tilesource.ts";
 
-export interface Flow { in?: string | null; out: string; way: [number, string][] }
+export interface Flow { in?: string | null; out?: string | null; way: [number, string][] }
 /** A crater lake's land (data-pipeline/lake_topo.py): contour lines, the edge of what drains to the lake, a cut from west to east. */
 export interface Topo {
   step: number; box: number[]; lines: [number, string][]; rim: string; level: number; low: number; high: number; km2: number; water: number;
@@ -34,7 +34,7 @@ export function lakeArea(outline: string): any {
 const areas = (text: string, properties: any) => feature({ type: "MultiPolygon", coordinates: decodeShape(text).map((r) => [closed(r)]) }, properties);
 
 /** The land whose rivers run in, and the basins the water leaves by. */
-export const flowFeatures = (f?: Flow) => collection(f ? [...(f.in ? [areas(f.in, { way: "in" })] : []), areas(f.out, { way: "out" })] : []);
+export const flowFeatures = (f?: Flow) => collection(f ? [...(f.in ? [areas(f.in, { way: "in" })] : []), ...(f.out ? [areas(f.out, { way: "out" })] : [])] : []);
 
 /** What a basin is to the lake. */
 export const wayOf = (id: string, f?: Flow): "in" | "out" => (f?.way.some(([h]) => String(h) === id) ? "out" : "in");
@@ -61,6 +61,16 @@ export function flowLayers(): any[] {
   return [{ id: "lake-flow", type: "fill", source: "lake-flow", paint: { "fill-color": color, "fill-opacity": 0.2 } },
     { id: "lake-flow-edge", type: "line", source: "lake-flow", paint: { "line-color": color, "line-width": 2 } }];
 }
+
+/** Where the water stood for how many months of a year (data-pipeline/lake_seasons.py): [months, km², shape], and the widest since 1984. */
+export interface Seasons { year: number; months: [number, number, string][]; ever: [number, string] }
+export const SEASON_COLORS: [number, string][] = [[1, "#cde2f7"], [4, "#86b6ef"], [8, "#3987e5"], [12, "#104281"]];
+export const seasonFeatures = (s?: Seasons) => collection(s ? [feature({ type: "MultiLineString", coordinates: decodeShape(s.ever[1]).map(closed) }, { ever: 1 }), ...[...s.months].sort((a, b) => a[0] - b[0]).map(([m, , text]) => feature(lakeArea(text).geometry, { m }))] : []);
+/** Their layers, the same on the lake's page and on the main map; `least`: only what was under water for at least so many months. */
+export const seasonFilter = (least: number) => [">=", ["coalesce", ["get", "m"], 0], least];
+export const seasonLayers = (): any[] => [
+  { id: "season", type: "fill", source: "lake-seasons", filter: seasonFilter(1), paint: { "fill-color": ["interpolate", ["linear"], ["get", "m"], ...SEASON_COLORS.flat()], "fill-opacity": 0.95, "fill-antialias": false } },
+  { id: "season-ever", type: "line", source: "lake-seasons", filter: ["has", "ever"], paint: { "line-color": "#256abf", "line-width": 1.2, "line-dasharray": [2, 2] } }];
 
 /** Contour lines, every fifth one marked, and the crater's edge. */
 export const topoFeatures = (t?: Topo) => collection(t ? [...t.lines.map(([h, text]) => feature({ type: "MultiLineString", coordinates: decodeShape(text) }, { h, big: h % (5 * t.step) === 0 })), feature({ type: "Polygon", coordinates: [closed(decodeShape(t.rim)[0])] }, { rim: 1 })] : []);
@@ -91,11 +101,11 @@ function libraries(): Promise<any> {
 }
 
 export interface LiveOptions {
-  lake: Lake; pages: LakePages; outline: string; flow?: Flow; topo?: Topo; basins: [number, string][]; at: (path: string) => string;
+  lake: Lake; pages: LakePages; outline: string; flow?: Flow; topo?: Topo; seasons?: Seasons; basins: [number, string][]; at: (path: string) => string;
   nameOf: (id: string, pfaf: string) => string; esc: (s: any) => string;
   tell: (kind: "stretch" | "shoal" | "place", i: number) => string; // what a click says; "" where the page says it itself
 }
-export interface LiveMap { draw: (d: { shore: any; shoals: any; dots: any }) => void; show: (layer: string, on: boolean) => void; land: (id: string) => void; whole: (wide: boolean) => void; tilt: (on: boolean) => void }
+export interface LiveMap { draw: (d: { shore: any; shoals: any; dots: any }) => void; show: (layer: string, on: boolean) => void; land: (id: string) => void; whole: (wide: boolean) => void; tilt: (on: boolean) => void; season: (least: number) => void }
 
 /** The map in `el`, or an error where the browser or the network cannot make it. */
 export async function liveMap(el: HTMLElement, o: LiveOptions): Promise<LiveMap> {
@@ -107,7 +117,8 @@ export async function liveMap(el: HTMLElement, o: LiveOptions): Promise<LiveMap>
   const sources: any = { terrain: raster(BASEMAPS[0]), satellite: raster(BASEMAPS[2]), names: { type: "raster", tiles: ["https://tiles.maps.eox.at/wmts/1.0.0/overlay_base_bright_3857/default/g/{z}/{y}/{x}.png"], tileSize: 256, maxzoom: 14 },
     ...(rivers ? { rivers: { type: "vector", url: `pmtiles://${absolute(rivers)}`, attribution: RIVERS_ATTRIBUTION } } : {}), ...(lakes ? { lakes: { type: "vector", url: `pmtiles://${absolute(lakes)}`, attribution: LAKES_ATTRIBUTION } } : {}),
     lake: { type: "geojson", data: lakeArea(o.outline) }, "lake-flow": { type: "geojson", data: flowFeatures(o.topo ? undefined : o.flow) },
-    ...(o.topo ? { "lake-topo": { type: "geojson", data: topoFeatures(o.topo) }, heights: { type: "raster-dem", tiles: [TERRAIN_TILES], encoding: "terrarium", tileSize: 256, maxzoom: 13, attribution: TERRAIN_ATTRIBUTION }, ground: { type: "raster-dem", tiles: [TERRAIN_TILES], encoding: "terrarium", tileSize: 256, maxzoom: 13 } } : {}), basins: empty(), shore: empty(), shoals: empty(), dots: empty() };
+    ...(o.topo ? { "lake-topo": { type: "geojson", data: topoFeatures(o.topo) }, heights: { type: "raster-dem", tiles: [TERRAIN_TILES], encoding: "terrarium", tileSize: 256, maxzoom: 13, attribution: TERRAIN_ATTRIBUTION }, ground: { type: "raster-dem", tiles: [TERRAIN_TILES], encoding: "terrarium", tileSize: 256, maxzoom: 13 } } : {}),
+    ...(o.seasons ? { "lake-seasons": { type: "geojson", data: seasonFeatures(o.seasons) } } : {}), basins: empty(), shore: empty(), shoals: empty(), dots: empty() };
   const protocol = new pm.Protocol();
   lib.addProtocol("pmtiles", protocol.tile);
   addTileSources(protocol, pm, sources);
@@ -117,7 +128,7 @@ export async function liveMap(el: HTMLElement, o: LiveOptions): Promise<LiveMap>
     { id: "basins-hit", type: "fill", source: "basins", paint: { "fill-opacity": 0 } },
     ...(lakes ? [{ id: "lakes", type: "fill", source: "lakes", "source-layer": "lakes", paint: { "fill-color": "#7cb3e6", "fill-opacity": 0.55, "fill-outline-color": "#1e40af" } }] : []),
     ...(rivers ? [{ id: "rivers", type: "line", source: "rivers", "source-layer": "rivers", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": RIVER_BLUE, "line-opacity": 0.65, "line-width": RIVER_WIDTH } }] : []),
-    { id: "lake", type: "fill", source: "lake", paint: { "fill-color": "#b9d7f0", "fill-opacity": 0.85 } }, { id: "lake-edge", type: "line", source: "lake", paint: { "line-color": "#475569", "line-width": 1 } }, ...(o.topo ? topoLayers().slice(2) : []),
+    { id: "lake", type: "fill", source: "lake", paint: { "fill-color": "#b9d7f0", "fill-opacity": o.seasons ? 0 : 0.85 } }, ...(o.seasons ? seasonLayers() : []), { id: "lake-edge", type: "line", source: "lake", paint: { "line-color": "#475569", "line-width": o.seasons ? 0.6 : 1 } }, ...(o.topo ? topoLayers().slice(2) : []),
     { id: "names", type: "raster", source: "names" },
     { id: "shoals", type: "fill", source: "shoals", filter: ["==", ["geometry-type"], "Polygon"], paint: { "fill-color": "#8a5a00", "fill-opacity": 0.45, "fill-outline-color": "#5c3d00" } },
     { id: "shore", type: "line", source: "shore", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": ["get", "c"], "line-width": ["interpolate", ["linear"], ["zoom"], 5, 5, 10, 9] } },
@@ -161,16 +172,17 @@ export async function liveMap(el: HTMLElement, o: LiveOptions): Promise<LiveMap>
     else if (l === "basins-hit") html = `<strong>${o.esc(o.nameOf(p.id, p.pfaf) || "River basin")}</strong><br>${way ? (way === "in" ? "Rivers here run into the lake" : "The lake’s water leaves through here") + "<br>" : ""}<a href="/river?basin=${o.esc(p.id)}">What lives in this basin</a>`;
     if (html) new lib.Popup({ maxWidth: "290px" }).setLngLat(ev.lngLat).setHTML(html).addTo(map);
   });
-  const groups: Record<string, string[]> = { rivers: ["rivers"], lakes: ["lakes"], basins: ["lake-flow", "lake-flow-edge", "basins", "basins-hit"], topo: ["topo-in", "topo-lines", "topo-rim", "hills"], names: ["names"] };
+  const groups: Record<string, string[]> = { rivers: ["rivers"], lakes: ["lakes"], basins: ["lake-flow", "lake-flow-edge", "basins", "basins-hit"], seasons: ["season", "season-ever"], topo: ["topo-in", "topo-lines", "topo-rim", "hills"], names: ["names"] };
   const seen = (id: string, on: boolean) => { if (map.getLayer(id)) map.setLayoutProperty(id, "visibility", on ? "visible" : "none"); };
   return {
     draw: (d) => { for (const k of ["shore", "shoals", "dots"] as const) map.getSource(k).setData(d[k]); map.setFilter("shore-picked", ["==", ["get", "i"], -1]); },
     show: (layer, on) => { groups[layer]?.forEach((id) => seen(id, on)); if (layer === "topo") { lines = on; heightsSeen(on); } },
-    land: (id) => { seen("terrain", id === "terrain"); seen("satellite", id === "satellite"); map.setPaintProperty("lake", "fill-opacity", id === "satellite" ? 0 : 0.85); },
+    land: (id) => { seen("terrain", id === "terrain"); seen("satellite", id === "satellite"); map.setPaintProperty("lake", "fill-opacity", id === "satellite" || o.seasons ? 0 : 0.85); },
+    season: (least) => map.getLayer("season") && map.setFilter("season", seasonFilter(least)),
     tilt: (on) => { map.setTerrain(on ? { source: "ground", exaggeration: 1.5 } : null); map.easeTo({ pitch: on ? 60 : 0, bearing: on ? 20 : 0, duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 900 }); },
     whole: (wide) => {
       if (o.topo) { const b = wide ? o.topo.box : [w, s, e, n]; map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: 20, pitch: map.getPitch(), bearing: map.getBearing() }); return; }
-      const rings = wide && o.flow ? [...decodeShape(o.flow.in || ""), ...(o.flow.in ? [] : decodeShape(o.flow.out))].flat() : [], xs = rings.map((p) => p[0]), ys = rings.map((p) => p[1]);
+      const rings = wide && o.flow ? [...decodeShape(o.flow.in || ""), ...(o.flow.in ? [] : decodeShape(o.flow.out || ""))].flat() : [], xs = rings.map((p) => p[0]), ys = rings.map((p) => p[1]);
       map.fitBounds(rings.length ? [[Math.min(...xs, w), Math.min(...ys, s)], [Math.max(...xs, e), Math.max(...ys, n)]] : [[w, s], [e, n]], { padding: 34, duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 700 });
     },
   };

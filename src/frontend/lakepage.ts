@@ -7,17 +7,18 @@ import { filterLife, groupChipsHtml, iucnHtml, noneLeft, standingBadgeHtml, stan
 import { NATIVE_SHORT, counts, groupName, labelName, mergeLife, yearsText, type LifeSpecies, type MapList, type RiverLife } from "./riverlife.ts";
 import { dataAt, lite, names, nativity } from "./pagedata.ts";
 import { nameOfBasin } from "./basinnames.ts";
+import { genusUrl } from "./genuslinks.ts";
 import { readJson } from "./riverdata.ts";
 import { decodeShape } from "./minimap.ts";
-import { collection, craterBox, IN_COLOR, liveMap, mainMapUrl, OUT_COLOR, RIM_COLOR, speciesAt, type Flow, type LiveMap, type Topo } from "./lakemap.ts";
+import { collection, craterBox, IN_COLOR, liveMap, mainMapUrl, OUT_COLOR, RIM_COLOR, SEASON_COLORS, speciesAt, type Flow, type LiveMap, type Seasons, type Topo } from "./lakemap.ts";
 import { findLake, lakeUrl, pathOf, scaleKm, viewOf, type Lake, type LakeFact, type LakePages, type View } from "./lakedata.ts";
 
-export interface LakeSpecies { k: string; n: string; fam: string; iucn: string; map: string; z: number[]; f: number; l: number; est?: any; st?: string; said?: string; home?: string; ev?: string; only?: number; p?: number[] }
+export interface LakeSpecies { k: string; n: string; fam: string; iucn: string; map: string; z: number[]; f: number; l: number; est?: any; st?: string; sure?: number; said?: string; home?: string; ev?: string; only?: number; p?: number[] }
 export interface Shoal { shape: string; min: number; max: number; around: number; n: number; km2: number; at?: number[] }
 export interface LakeDoc {
   id: string; read: string; rules: Record<string, number>; box: number[]; outline: string; shore?: { lines: string[]; sp: number[][]; n: number[] }; basins: [number, string][]; catchment: [number, string][];
   zones: Record<string, number>; unnamed: Record<string, number>; givenBack: number; years: Record<string, number>; basis: Record<string, number>; countries: Record<string, number>; datasets: [string, string, number][]; sets: number;
-  species: LakeSpecies[]; elsewhere: LakeSpecies[]; unseen: [string, string, number?][]; points: number[]; shoals?: { soundings: number; list: Shoal[] }; flow?: Flow; topo?: Topo;
+  species: LakeSpecies[]; elsewhere: LakeSpecies[]; unseen: [string, string, number?][]; points: number[]; shoals?: { soundings: number; list: Shoal[] }; flow?: Flow; topo?: Topo; seasons?: Seasons;
 }
 
 const esc = (s: any) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" } as any)[c]);
@@ -48,7 +49,7 @@ export function rowsOf(species: LakeSpecies[], basins: [number, string][], years
     const parts = [s.key, ...s.joined.map((j) => j.key)].map((k) => own.get(k)).filter(Boolean) as LakeSpecies[];
     const d = parts.length < 2 ? (parts[0] || own.get(s.key))! : { ...parts[0], z: parts[0].z.map((_, i) => sum(parts.map((p) => p.z[i]))), p: [...new Set(parts.flatMap((p) => p.p || []))], st: parts.find((p) => p.st)?.st };
     if (!far && d.st === "introduced") Object.assign(s, { standing: "introduced", why: `Introduced to this lake, says ${listName}.`, checked: listName });
-    else if (!far && d.st === "native" && s.standing === "introduced") s.why = `${s.why} ${listName} calls it native to this lake; we keep to the sources for the river basin.`;
+    else if (!far && d.st === "native" && !d.sure && s.standing === "introduced") s.why = `${s.why} ${listName} calls it native to this lake; we keep to the sources for the river basin.`;
     else if (!far && (d.st === "native" || d.st === "endemic")) Object.assign(s, { standing: "wild", why: d.st === "endemic" ? `Lives in this lake and nowhere else, says ${listName}.` : `Native to this lake, says ${listName}.`, checked: listName });
     else if (!far && d.home) Object.assign(s, { standing: "doubtful", why: `Known only from ${d.home}. A record here is most likely a mislabeled fish or a wrong name.`, checked: listName });
     else if (!far && d.said) Object.assign(s, { standing: "doubtful", why: `${listName} marks it as ${d.said} for this lake.`, checked: listName });
@@ -112,7 +113,7 @@ export function mapSvg(l: Lake, doc: LakeDoc, st: MapState, v: View = viewOf(doc
   const side = sideOf(v);
   return `<svg id="lk-svg" viewBox="${-side} 0 ${v.w + 2 * side} ${v.h + 46}" role="img" aria-label="${esc(`Map of ${l.name}. ${mapSays(doc, st)}`)}">
     <defs><pattern id="lk-hatch" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V9" stroke="#8a5a00" stroke-width="3.4"/></pattern></defs>
-    ${doc.topo ? topoSvg(doc.topo, v) : ""}<path class="lk-water" fill-rule="evenodd" d="${pathOf(decodeShape(doc.outline), v)}"/>${shoals}${shore}<g>${dots}</g>${rings}${towns}
+    ${doc.topo ? topoSvg(doc.topo, v) : ""}<path class="lk-water${doc.seasons ? " lk-maybe" : ""}" fill-rule="evenodd" d="${pathOf(decodeShape(doc.outline), v)}"/>${doc.seasons ? [...doc.seasons.months].reverse().map(([m, , t]) => `<path class="lk-season" data-m="${m}" fill-rule="evenodd" fill="${[...SEASON_COLORS].reverse().find(([k]) => k <= m)![1]}" d="${pathOf(decodeShape(t), v)}"/>`).join("") : ""}${shoals}${shore}<g>${dots}</g>${rings}${towns}
     <g class="lk-scale"><path d="M${(v.w - long - 10).toFixed(1)} ${v.h + 18}v8h${long.toFixed(1)}v-8"/><text x="${(v.w - 10 - long / 2).toFixed(1)}" y="${v.h + 12}" text-anchor="middle">${km} km</text></g></svg>`;
 }
 
@@ -125,11 +126,22 @@ export function cutSvg(l: Lake, t: Topo): string {
   const ticks = [base, t.level, Math.round(peak)].filter((h, i, all) => !i || Math.abs(y(h) - y(all[i - 1])) > 24);
   const mark = (i: number, left: boolean) => `<path class="lk-rimline" d="M${x(i).toFixed(1)} ${(y(z[i]) - 4).toFixed(1)}V30"/><text x="${(x(i) + (left ? -6 : 6)).toFixed(1)}" y="24" text-anchor="${left ? "end" : "start"}">${left ? "drains away ←" : "→ drains away"}</text>`;
   const wide = (z.length - 1) * km, step = wide > 6 ? 2 : 1;
-  return `<figure class="lk-cut"><svg viewBox="0 0 ${W} ${H + 44}" role="img" aria-label="${esc(`${l.name} cut from west to east: the water lies at ${t.level} m, the crater's edge ${Math.round(z[rim[0]] - t.level)} m above it in the west and ${Math.round(z[rim[1]] - t.level)} m in the east.`)}">
+  return `<figure class="lk-cut"><svg viewBox="0 0 ${W} ${H + 44}" role="img" aria-label="${esc(`${l.name} cut from west to east: the water lies at ${t.level} m, the edge ${Math.round(z[rim[0]] - t.level)} m above it in the west and ${Math.round(z[rim[1]] - t.level)} m in the east.`)}">
     <path class="lk-ground" d="${ground}L${W - 10} ${H}L96 ${H}Z"/><path class="lk-lakecut" d="M${x(lake[0]).toFixed(1)} ${y(t.level).toFixed(1)}H${x(lake[1]).toFixed(1)}"/>
     <text class="lk-cutname" x="${((x(lake[0]) + x(lake[1])) / 2).toFixed(1)}" y="${(y(lake[1] - lake[0] > z.length / 6 ? t.level : Math.max(...z.slice(rim[0], rim[1] + 1))) - 14).toFixed(1)}" text-anchor="middle">${esc(l.name)}</text>${mark(rim[0], true)}${mark(rim[1], false)}
     ${ticks.map((h) => `<text x="88" y="${(y(h) + 7).toFixed(1)}" text-anchor="end">${h} m</text>`).join("")}${Array.from({ length: Math.floor(wide / step) + 1 }, (_, i) => `<text x="${x((i * step) / km).toFixed(1)}" y="${H + 30}" text-anchor="middle">${i * step}${i ? "" : " km"}</text>`).join("")}</svg>
-    <figcaption>The crater from west to east, through the middle of the lake. Heights are stretched ${steeper} times. The bottom of the lake is not drawn: we have no open soundings of it.</figcaption></figure>`;
+    <figcaption>The ${l.hollow ? "hollow" : "crater"} from west to east, through the middle of the lake. Heights are stretched ${steeper} times. The bottom of the lake is not drawn: we have no open soundings of it.</figcaption></figure>`;
+}
+
+/** A lake that swells and shrinks: how much of it was water for so many months. */
+export const seasonSays = (s: Seasons, least: number): string => { const row = s.months.find(([m]) => m === least) || s.months[0]; return least === 12 ? `Water all through ${s.year}: about ${num(row[1])} km².` : `Water for ${least === 1 ? "a month or more" : `${least} months or more`} of ${s.year}: about ${num(row[1])} km².`; };
+export function seasonHtml(l: Lake, s: Seasons): string {
+  const all = s.months, low = all[0][1], high = all[all.length - 1][1];
+  return `<div class="lk-seasons"><h3>Its shore moves with the seasons</h3><p>Satellites saw open water on about ${num(low)} km² all through ${s.year}, and on ${num(high)} km² at least part of that year.</p>
+    <div class="lk-season-row"><button type="button" class="btn btn-small" id="lk-play" aria-pressed="false">▶ Fill and empty</button><input type="range" id="lk-season" min="0" max="${all.length - 1}" value="${all.length - 1}" aria-label="How many months of ${s.year} the land was under water" aria-describedby="lk-season-says" /></div>
+    <p id="lk-season-says" role="status">${esc(seasonSays(s, 1))}</p>
+    <p class="lk-legend"><span>${SEASON_COLORS.map(([, c]) => `<i class="lk-season-key" style="background:${c}"></i>`).join("")} water for 1 to 12 months</span><span><i class="lk-keyever"></i>water seen there at some time since 1984 (${num(s.ever[0])} km²)</span><span><i class="lk-key lk-key0"></i>outline we count as the lake</span></p>
+    <p class="rv-care">This shows how long each place was under water, not one month after another. ${esc(l.seasonNote || "")}</p></div>`;
 }
 
 /** A crater lake in words: what reaches it, and what does not. */
@@ -150,9 +162,9 @@ export function mapSays(doc: LakeDoc, st: MapState): string {
 /** What the two colors of basins leave out. */
 export function flowSays(l: Lake, doc: LakeDoc): string {
   if (doc.topo) return craterSays(l, doc.topo);
-  const out = l.outflow ? `River out: ${l.outflow}.` : "";
-  if (!doc.flow?.in) return `${out} The land that drains into this lake is much smaller than one of these basins, so it is not drawn, and some streams of the basin at the outlet may run into the lake.`.trim();
-  return `${l.inflows?.length ? `Rivers in, among others: ${l.inflows.join(", ")}. ` : ""}${out}${l.id === "bl-0006" ? " The water of the upper Great Lakes comes in by the Detroit River; their own land is not colored." : ""} The basin at the outlet is colored whole, though some of its streams may run into the lake.`;
+  const out = l.outflow ? `River out: ${l.outflow}.` : l.outflowNote || "";
+  if (!doc.flow?.in) return `${l.inflows?.length ? `Rivers in: ${l.inflows.join(", ")}. ` : ""}${out} The land that drains into this lake is much smaller than one of these basins, so it is not drawn, and some streams of the basin at the outlet may run into the lake.`.trim();
+  return `${l.inflows?.length ? `Rivers in, among others: ${l.inflows.join(", ")}. ` : ""}${out}${doc.flow.out ? " The basin at the outlet is colored whole, though some of its streams may run into the lake." : ""}`;
 }
 
 export function legendHtml(doc: LakeDoc, st: MapState): string {
@@ -188,12 +200,32 @@ const KINDS: Record<string, string> = { measured: "measured", published: "publis
 const src = (doc: LakePages, id?: string) => { const s = id ? doc.sources[id] : null; return s ? `<a href="${esc(s.u)}">${esc(s.n)}</a>` : ""; };
 const value = (f: LakeFact) => `${typeof f.value === "number" ? num(f.value) : esc(f.value)}${f.unit ? ` ${esc(f.unit)}` : ""}`;
 
-export function factsHtml(l: Lake, pages: LakePages): string {
+const plainRiver = (n: string) => n.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/^(st\.|saint) /, "saint ").replace(/^stung /, "").replace(/ river$/, "").trim();
+/** The river basins along the shore by their river. "Lower Semliki" and "Chari near Blangwa" are of that river, tributaries and stretches of coast are not. */
+export function riversOf(basins: [number, string][], nameOf: (id: number, pfaf: string) => string): Map<string, number> {
+  const out = new Map<string, number>(), loose: [string, number][] = [];
+  for (const [id, pfaf] of basins) {
+    const n = plainRiver(nameOf(id, pfaf)), m = /^(?:lower )?([^,]+?)(?: (?:near|at) .+)?$/.exec(n);
+    if (!m || /^(tributary|lake|basin|coast|river) |basin| and /.test(n)) continue;
+    if (m[1] !== n) loose.push([m[1], id]); else if (!out.has(n)) out.set(n, id);
+  }
+  for (const [n, id] of loose) if (!out.has(n)) out.set(n, id);
+  return out;
+}
+/** "Shire, to the Zambezi": the river links to its basin, when we know it, and a lake named after it to its page. */
+export function waterHtml(text: string, basin: number | undefined, pages: LakePages, self = ""): string {
+  const m = /^([^,(]+?)(?=\s*[,(]|$)([\s\S]*)$/.exec(text);
+  const rest = (t: string) => esc(t).replace(/Lake [A-Z]\p{L}+/gu, (n) => { const to = pages.lakes.find((x) => x.name === n && x.id !== self); return to ? `<a href="${lakeUrl(to)}">${n}</a>` : n; });
+  return m && basin ? `<a href="/river?basin=${basin}">${esc(m[1])}</a>${rest(m[2])}` : rest(text);
+}
+const riverIn = (text: string, rivers: Map<string, number>) => rivers.get(plainRiver(text.replace(/\s*[,(][\s\S]*$/, "")));
+
+export function factsHtml(l: Lake, pages: LakePages, rivers: Map<string, number> = new Map(), way?: number): string {
   const row = (what: string, val: string, kind: string, from: string, note = "") => `<tr><th scope="row">${esc(what[0].toUpperCase() + what.slice(1))}</th><td>${val}${note ? `<div class="rv-care">${esc(note)}</div>` : ""}</td><td>${kind ? `<span class="lk-kind is-${kind}">${KINDS[kind]}</span> ` : ""}${from}</td></tr>`;
   return `<table class="lk-facts"><thead><tr><th scope="col">What</th><th scope="col">Value</th><th scope="col">Where it comes from</th></tr></thead><tbody>
     ${l.facts.map((f) => row(f.what, value(f), f.kind, src(pages, f.source), f.note)).join("")}
-    ${l.inflows ? row("rivers in, among others", esc(l.inflows.join(", ")), "", src(pages, l.inflowSource)) : l.inflowsNote ? row("rivers in", esc(l.inflowsNote), "", src(pages, l.outflowSource)) : ""}
-    ${l.outflow ? row("river out", esc(l.outflow), "", src(pages, l.outflowSource)) : ""}</tbody></table>
+    ${l.inflows ? row("rivers in, among others", l.inflows.map((n) => waterHtml(n, riverIn(n, rivers), pages, l.id)).join(", "), "", src(pages, l.inflowSource)) : l.inflowsNote ? row("rivers in", esc(l.inflowsNote), "", src(pages, l.outflowSource)) : ""}
+    ${l.outflow ? row("river out", waterHtml(l.outflow, way, pages, l.id), "", src(pages, l.outflowSource)) : l.outflowNote ? row("river out", esc(l.outflowNote), "", src(pages, l.outflowSource)) : ""}</tbody></table>
     <p class="rv-care">“Modeled” values are calculated from maps of the land, not measured in the lake. What no source tells us is left out.</p>`;
 }
 
@@ -203,9 +235,9 @@ export function rowHtml(r: LakeRow, open: boolean, withMap = true): string {
   const { s, d } = r, e = EVIDENCE.find((x) => x.id === r.ev)!;
   return `<li class="lk-row"><button type="button" data-sp="${esc(s.key)}" aria-expanded="${open}"><span class="lk-name">${s.common ? `<strong>${esc(s.common)}</strong> ` : ""}<em>${esc(s.name)}</em>${kindHtml(s, esc)}</span>
       <span class="lk-tags">${onlyHere(r) && withMap ? `<span class="life-badge lk-only">Only in this lake</span>` : ""} ${standingBadgeHtml(s, esc)} ${iucnHtml(s.iucn, esc)}${withMap && r.ev !== "published" ? ` <span class="lk-ev is-${r.ev}" title="${esc(e.about)}">${esc(e.name)}</span>` : ""}</span>
-      <span class="lk-nums">${many(s.count, "record")} <small>${esc(yearsText(s))}</small></span></button>
+      <span class="lk-nums">${many(s.count, "record")} <small>${esc(yearsText(s))}</small></span></button><a class="lk-go" href="${esc(pageOfSpecies(s))}" aria-label="${esc(s.name)}: species page and world map" title="Species page and world map">Species page</a>
     ${open ? `<div class="lk-more"><p>${esc(s.why || "Nothing we have says people brought it.")}</p>${withMap ? `<p>${esc(e.about)} Records: ${esc(whereText(d))}.</p>${d.only === 1 ? `<p>At least four in five of its records in the whole world are from this lake, so we take it to live mostly here. That is our reading of the records, not a published statement.</p>` : ""}` : `<p>Records: ${[d.z[0] ? `${num(d.z[0])} from rivers and streams close to the shore, by their labels` : "", d.z[1] ? `${num(d.z[1])} farther up the drainage` : ""].filter(Boolean).join(", ")}.</p>`}
-      <p class="rv-actions">${withMap && d.p?.length ? `<button type="button" class="btn btn-small btn-primary" data-show="${esc(s.key)}">Show on the lake map</button>` : ""}<a class="btn btn-small" href="${esc(pageOfSpecies(s))}">Species page and world map</a></p></div>` : ""}</li>`;
+      <p class="rv-actions">${withMap && d.p?.length ? `<button type="button" class="btn btn-small btn-primary" data-show="${esc(s.key)}">Show on the lake map</button>` : ""}<a class="btn btn-small" href="${esc(pageOfSpecies(s))}">Species page and world map</a><a class="btn btn-small" href="${esc(genusUrl(s.name.split(" ")[0]))}">The genus ${esc(s.name.split(" ")[0])}</a></p></div>` : ""}</li>`;
 }
 
 /** What decides where a record goes, in words: the rules of lake_life.py. */
@@ -226,7 +258,7 @@ export function rulesHtml(l: Lake, doc: LakeDoc, pages: LakePages): string {
 
 /** The table to take away. The lake's FishBase list may not be passed on (CC BY-NC), so what rests on it is left out. */
 export function csvOf(l: Lake, doc: LakeDoc, rows: LakeRow[], around: LakeRow[], pages: LakePages, origin: string): string {
-  const open = l.listSource !== "fishbase", cell = (v: any) => { const t = String(v ?? ""); return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
+  const open = !["fishbase", "fb-range"].includes(l.listSource || ""), cell = (v: any) => { const t = String(v ?? ""); return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
   const head = ["scientific_name", "everyday_name", "group", "family", "catalogue_of_life_key", "where", ...(open ? ["evidence", "only_in_this_lake", "standing"] : []), "iucn_red_list", "records_in_outline", "records_on_shore", "records_nearby_label", "records_river_at_shore", "records_elsewhere_in_drainage", "first_year", "last_year"];
   const line = (r: LakeRow, far: boolean) => [r.s.name, r.s.common, groupName(r.s.group), r.s.family, r.s.key, far ? "surrounding drainage only" : sum(r.d.z.slice(0, 1)) ? "lake" : "beside the lake only", ...(open ? [far ? "" : r.ev, !far && onlyHere(r) ? "yes" : "", labelName(r.s)] : []), r.s.iucn, ...(far ? ["", "", "", r.d.z[0], r.d.z[1]] : [r.d.z[0], r.d.z[1], r.d.z[2], "", ""]), r.s.first || "", r.s.last || ""];
   const about = [`${l.name} (${l.id}), species recorded in and around it. ${origin}${lakeUrl(l)}`, `Records: GBIF.org, read through its search on ${doc.read}. Largest datasets: ${doc.datasets.map(([k, t, n]) => `${t} (https://www.gbif.org/dataset/${k}, ${n})`).join("; ")}`,
@@ -268,11 +300,13 @@ async function start(): Promise<void> {
   document.title = `${lake.name}: its fishes, shores and facts · basinmap.org`;
   $("lk-title").textContent = lake.name;
   const other = lake.names.filter((n) => !lake.name.includes(n));
-  $("lk-where").textContent = [lake.type, inWords(lake.countries.map(countryName)), lake.system ? `one of the ${lake.system}` : "", other.length ? `also called ${inWords(other.slice(0, 4))}` : ""].filter(Boolean).join(" · ");
+  const inCountry = (c: string) => `<a href="/?dataset=${encodeURIComponent(mainMapOf(doc))}&amp;report=country&amp;country=${esc(c)}">${esc(countryName(c))}</a>`;
+  $("lk-where").innerHTML = [esc(lake.type), inWords(lake.countries.map(inCountry)), lake.system ? `one of the ${esc(lake.system)}` : "", other.length ? `also called ${esc(inWords(other.slice(0, 4)))}` : ""].filter(Boolean).join(" · ");
   const tall = doc.box[3] - doc.box[1] > (doc.box[2] - doc.box[0]) * 0.7;
+  const hole = lake.hollow ? "hollow" : "crater";
   const mapped = rows.filter((r) => r.d.p?.length && r.ev !== "uncertain").sort((a, b) => a.s.name.localeCompare(b.s.name));
   out.innerHTML = `<p class="rv-lead">${esc(lake.intro)}</p>
-    <dl class="lk-big"><div><dt>species recorded in the lake</dt><dd>${num(c.here)}</dd><p>${esc(c.animals)}</p></div>
+    <dl class="lk-big"><div><dt>species recorded in the lake</dt><dd>${num(c.here)}</dd><p>${esc(c.animals)}${doc.unseen.length > c.here ? `. <a href="#unseen">${num(doc.unseen.length)} more are on its list</a>` : ""}</p></div>
       <div><dt>known only from this lake</dt><dd>${c.endemic ? num(c.endemic) : "–"}</dd><p>${c.endemic ? `says ${esc(listName)}` : "none by the list we use"}</p></div>
       <div><dt>brought in by people</dt><dd>${num(c.introduced)}</dd><p>with records here</p></div>
       <div><dt>only in the rivers around it</dt><dd>${num(around.length)}</dd><p>not counted for the lake</p></div></dl>
@@ -285,21 +319,21 @@ async function start(): Promise<void> {
         ${doc.shoals ? `<p class="rv-care">${esc(shoalsSay(doc.shoals))} ${src(pages, lake.shoalSource)}</p>` : `<p class="rv-care">Shoals and banks inside the lake are not on this map: we have no open depth measurements for it yet.</p>`}</div>
       <div class="lk-pic"><p class="lk-main"><a class="btn btn-primary" id="lk-main">Open on the main map</a> <span class="rv-care">with every layer and the land around the lake</span></p>
         <div class="lk-frame"><div id="lk-pic"></div><div id="lk-live" hidden></div><div class="lk-zoom"><button type="button" data-zoom="1" aria-label="Zoom in">+</button><button type="button" data-zoom="-1" aria-label="Zoom out">−</button></div></div>
-        <div id="lk-tools" hidden><div class="life-chips" role="group" aria-label="Background"><button type="button" class="life-chip on" data-land="terrain" aria-pressed="true">Terrain</button><button type="button" class="life-chip" data-land="satellite" aria-pressed="false">Satellite</button><button type="button" class="life-chip" data-whole="0">${doc.topo ? "The crater" : "The lake"}</button><button type="button" class="life-chip" data-whole="1">${doc.topo ? "The land around" : doc.flow?.in ? "All the land that drains to it" : "The way its water leaves"}</button>${doc.topo ? `<button type="button" class="life-chip" data-tilt="1" aria-pressed="false">Tilt</button>` : ""}</div>
-          <p class="lk-layers">${[doc.topo ? ["topo", "Heights and the crater’s edge"] : ["basins", "Basins of rivers in and out"], ["rivers", "Rivers"], ["lakes", "Other lakes"], ["names", "Names"]].map(([id, t]) => `<label class="lk-check"><input type="checkbox" data-layer="${id}" checked /> ${t}</label>`).join("")}</p>
-          <p class="lk-legend lk-flow">${doc.topo ? `<span><i style="--c:${RIM_COLOR}"></i>edge of the land that drains into the lake</span><span><i class="lk-keycontour"></i>same height, a line every ${doc.topo.step} m</span>` : `${doc.flow?.in ? `<span><i style="--c:${IN_COLOR}"></i>its rivers run into the lake</span>` : ""}<span><i style="--c:${OUT_COLOR}"></i>the lake’s water leaves through here</span>`}</p>
-          <p class="rv-care">${doc.topo ? "" : `${esc(flowSays(lake, doc))} `}Click ${doc.topo ? "" : "a basin, "}a river, a dot or another lake for more.</p></div>${doc.topo ? `<p>${esc(craterSays(lake, doc.topo))}</p>${cutSvg(lake, doc.topo)}` : ""}
-        <p class="rv-care">Lake outline: HydroLAKES (CC BY 4.0). ${doc.topo ? "Heights: made from Copernicus WorldDEM-30 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA; all rights reserved. They follow the treetops, not the ground, so they are good to some 10 m." : "Basins: HydroBASINS."}<span id="lk-towns"> Towns: GeoNames.</span> North is up.</p></div></section>
+        <div id="lk-tools" hidden><div class="life-chips" role="group" aria-label="Background"><button type="button" class="life-chip on" data-land="terrain" aria-pressed="true">Terrain</button><button type="button" class="life-chip" data-land="satellite" aria-pressed="false">Satellite</button><button type="button" class="life-chip" data-whole="0">${doc.topo ? `The ${hole}` : "The lake"}</button><button type="button" class="life-chip" data-whole="1">${doc.topo ? "The land around" : doc.flow?.in ? "All the land that drains to it" : "The way its water leaves"}</button>${doc.topo ? `<button type="button" class="life-chip" data-tilt="1" aria-pressed="false">Tilt</button>` : ""}</div>
+          <p class="lk-layers">${[doc.topo ? ["topo", `Heights and the edge of the ${hole}`] : ["basins", "Basins of rivers in and out"], ["rivers", "Rivers"], ["lakes", "Other lakes"], ["names", "Names"], ...(doc.seasons ? [["seasons", "Water by season"]] : [])].map(([id, t]) => `<label class="lk-check"><input type="checkbox" data-layer="${id}" checked /> ${t}</label>`).join("")}</p>
+          <p class="lk-legend lk-flow">${doc.topo ? `<span><i style="--c:${RIM_COLOR}"></i>edge of the land that drains into the lake</span><span><i class="lk-keycontour"></i>same height, a line every ${doc.topo.step} m</span>` : `${doc.flow?.in ? `<span><i style="--c:${IN_COLOR}"></i>its rivers run into the lake</span>` : ""}${doc.flow?.out ? `<span><i style="--c:${OUT_COLOR}"></i>the lake’s water leaves through here${lake.reverses ? ", and comes back in the rains" : ""}</span>` : ""}`}</p>
+          <p class="rv-care">${doc.topo ? "" : `${esc(flowSays(lake, doc))} `}Click ${doc.topo ? "" : "a basin, "}a river, a dot or another lake for more.</p></div>${doc.topo ? `<p>${esc(craterSays(lake, doc.topo))}</p>${cutSvg(lake, doc.topo)}` : ""}${doc.seasons ? seasonHtml(lake, doc.seasons) : ""}
+        <p class="rv-care">Lake outline: HydroLAKES (CC BY 4.0)${doc.seasons ? `, widened by the water of ${doc.seasons.year}. ${src(pages, "gsw")}` : ""}. ${doc.topo ? "Heights: made from Copernicus WorldDEM-30 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under COPERNICUS by the European Union and ESA; all rights reserved. They follow the treetops, not the ground, so they are good to some 10 m." : "Basins: HydroBASINS."}<span id="lk-towns"> Towns: GeoNames.</span> North is up.</p></div></section>
     <section class="rv-sec" id="species" aria-labelledby="sp-h"><h2 id="sp-h">Species of the lake</h2><p class="rv-sub" id="lk-sub"></p>
       <div class="life-chips" id="lk-groups"></div><div class="life-chips" id="lk-stand"></div><div class="life-chips" id="lk-evs"></div>
       <div class="col-find"><label class="sr-only" for="lk-q">Find a species of this lake</label><input id="lk-q" type="search" placeholder="Find a species here" autocomplete="off" spellcheck="false" /><button type="button" class="btn btn-small" id="lk-csv">Download the list (CSV)</button></div>
       <ul class="lk-list" id="lk-list"></ul><div id="lk-all"></div></section>
-    ${doc.unseen.length ? `<section class="rv-sec" id="unseen"><details><summary><h2>On the list, without a record in the lake: ${doc.unseen.length}</h2></summary><p class="rv-sub">${src(pages, lake.listSource)} names these for the lake. GBIF has no record of them in it that we could place, or has them under a name we could not match.</p>
+    ${doc.unseen.length ? `<section class="rv-sec" id="unseen"><details${doc.unseen.length > c.here ? " open" : ""}><summary><h2>On the list, without a record in the lake: ${doc.unseen.length}</h2></summary><p class="rv-sub">${src(pages, lake.listSource)} names these for the lake. GBIF has no record of them in it that we could place, or has them under a name we could not match.</p>
       <ul class="bag-places gn-cols">${doc.unseen.map(([n, st, near]) => `<li><em>${esc(n)}</em> <span class="rv-care">${st === "endemic" ? "only in this lake" : esc(st)}${near ? ", recorded in the rivers around" : ""}</span></li>`).join("")}</ul></details></section>` : ""}
     <section class="rv-sec" id="around" aria-labelledby="ar-h"><h2 id="ar-h">Only in the rivers around it</h2><p class="rv-sub">${many(around.length, "species", "species")} recorded in the ${lake.catchment === "crater" ? "rivers near this lake" : "land that drains to this lake"}, with no record in the lake itself. They are not counted above.${lake.catchmentNote ? ` ${esc(lake.catchmentNote)}` : ""}</p>
       <ul class="lk-list" id="lk-around"></ul><div id="lk-around-all"></div>
       ${doc.basins.length ? `<p>River basins ${lake.catchment === "crater" ? "here" : "along its shores"}: ${doc.basins.map(([id, pfaf]) => { const n = riverNames ? nameOfBasin(riverNames, { hybas_id: String(id), pfaf_id: pfaf })?.name : ""; return `<a href="/river?basin=${id}">${esc(n || `basin ${id}`)}</a>`; }).join(" · ")}</p>` : ""}</section>
-    <section class="rv-sec" id="facts" aria-labelledby="fa-h"><h2 id="fa-h">The lake in numbers</h2>${factsHtml(lake, pages)}</section>
+    <section class="rv-sec" id="facts" aria-labelledby="fa-h"><h2 id="fa-h">The lake in numbers</h2>${factsHtml(lake, pages, riversOf(doc.basins, (id, pfaf) => (riverNames && nameOfBasin(riverNames, { hybas_id: String(id), pfaf_id: pfaf })?.name) || ""), doc.flow?.way[0]?.[0])}</section>
     <section class="rv-sec" id="how" aria-labelledby="how-h"><h2 id="how-h">How we decide what lives in the lake</h2>${rulesHtml(lake, doc, pages)}
       <h3>Where the records come from</h3><p>GBIF, read on ${new Date(`${doc.read}T12:00:00Z`).toLocaleDateString("en-US", { dateStyle: "long" })}: ${many(doc.sets, "dataset")}. The largest: ${doc.datasets.slice(0, 8).map(([k, t, n]) => `<a href="https://www.gbif.org/dataset/${esc(k)}">${esc(t)}</a> (${num(n)})`).join(", ")}.</p></section>`;
   $("lk-sub").innerHTML = `${many(c.here, "species", "species")} counted. ${c.possible || c.uncertain ? `${[c.possible ? `${c.possible} possible` : "", c.uncertain ? `${c.uncertain} that need checking` : ""].filter(Boolean).join(" and ")} are listed but not counted.`.replace(/^(1 [a-z ]+) are /, "$1 is ").replace("1 that need ", "1 that needs ") : ""} Few records do not mean few fish, and no record does not mean none.`;
@@ -394,6 +428,23 @@ async function start(): Promise<void> {
     }
   });
   $("lk-one").addEventListener("change", (e: any) => { if (state.mode === "dots" && doc.shore) state.mode = "shore"; show(e.target.value); });
+  const season = doc.seasons;
+  if (season) {
+    const slider = $("lk-season"), set = () => {
+      const least = season.months[Number(slider.value)][0];
+      $("lk-season-says").textContent = seasonSays(season, least); live?.season(least);
+      $("lk-pic").querySelectorAll(".lk-season").forEach((p: any) => { p.style.display = Number(p.dataset.m) >= least ? "" : "none"; });
+    };
+    let timer = 0, step = -1;
+    const stop = () => { window.clearInterval(timer); timer = 0; $("lk-play").textContent = "▶ Fill and empty"; $("lk-play").setAttribute("aria-pressed", "false"); };
+    slider.addEventListener("input", () => { stop(); set(); });
+    $("lk-play").addEventListener("click", () => {
+      if (timer) { stop(); return; }
+      $("lk-play").textContent = "❚❚ Stop"; $("lk-play").setAttribute("aria-pressed", "true");
+      let turns = 0;
+      timer = window.setInterval(() => { const at = Number(slider.value) + step; if (at < 0 || at >= season.months.length) { step = -step; if (++turns > 4) stop(); return; } slider.value = String(at); set(); }, 650);
+    });
+  }
   $("lk-tools").addEventListener("change", (e: any) => { if (e.target.dataset.layer) live?.show(e.target.dataset.layer, e.target.checked); });
   $("lk-shoals")?.addEventListener("change", (e: any) => { state.shoals = e.target.checked; drawMap(); });
   $("lk-q").addEventListener("input", (e: any) => { filter.query = e.target.value; drawList(); });
@@ -413,7 +464,7 @@ async function start(): Promise<void> {
     const box = $("lk-live"), frame = box.parentElement;
     box.hidden = false; box.style.height = `${$("lk-pic").getBoundingClientRect().height}px`; frame.classList.add("is-loading");
     try {
-      live = await liveMap(box, { lake, pages, outline: doc.outline, flow: doc.flow, topo: doc.topo, basins: doc.catchment.length ? doc.catchment : doc.basins, at: await dataAt(), esc, tell,
+      live = await liveMap(box, { lake, pages, outline: doc.outline, flow: doc.flow, topo: doc.topo, seasons: doc.seasons, basins: doc.catchment.length ? doc.catchment : doc.basins, at: await dataAt(), esc, tell,
         nameOf: (id, pfaf) => (riverNames ? nameOfBasin(riverNames, { hybas_id: id, pfaf_id: pfaf })?.name || "" : "") });
       frame.classList.add("is-live"); $("lk-pic").innerHTML = ""; $("lk-tools").hidden = false; $("lk-towns").hidden = true;
       drawMap();

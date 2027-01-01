@@ -66,10 +66,24 @@ class Zones(unittest.TestCase):
 
 class Files(unittest.TestCase):
     def test_every_lake_says_where_its_water_goes(self):
+        lakes = {l["id"]: l for l in json.loads((Path(lk.__file__).parent / "lake_registry.json").read_text(encoding="utf-8"))["lakes"]}
+        small = {"bl-0004", "bl-0005", "bl-0015", "bl-0023", "bl-0024"}  # their own land is smaller than one level 8 basin
         for f in lk.OUT.glob("lake-bl-*.json"):
-            flow = json.loads(f.read_text(encoding="utf-8"))["flow"]
-            self.assertTrue(flow["out"] and flow["way"], f.name)
-            self.assertEqual(flow["in"] is None, f.stem in ("lake-bl-0004", "lake-bl-0005"), f.name)  # crater lakes
+            flow, lake = json.loads(f.read_text(encoding="utf-8"))["flow"], lakes[f.stem[5:]]
+            self.assertEqual(bool(flow.get("out") and flow["way"]), not lake.get("outflowNote"), f.name)  # closed lakes have no way out
+            self.assertEqual(flow["in"] is None, lake["id"] in small, f.name)
+
+    def test_seasonal_lakes_grow_with_shorter_stays_of_the_water(self):
+        seen = 0
+        for f in lk.OUT.glob("lake-bl-*.json"):
+            s = json.loads(f.read_text(encoding="utf-8")).get("seasons")
+            if s:
+                seen += 1
+                areas = [a for _, a, _ in s["months"]]
+                self.assertEqual([s["months"][0][0], s["months"][-1][0]], [12, 1])
+                self.assertEqual(areas, sorted(areas))
+                self.assertGreaterEqual(s["ever"][0], areas[-1])
+        self.assertEqual(seen, 2)
 
     def test_only_slopes_inside_the_edge_drain_to_a_crater_lake(self):
         row = [0, 5, 9, 3, 1, 3, 9, 5, 0]  # a lake at 1 between two edges at 9

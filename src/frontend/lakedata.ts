@@ -6,9 +6,9 @@ import { decodeShape, type Ring } from "./minimap.ts";
 export interface LakeFact { what: string; value: number | string; unit: string; kind: "measured" | "published" | "modeled"; source: string; note?: string }
 export interface Lake {
   id: string; name: string; names: string[]; hylak: number[]; countries: string[]; intro: string; facts: LakeFact[]; type?: string; system?: string;
-  inflows?: string[]; inflowsNote?: string; outflow?: string; inflowSource?: string; outflowSource?: string; catchment: "basins" | "crater"; catchmentNote?: string; missing?: string;
+  inflows?: string[]; inflowsNote?: string; outflow?: string; inflowSource?: string; outflowSource?: string; catchment: "basins" | "crater"; catchmentNote?: string; outflowNote?: string; seasonNote?: string; reverses?: boolean; hollow?: boolean; missing?: string;
   notes?: { t: string; s: string }[]; list?: string; listSource?: string; listAbout?: string; shoalSource?: string; towns?: [string, number, number][]; box: number[]; drawn: number; basins: [number, string][];
-  outline: string; counts: { endemic: number; species: number };
+  outline: string; counts: { endemic: number; species: number; more: number };
 }
 export interface LakePages { sources: Record<string, { n: string; u: string; s?: string }>; lakes: Lake[] }
 

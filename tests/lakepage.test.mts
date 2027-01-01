@@ -28,7 +28,7 @@ test("every lake of the registry has a page, a file, a source for each fact, and
     assert.equal(docs.get(l.id)!.id, l.id);
     for (const f of l.facts) { assert.ok(pages.sources[f.source], `${l.name}: ${f.what}`); assert.ok(["measured", "published", "modeled"].includes(f.kind)); }
     const c = lakeCounts(all.get(l.id)!);
-    assert.deepEqual(l.counts, { species: c.here, endemic: c.endemic }, `${l.name}: run data-pipeline/lake_counts.mts`);
+    assert.deepEqual(l.counts, { species: c.here, endemic: c.endemic, more: docs.get(l.id)!.unseen.length }, `${l.name}: run data-pipeline/lake_counts.mts`);
   }
 });
 
