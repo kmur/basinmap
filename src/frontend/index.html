@@ -66,26 +66,19 @@
           <span class="brand-subtitle">A global atlas of freshwater biodiversity</span>
           <!-- 2026-12-15: on phones the release, DOI, Submit Observation and sign-in fold into this menu -->
           <button id="gsearch-btn" class="gsearch-btn" type="button" aria-expanded="false" aria-controls="gsearch" aria-label="Search fishes, maps, countries and stories">🔍</button>
-          <button id="header-menu-btn" class="header-menu-btn" type="button" aria-expanded="false" aria-controls="header-menu" aria-label="Menu: rivers, tools, papers, stories, killifish pages, citation and sign in">☰</button>
+          <button id="header-menu-btn" class="header-menu-btn" type="button" aria-expanded="false" aria-controls="header-menu" aria-label="Menu: rivers, lakes, tools, papers, stories, collectors, citation and sign in">☰</button>
         </div>
         <div id="header-menu" class="header-menu">
           <!-- 2026-12-26: the same ways through the site as on every other page (tests/sitenav.test.mts) -->
           <nav class="site-nav" aria-label="Site">
             <a href="/?map=1"><span class="nv-long">World map</span><span class="nv-short">Map</span></a>
             <a href="/river">Rivers</a>
+            <a href="/lakes">Lakes</a>
             <button id="btn-tools" type="button" aria-haspopup="dialog" title="What you can do here: screen a species, compare basins, check a list, and more"><span class="nv-long">Research tools</span><span class="nv-short">Tools</span></button>
             <a href="/papers" title="From a paper to Darwin Core: old names, today's names, and what GBIF lacks"><span class="nv-long">Papers and data</span><span class="nv-short">Papers</span></a>
             <a href="/stories.html" title="One-minute map stories: press play and the map tells it">Stories</a>
             <a href="/collector" title="Historical collectors and collections: who caught and who named the fishes">Collectors</a>
           </nav>
-          <details id="killi-menu" class="killi-menu">
-            <summary>Killifish</summary>
-            <nav class="killi-box" aria-label="Killifish pages">
-              <a href="/collector?group=killifishes"><strong>Killifish collectors</strong><span>Scheel, Roloff, Radda and more: what they found, and where</span></a>
-              <a href="/killi-names"><strong>Old names</strong><span>What Haplochilus, Roloffia or Rivulus is called today</span></a>
-              <a href="/bag"><strong>The name on the bag</strong><span>From a label to the river it came from</span></a>
-            </nav>
-          </details>
         <div class="status-pills">
           <!-- 2026-12-24: release and technical status, out of the header's way -->
           <details id="data-status" class="data-status">

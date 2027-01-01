@@ -11472,7 +11472,7 @@ function bindStage10Controls(): void {
     else revealPanel("left");
     setTimeout(() => getEl("provenance-card")?.scrollIntoView({ block: "start", behavior: "smooth" }), 350);
   }); // 2026-12-24
-  document.addEventListener("pointerdown", (e: any) => { for (const id of ["data-status", "killi-menu"]) { const box: any = getEl(id); if (box?.open && !box.contains(e.target)) box.open = false; } });
+  document.addEventListener("pointerdown", (e: any) => { const box: any = getEl("data-status"); if (box?.open && !box.contains(e.target)) box.open = false; });
   initGlobalSearch(); // 2026-12-15
   getEl("btn-species-view")?.addEventListener("click", () => void openViewSpecies()); // 2026-12-13
   getEl("records-away")?.addEventListener("click", () => fitRecords());
@@ -16312,7 +16312,7 @@ function toolAvailable(id: ToolId): boolean {
   if (id === "gaps") return option("select-metric", "sparse_records") && Boolean(state.manifest && (state.manifest.layers as any).species_basins);
   if (id === "satellite") return option("select-basemap", "gibs");
   if (id === "together") return state.datasets.length > 1;
-  if (id === "story" || id === "habitat" || id === "compare" || id === "bag" || id === "collectors" || id === "names" || id === "genus") return window.parent === window; // not inside the story maker
+  if (id === "story" || id === "habitat" || id === "compare" || id === "bag" || id === "collectors" || id === "killicollectors" || id === "names" || id === "genus") return window.parent === window; // not inside the story maker
   return true;
 }
 
@@ -16374,6 +16374,7 @@ async function runTool(id: ToolId): Promise<void> {
     window.location.href = rows.length && rows.length <= MOST ? comparePageUrl(rows.map((x: any) => x.key)) : "/compare";
   } else if (id === "bag") window.location.href = "/bag";
   else if (id === "collectors") window.location.href = "/collector";
+  else if (id === "killicollectors") window.location.href = "/collector?group=killifishes";
   else if (id === "names") window.location.href = "/killi-names";
   else if (id === "genus") window.location.href = "/genus";
   else if (id === "story") { // 2026-12-25: the maker opens on this view
