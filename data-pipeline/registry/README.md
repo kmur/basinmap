@@ -106,3 +106,4 @@ A relation:
 {"id": "r-0001", "type": "led", "from": "bm-0001", "to": "bm-0002", "context": "", "dates": {"from": 1865, "to": 1866}, "origin": "source",
  "review": "confirmed", "by": "…", "on": "2026-12-31", "evidence": [{"url": "…", "species": "…", "sensitive": false}]}
 ```
+- **Dams and groups of lakes** have a number here and everything else in `../lake_registry.json`; `check` compares the two. `created`, `impounds`, `drains-into` and `canal-to` come from there through `implied()`. A reservoir is a lake (`lake:bl-0032`), its dam an entity of its own.

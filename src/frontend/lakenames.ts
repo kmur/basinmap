@@ -30,6 +30,20 @@ export const LAKE_PAGES: [string, string, string[]][] = [
   ["bl-0025", "Lake Towuti", ["Towuti", "Danau Towuti"]],
   ["bl-0026", "Lake Ladoga", ["Ladoga", "Ladozhskoye Ozero", "Laatokka"]],
   ["bl-0027", "Lake Onega", ["Onega", "Onego", "Ääninen", "Onezhskoye Ozero"]],
+  ["bl-0028", "Lake Nicaragua", ["Nicaragua", "Cocibolca", "Lago Cocibolca", "Gran Lago de Nicaragua", "Lago de Nicaragua"]],
+  ["bl-0029", "Lake Managua", ["Managua", "Xolotlán", "Lago Xolotlán", "Lago de Managua"]],
+  ["bl-0030", "Lake Apoyo", ["Apoyo", "Laguna de Apoyo"]],
+  ["bl-0031", "Lake Xiloá", ["Xiloá", "Jiloá", "Laguna de Xiloá", "Laguna de Jiloá"]],
+  ["bl-0032", "Gatún Lake", ["Gatún", "Gatun", "Lago Gatún", "Lago Gatun"]],
+];
+
+/** Groups of lakes, which the search finds by name. In the registry: `groups`. */
+export const LAKE_GROUPS: [string, string, string[]][] = [
+  ["african-great-lakes", "African Great Lakes", ["Rift Valley lakes"]],
+  ["cameroon-crater-lakes", "Crater lakes of Cameroon", ["Cameroon volcanic line lakes"]],
+  ["nicaragua", "Lakes of Nicaragua", ["Nicaraguan lakes"]],
+  ["sulawesi", "Ancient lakes of Sulawesi", ["Malili lakes"]],
+  ["north-american-great-lakes", "North American Great Lakes", ["Great Lakes", "Laurentian Great Lakes"]],
 ];
 
 /** "Lake Malawi", "Lac Tanganyika", "Inle": the name without the word lake. */
@@ -41,6 +55,8 @@ export interface LakeHit { id: string; label: string; detail: string; url: strin
 export function lakePageHits(query: string): LakeHit[] {
   const q = fold(query.trim()), want = bareLake(query);
   if (want.length < 3) return [];
-  return LAKE_PAGES.filter(([, name, also]) => [name, ...also].some((n) => bareLake(n).startsWith(want) || fold(n).startsWith(q)))
+  const groups = LAKE_GROUPS.filter(([, name, also]) => q.length > 3 && [name, ...also].some((n) => fold(n).startsWith(q))).map(([slug, label]) => ({ id: slug, label, detail: "Lakes that lie together, each with its page", url: `/lakes?group=${slug}`, asked: /lake/.test(q) }));
+  const lakes = LAKE_PAGES.filter(([, name, also]) => [name, ...also].some((n) => bareLake(n).startsWith(want) || fold(n).startsWith(q)))
     .map(([id, label]) => ({ id, label, detail: "The lake itself: its species, shores and facts", url: `/lake?id=${id}`, asked: want !== q }));
+  return [...lakes, ...groups];
 }

@@ -86,6 +86,16 @@
     "release:[a-z0-9-]+@v[\\w.-]+"
    ],
    "note": "The map and its version, whose manifest names the GBIF download."
+  },
+  "dam": {
+   "label": "Dam",
+   "own": true,
+   "note": "With its dates, which stay apart, in lake_registry.json at the lake it made. The reservoir itself is a lake (bl-)."
+  },
+  "lake-group": {
+   "label": "Group of lakes",
+   "own": true,
+   "note": "Lakes that lie together; members in `groups` of lake_registry.json. Belonging to one says nothing of a shared history."
   }
  }
 }
