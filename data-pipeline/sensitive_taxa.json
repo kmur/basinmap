@@ -1,7 +1,7 @@
 {
   "about": "Stage 18: taxa treated as sensitive beyond IUCN CR, EN and VU (which every release flags from the species' own IUCN category). 'cites' lists CITES-listed taxa in the groups basinmap.org maps; 'trade' lists taxa targeted by collectors or the pet and aquarium trade (curated; add a short reason and a source for each). 'withheld' lists species whose authors keep the exact site back: basinmap.org shows no point of them at all, not even a public GBIF record, only the 'place' (a province); the same names stand in src/worker/sensitive.ts. Genus entries cover every species of the genus. Sensitive species stay mapped from public GBIF records; the flag affects what basinmap.org itself publishes from user submissions and lists (Stage 18 parts 2-3). Check 'cites' against the current CITES appendices (checklist.cites.org) when CITES amends them.",
   "sources": {
-    "cites": "CITES Appendices I, II and III (Appendix II entries for Dendrobatidae and Aromobatidae as listed since the 4 April 2017 appendices; no fishes of Cyprinodontiformes, Cichlidae, Melanotaeniidae, Poeciliidae, Channidae or Cyprinus are listed). Checked 2026-12-10 against a secondary list; confirm at checklist.cites.org."
+    "cites": "CITES Appendices I, II and III (Appendix II entries for Dendrobatidae and Aromobatidae as listed since the 4 April 2017 appendices; no fishes of Cyprinodontiformes, Cichlidae, Melanotaeniidae, Poeciliidae, Channidae or Cyprinus are listed). Checked 2026-12-10 against a secondary list; confirm at checklist.cites.org. Crocodylia (read 2027-01-01 in the Australian Government's list in force 7 February 2025; the changes of 5 March 2026 name none): the whole order is in Appendix II except what is in Appendix I. Species with some populations in each are given as I here; src/frontend/cites.ts names the populations. A species rank entry stands before its genus, because the first match wins."
   },
   "cites": [
     {"name": "Adelphobates", "rank": "genus", "appendix": "II"},
@@ -19,7 +19,35 @@
     {"name": "Allobates hodli", "rank": "species", "appendix": "II"},
     {"name": "Allobates myersi", "rank": "species", "appendix": "II"},
     {"name": "Allobates zaparo", "rank": "species", "appendix": "II"},
-    {"name": "Anomaloglossus rufulus", "rank": "species", "appendix": "II"}
+    {"name": "Anomaloglossus rufulus", "rank": "species", "appendix": "II"},
+    {"name": "Alligator sinensis", "rank": "species", "appendix": "I"},
+    {"name": "Caiman latirostris", "rank": "species", "appendix": "I"},
+    {"name": "Melanosuchus niger", "rank": "species", "appendix": "I"},
+    {"name": "Crocodylus acutus", "rank": "species", "appendix": "I"},
+    {"name": "Crocodylus intermedius", "rank": "species", "appendix": "I"},
+    {"name": "Crocodylus mindorensis", "rank": "species", "appendix": "I"},
+    {"name": "Crocodylus moreletii", "rank": "species", "appendix": "I"},
+    {"name": "Crocodylus niloticus", "rank": "species", "appendix": "I"},
+    {"name": "Crocodylus suchus", "rank": "species", "appendix": "I"},
+    {"name": "Crocodylus palustris", "rank": "species", "appendix": "I"},
+    {"name": "Crocodylus porosus", "rank": "species", "appendix": "I"},
+    {"name": "Crocodylus rhombifer", "rank": "species", "appendix": "I"},
+    {"name": "Crocodylus siamensis", "rank": "species", "appendix": "I"},
+    {"name": "Mecistops cataphractus", "rank": "species", "appendix": "I"},
+    {"name": "Mecistops leptorhynchus", "rank": "species", "appendix": "I"},
+    {"name": "Osteolaemus tetraspis", "rank": "species", "appendix": "I"},
+    {"name": "Osteolaemus osborni", "rank": "species", "appendix": "I"},
+    {"name": "Tomistoma schlegelii", "rank": "species", "appendix": "I"},
+    {"name": "Gavialis gangeticus", "rank": "species", "appendix": "I"},
+    {"name": "Crocodylus", "rank": "genus", "appendix": "II"},
+    {"name": "Mecistops", "rank": "genus", "appendix": "II"},
+    {"name": "Osteolaemus", "rank": "genus", "appendix": "II"},
+    {"name": "Alligator", "rank": "genus", "appendix": "II"},
+    {"name": "Caiman", "rank": "genus", "appendix": "II"},
+    {"name": "Melanosuchus", "rank": "genus", "appendix": "II"},
+    {"name": "Paleosuchus", "rank": "genus", "appendix": "II"},
+    {"name": "Gavialis", "rank": "genus", "appendix": "II"},
+    {"name": "Tomistoma", "rank": "genus", "appendix": "II"}
   ],
   "trade": [],
   "withheld": [

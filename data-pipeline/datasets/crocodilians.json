@@ -1,0 +1,57 @@
+{
+  "id": "crocodilians",
+  "title": "Crocodiles, alligators, caimans and gharials (Crocodylia)",
+  "theme": "Reptiles",
+  "description": "The nine living genera of crocodilians: the crocodiles of Africa, Asia, Australia and the Americas, alligators, caimans, the gharial and the false gharial. Fossil genera are left out. Every species is listed by CITES, and several are critically endangered.",
+  "taxa": [
+    {
+      "key": "3W3F",
+      "name": "Crocodylus",
+      "rank": "genus"
+    },
+    {
+      "key": "5MCX",
+      "name": "Mecistops",
+      "rank": "genus"
+    },
+    {
+      "key": "63H2M",
+      "name": "Osteolaemus",
+      "rank": "genus"
+    },
+    {
+      "key": "S5H",
+      "name": "Alligator",
+      "rank": "genus"
+    },
+    {
+      "key": "62JD5",
+      "name": "Caiman",
+      "rank": "genus"
+    },
+    {
+      "key": "5NKJ",
+      "name": "Melanosuchus",
+      "rank": "genus"
+    },
+    {
+      "key": "6CPK",
+      "name": "Paleosuchus",
+      "rank": "genus"
+    },
+    {
+      "key": "4MHN",
+      "name": "Gavialis",
+      "rank": "genus"
+    },
+    {
+      "key": "7XLL",
+      "name": "Tomistoma",
+      "rank": "genus"
+    }
+  ],
+  "coastal_snap_km": 0,
+  "land_snap_km": 2,
+  "offshore_max_km": 10,
+  "offshore_note": "Saltwater and American crocodiles swim along coasts: records more than 10 km offshore are left out. The order is cut to its living genera because the Catalogue of Life files hundreds of fossil ones under it. Limit chosen before the first build (2027-01-01)."
+}

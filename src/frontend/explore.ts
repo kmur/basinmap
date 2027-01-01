@@ -94,7 +94,7 @@ export interface DatasetEntry {
 }
 
 /** Stage 16: selector groups in a fixed order; anything else after them, by name. */
-export const THEME_ORDER = ["Fishes", "Amphibians", "Invertebrates", "Invasive species", "Regional", "Other"];
+export const THEME_ORDER = ["Fishes", "Amphibians", "Reptiles", "Invertebrates", "Invasive species", "Regional", "Other"];
 
 /**
  * Entries grouped by theme for the dataset selector: [[theme, entries], ...]. A catalog without themes
