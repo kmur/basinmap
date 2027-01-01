@@ -1984,7 +1984,8 @@ button.fc-label:hover { text-decoration: underline; }
 @media (max-width: 767px) {
   .place-bar.filter-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; right: 4.4rem; max-width: none; } /* clear of the zoom buttons */
   .place-bar.filter-chips::-webkit-scrollbar { display: none; }
-  .fc-chip, .fc-all, .fc-zoom { flex: none; }
+  .fc-chip, .fc-all, .fc-zoom, .fc-time { flex: none; }
+  .fc-long { display: none; }
   body.layer-picker-open .place-bar.filter-chips { display: none; }
 }
 
@@ -2020,6 +2021,7 @@ body.printing-report .report-jump { display: none !important; }
 /* 2026-12-21: "▶ Through time" in the chip strip, and the Through time strip under it (Spread over time on the map) */
 .fc-time { height: 26px; border-radius: 999px; border: 1px solid #0f766e; background: #0f766e; color: #fff; font: inherit; font-size: 0.76rem;
   padding: 0 0.7rem; cursor: pointer; box-shadow: 0 1px 4px rgba(15, 23, 42, 0.15); white-space: nowrap; }
+a.fc-time { display: inline-flex; align-items: center; flex: none; text-decoration: none; }
 .fc-time:hover, .fc-time:focus-visible { background: #0b5f59; outline: none; }
 .time-strip { position: absolute; left: 0.75rem; top: 6rem; z-index: 11; display: flex; align-items: center; gap: 0.4rem; flex-wrap: nowrap;
   width: min(600px, calc(100% - 4rem)); box-sizing: border-box; padding: 0.3rem 0.55rem; background: rgba(255, 255, 255, 0.95); border: 1px solid rgba(15, 23, 42, 0.15);
@@ -2442,6 +2444,11 @@ body.embed.sheet.demo-dock .inspector[data-sheet="half"] { height: calc((100vh -
 /* 2026-12-26: reports begin with the finding (glance.ts); the river page has the same parts */
 .sr-lead { margin: 0.7rem 0; font-size: 1.02rem; line-height: 1.5; color: var(--text-main); }
 .sr-empty { display: none; }
+.sr-explore { display: block; margin: 0.2rem 0 0.9rem; padding: 0.6rem 2.2rem 0.6rem 0.8rem; position: relative; border: 1px solid #0f766e; border-radius: 10px; background: #edf7f5; color: var(--text-main); text-decoration: none; line-height: 1.4; }
+.sr-explore strong { display: block; color: #0b5f59; }
+.sr-explore span { font-size: 0.85rem; }
+.sr-explore::after { content: "›"; position: absolute; right: 0.9rem; top: 50%; transform: translateY(-50%); font-size: 1.5rem; color: #0b5f59; }
+.sr-explore:hover, .sr-explore:focus-visible { background: #dcefeb; }
 .glance-say { margin: 0.2rem 0 0.6rem; font-size: 0.95rem; line-height: 1.45; }
 .glance-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.2rem, 1fr)); gap: 0.5rem; margin: 0.5rem 0; }
 .glance-tiles:has(> :nth-child(4):last-child) { grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); }

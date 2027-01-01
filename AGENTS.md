@@ -1331,3 +1331,8 @@ Steps 3 (map views and links to tools) and 4 (a list of gaps) of the plan are **
 - `keptSeries` in unmapped.ts: UFRGS, C. Fukakusa, July 2019, "Brazil" without a place, holds killifishes of Africa, Asia and South America: kept fish, counted in words only.
 - **Basins of one species shaded by records** (owner: "a species view would benefit from highlighting basins in addition to points ... esp for records that predate gps"): `syncOwnBasins` in app.ts, from `species_basins.json`, in the same purple shades (`SHADES`) as the areas read from labels; a basin with both counts them together (`basinRecords`). Only for one species, and only while the basins have no other coloring: a chosen coloring, a traced river, "Through time", a place filter and record filters go first. Not in embeds. "Hide" in the key takes both away until the reader asks again.
 - Labels give distances in German too ("78 km nordwestlich Kahama", "31km südl. Ipole"). A town's basin is taken only if it lies in the river system that the same label names (`otherSystem`): GBIF's "Kahama" drains to Lake Victoria, while the 86 labels say Malagarasi.
+
+## 2027-01-01: ways into the Habitat and Biotope Explorer (owner: "I cannot find out how to get to it from the species page or map"; staging)
+- In the strip it says "Habitat explorer", on a phone "Habitat", and comes first so that it shows without scrolling.
+- The species report names it near the top (`#sr-explore`) and again under "Habitat at a glance". On the map, "Habitat" (`habitatLinkHtml`) stands in the chip strip when one species is chosen, beside "Species page" in the box of a clicked dot, and in the species facts.
+- Only for a species with a river basin (`hasHabitatPage`), and never in an embed.

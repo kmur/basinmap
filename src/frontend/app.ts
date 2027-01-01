@@ -5786,7 +5786,8 @@ function renderFilterChips(): void {
   const about = !embedMode && state.keyEntries.length > 0 && window.matchMedia(`(max-width: ${SHEET_MAX_WIDTH}px)`).matches // phones: its card is off the map
     ? `<button type="button" class="fc-time" data-chip-act="about">${selectedRows().length === 1 ? "About this species" : "About these species"}</button>` : "";
   const toLake = pickedLake ? `<a class="fc-time" href="${escapeHtml(pickedLake.url)}">← ${escapeHtml(pickedLake.name)}</a>` : "";
-  const extra = toLake + about + (zoomIn ? `<button type="button" class="link-btn fc-zoom" data-chip-act="zoomplace">Zoom in to see the records</button>`
+  const habitat = habitatLinkHtml(selectedRows().length === 1 ? selectedRows()[0] : null, "fc-time", `Habitat<span class="fc-long">&nbsp;explorer</span>`); // first, so a phone shows it without scrolling the strip
+  const extra = toLake + habitat + about + (zoomIn ? `<button type="button" class="link-btn fc-zoom" data-chip-act="zoomplace">Zoom in to see the records</button>`
     : filteredTooFarOut() ? `<button type="button" class="fc-time" data-chip-act="zoomrecords" title="Filters work on single records, which are drawn from zoom ${recordsFromZoom()}">Zoom in to see these records</button>` : "")
     + (timePillWanted() ? `<button type="button" class="fc-time" data-chip-act="time" title="Color basins by the year this was first recorded there, and play it forward">▶ Through time</button>` : "")
     + (resetWanted() ? `<button type="button" class="fc-reset" data-chip-act="reset" title="Undo the colors, layers, filters and tracing you added. The map stays at this place.">↺ Reset map</button>` : "");
@@ -6395,6 +6396,7 @@ function renderSpeciesReport(body: any, title: any, r: any): void {
     <div id="sr-hero" aria-live="polite"></div>
     <p class="sr-lead">${commonNames(row, namesRanked).main ? `<strong>${escapeHtml(commonNames(row, namesRanked).main)}</strong>, <em>${escapeHtml(row.name)}</em>` : `<strong><em>${escapeHtml(row.name)}</em></strong>`}
       ${row.iucn ? `<span class="iucn-badge iucn-${escapeHtml(row.iucn)}">${escapeHtml(row.iucn)}</span>` : ""} ${citesBadgeHtml(citesFor(row), escapeHtml)}${row.authorship ? ` <span class="muted">${authorHtml(String(row.authorship), escapeHtml, { key: String(row.key), name: String(row.name) })}</span>` : ""}<br />${escapeHtml(speciesSentence({ records: Number(row.occurrence_count || 0), basins: Number(row.basin_count || 0), first: Number(row.first_year) || 0, last: Number(row.last_year) || 0, countries }))}</p>
+    ${hasHabitatPage(row) ? `<a class="sr-explore" id="sr-explore" href="${escapeHtml(habitatPageUrl(row.key))}"><strong>Habitat and Biotope Explorer</strong><span>Its home on one page: seasons, land, satellite pictures and its neighbors</span></a>` : ""}
     <div id="sr-about"></div>
     <p id="sr-after"></p>
     <div class="metric-grid">
@@ -6483,7 +6485,7 @@ async function fillSpeciesHabitat(row: any, r: any): Promise<void> {
   const chart = m && !bothSides(row) ? climateChartSvg({ air_temp_c: m.t || [], precip_mm: m.p || [] }, 460, 180) : "";
   box.innerHTML = `<h3>Habitat at a glance</h3><p class="glance-say">${escapeHtml(habitatSentence(rows, n, p!.set === "native" ? "native" : p!.set === "checked" ? "checked" : ""))}</p>${tilesHtml(tiles, escapeHtml)}
     ${chart ? `<div class="glance-chart">${chart}<p class="muted-note"><span class="glance-key" style="background:#93c5fd"></span> Rain, mm a month <span class="glance-key" style="background:#dc2626"></span> Air temperature, °C. The middle one of its basins, month by month.</p></div>` : ""}
-    <p class="muted-note">${escapeHtml(HABITAT_NOTE)} <button type="button" class="link-btn" id="sr-to-profile">All its environmental values</button></p>${embedMode ? "" : `<div class="btn-row"><a class="btn btn-small btn-ghost" href="${escapeHtml(habitatPageUrl(row.key))}">Its home river by river: seasons, satellite pictures, collecting places</a> <a class="btn btn-small btn-ghost" href="${escapeHtml(comparePageUrl([row.key]))}">Compare it with another species</a></div>`}`;
+    <p class="muted-note">${escapeHtml(HABITAT_NOTE)} <button type="button" class="link-btn" id="sr-to-profile">All its environmental values</button></p>${embedMode ? "" : `<div class="btn-row"><a class="btn btn-small btn-ghost" href="${escapeHtml(habitatPageUrl(row.key))}">See it river by river in the Habitat and Biotope Explorer</a> <a class="btn btn-small btn-ghost" href="${escapeHtml(comparePageUrl([row.key]))}">Compare it with another species</a></div>`}`;
   getEl("sr-to-profile")?.addEventListener("click", () => {
     const part = getEl("sr-profile-section");
     const fold: any = part?.querySelector("details");
@@ -6498,6 +6500,10 @@ const comparePageUrl = (keys: any[]): string => compareUrl(keys.map((k) => ({ da
 const tableSource = (...settings: string[]): string => csvSource(state.manifest, state.dataset ? String(state.dataset.title) : "", fullMapUrl(viewLink(false)), isoDate(new Date()), settings);
 /** Its page in the Habitat and Biotope Explorer (/habitat, habitat.ts). */
 const habitatPageUrl = (key: any): string => `/habitat?dataset=${encodeURIComponent(state.dataset ? String(state.dataset.id) : "default")}&species=${encodeURIComponent(String(key))}`;
+/** 2027-01-01: that page stands on river basins: a species without one has nothing there, and an embed stays where it is. */
+const hasHabitatPage = (row: any): boolean => !embedMode && Number(row?.basin_count) > 0;
+const habitatLinkHtml = (row: any, cls = "btn btn-small btn-ghost", label = "Habitat"): string => hasHabitatPage(row)
+  ? `<a class="${cls}" href="${escapeHtml(habitatPageUrl(row.key))}" title="Habitat and Biotope Explorer: its seasons, land, satellite pictures and neighbors">${label}</a>` : "";
 
 /** 2026-12-26: the species recorded in most of its basins, before only in the side panel. */
 async function fillSpeciesWith(row: any, r: any): Promise<void> {
@@ -13248,7 +13254,7 @@ function showDotPopup(map: any, maplibre: any, feats: any[], at: any, recordsZoo
     const head = one ? `<div class="tip-head"><em>${escapeHtml(one.label)}</em></div>${!embedMode && everydayName(one.row) ? `<div>${escapeHtml(everydayName(one.row))}</div>` : ""}<div class="muted">${num(total)} record${total === 1 ? "" : "s"} here</div>`
       : `<div class="tip-head">${num(total)} record${total === 1 ? "" : "s"} here${rich ? `, ${num(list.length)} species` : ""}</div>`;
     const rows = shown.filter((g) => g.label !== "Unidentified" || !waiting);
-    const acts = `<div class="dot-pick-actions">${one ? `<button type="button" class="btn btn-small btn-primary" data-dot-species="${escapeHtml(one.key)}">Species page</button>` : ""}<button type="button" class="btn btn-small" data-dot-zoom>Zoom to records</button>
+    const acts = `<div class="dot-pick-actions">${one ? `<button type="button" class="btn btn-small btn-primary" data-dot-species="${escapeHtml(one.key)}">Species page</button>${habitatLinkHtml(one.row)}` : ""}<button type="button" class="btn btn-small" data-dot-zoom>Zoom to records</button>
     ${basin ? `<button type="button" class="btn btn-small" data-dot-basin>Open this river basin</button>` : ""}</div>`; // under a list of species, which scrolls; above the genera of an embed
     popup.setHTML(`${head}
     ${rich ? "" : acts}
@@ -13334,7 +13340,7 @@ function showRecordPopup(map: any, maplibre: any, feats: any[], at: any): void {
     popup.setHTML(one
       ? `<div class="tip-head"><em>${escapeHtml(one.name)}</em></div>${!embedMode && everydayName(one.row) ? `<div>${escapeHtml(everydayName(one.row))}</div>` : ""}
       <div class="muted">${total > 1 ? `${num(total)} records here` : one.date ? `Recorded ${escapeHtml(one.date)}` : "1 record, no date"}${one.row ? "" : ". No species of this map is given."}</div>
-      ${one.row ? `<div class="dot-pick-actions">${link(one, "Species page", "btn btn-small btn-primary")}</div>`
+      ${one.row ? `<div class="dot-pick-actions">${link(one, "Species page", "btn btn-small btn-primary")}${habitatLinkHtml(one.row)}</div>`
         : known ? `<div class="dot-pick-actions"><a class="btn btn-small btn-primary" href="${escapeHtml(genusUrl(genus))}">Species of <em>${escapeHtml(genus)}</em></a></div>` : ""}${note}`
       : `<div class="tip-head">${today ? `${num(list.length)} species at this spot` : `${num(total)} records here. Species pages:`}</div>
       <ul class="tip-list tip-scroll">${list.slice(0, DOT_LIST_MAX).map((g) => `<li>${link(g, `<em>${escapeHtml(g.name)}</em>`, "") || `<em>${escapeHtml(g.name)}</em>`} <span class="muted">×${num(g.count)}</span></li>`).join("")}</ul>
@@ -13831,7 +13837,7 @@ function speciesInfoHtml(row: any, withPageButton = true): string {
       ${state.griis && griisSummary(state.griis, row.key, ccName) ? `<div class="muted-note griis-line" title="${escapeHtml(GRIIS_ABOUT)}">${escapeHtml(griisSummary(state.griis, row.key, ccName))} <span class="muted">Country-level only.</span></div>` : ""}
       ${links.length || inatSlot ? `<div class="species-links">${links.map((l: any) => `<a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(l.label)} ↗</a>`).join("")}${inatSlot}</div>` : ""}
       <div class="muted-note species-source">${escapeHtml(taxonomySource())}</div>
-      ${withPageButton ? `<div class="btn-row">${pageBtn}</div>` : ""}
+      ${withPageButton ? `<div class="btn-row">${pageBtn}${habitatLinkHtml(row)}</div>` : ""}
     </div>`;
 }
 
