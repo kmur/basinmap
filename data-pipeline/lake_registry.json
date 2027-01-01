@@ -581,6 +581,99 @@
   "feow-maracaibo": {
    "n": "Freshwater Ecoregions of the World: Maracaibo",
    "u": "https://www.feow.org/ecoregions/details/303"
+  },
+  "ohrid-2014": {
+   "n": "Wagner and others 2014, drilling Lake Ohrid. Scientific Drilling 17",
+   "u": "https://sd.copernicus.org/articles/17/19/2014/sd-17-19-2014.pdf"
+  },
+  "ohrid-trout": {
+   "n": "Vieira Madureira and others 2025, the Ohrid trout. Hydrobiology 4",
+   "s": "Vieira Madureira and others (2025)",
+   "u": "https://repository.ukim.mk/bitstreams/6e389059-55c3-4267-a259-e8ac6e0b9ab9/download"
+  },
+  "prespa-2018": {
+   "n": "Fishes of Greater Prespa Lake, 2013–2015. Acta Zoologica Bulgarica 70(2), 2018",
+   "u": "https://acta-zoologica-bulgarica.eu/downloads/acta-zoologica-bulgarica/2018/70-2-203-209.pdf",
+   "s": "a survey of 2013–2015"
+  },
+  "prespa-2022": {
+   "n": "Fishes of Greater Prespa Lake 2022. Fisheries & Aquatic Life",
+   "u": "https://fal.infish.com.pl/index.php/FisheriesAndAquaticLife/article/download/798/796"
+  },
+  "albania-2025": {
+   "n": "Dhora 2025, fishes of Albania’s major lakes. European Journal of Environmental Sciences 15(2)",
+   "u": "https://www.ejes.cz/index.php/ejes/article/download/1359/401/5746"
+  },
+  "lanao-2019": {
+   "n": "Journal of Threatened Taxa 11(7), 2019, the cyprinids of Lake Lanao and lakes around it",
+   "u": "https://threatenedtaxa.org/index.php/JoTT/article/download/4851/6306/23788?inline=1"
+  },
+  "lanao-2014": {
+   "n": "Ismail and others 2014, the endemic cyprinids of Lake Lanao. Environmental Biology of Fishes",
+   "u": "https://link.springer.com/article/10.1007/s10641-013-0163-1"
+  },
+  "iucn-2020": {
+   "n": "IUCN, Red List update of December 2020",
+   "u": "https://iucn.org/node/18057?language=en"
+  },
+  "iaglr-bangweulu": {
+   "n": "Great Lakes of the World: Lake Bangweulu (IAGLR)",
+   "u": "https://iaglr.org/lakes/profile/bangweulu"
+  },
+  "fao-bangweulu": {
+   "n": "FAO Fisheries Technical Paper 426, Lake Bangweulu",
+   "u": "https://www.fao.org/4/y5056e/y5056e0c.htm"
+  },
+  "feow-bangweulu": {
+   "n": "Freshwater Ecoregions of the World: Bangweulu–Mweru",
+   "u": "https://feow.org/ecoregions/details/544"
+  },
+  "peten-drill": {
+   "n": "Hodell and others 2006, the Lake Petén Itzá Scientific Drilling Project. Scientific Drilling 3",
+   "u": "https://boris.unibe.ch/87880/1/sd-3-25-2006.pdf"
+  },
+  "peten-2023": {
+   "n": "Communications Earth & Environment 2023, sediments of Lake Petén Itzá",
+   "u": "https://link.springer.com/10.1038/s43247-023-00726-4"
+  },
+  "peten-fish": {
+   "n": "Baldizón Reyes 2004, people and the fishes of Lake Petén Itzá (thesis, Universidad del Valle de Guatemala)",
+   "u": "https://repositorio.uvg.edu.gt/bitstreams/9fb21630-6d44-426c-b440-f75002ae4f67/download",
+   "s": "Baldizón Reyes (2004)"
+  },
+  "petenia": {
+   "n": "Méndez and others 2011, Petenia splendida in Lake Petén Itzá. Revista de Biología Tropical 59(3)",
+   "u": "https://www.redalyc.org/pdf/449/44922150022.pdf"
+  },
+  "gslep": {
+   "n": "Utah Division of Wildlife Resources, Great Salt Lake Ecosystem Program",
+   "u": "https://wildlife.utah.gov/gslep/about.html"
+  },
+  "tahoe-facts": {
+   "n": "UC Davis, Tahoe: State of the Lake Report 2022",
+   "u": "https://tahoe.ucdavis.edu/sites/g/files/dgvnsk4286/files/inline-files/3_AboutTahoe_2022_0.pdf"
+  },
+  "tahoe-sierra": {
+   "n": "Sierra Nevada Ecosystem Project, fishes (USGS DDS-43, volume II, chapter 33)",
+   "u": "https://pubs.usgs.gov/dds/dds-43/VOL_II/VII_C33.PDF",
+   "s": "the Sierra Nevada Ecosystem Project"
+  },
+  "tahoe-web": {
+   "n": "UC Davis, species of Lake Tahoe’s food web",
+   "u": "https://tahoe.ucdavis.edu/sites/g/files/dgvnsk4286/files/inline-files/Species%20of%20Lake%20Tahoe%27s%20Aquatic%20Food%20Web.pdf"
+  },
+  "tahoe-time": {
+   "n": "UC Davis, timeline of species brought to Lake Tahoe",
+   "u": "https://tahoe.ucdavis.edu/sites/g/files/dgvnsk4286/files/inline-files/Invasive%20Species%20Timeline%20-%20For%20Printer%20With%20Goldfish.pdf"
+  },
+  "ager": {
+   "n": "Ager 1971, the fishes of Lake Okeechobee, Florida. Quarterly Journal of the Florida Academy of Sciences 34",
+   "u": "https://biodiversitylibrary.org/part/91530",
+   "s": "Ager (1971)"
+  },
+  "okee-model": {
+   "n": "South Florida Water Management District, Lake Okeechobee conceptual model",
+   "u": "https://www.sfwmd.gov/sites/default/files/documents/conceptual_model.pdf"
   }
  },
  "groups": [
@@ -6840,6 +6933,913 @@
      "Schizodon fasciatus"
     ]
    }
+  },
+  {
+   "id": "bl-0048",
+   "name": "Lake Ohrid",
+   "names": [
+    "Ohrid",
+    "Ohridsko Ezero",
+    "Liqeni i Ohrit"
+   ],
+   "hylak": [
+    1310
+   ],
+   "countries": [
+    "MK",
+    "AL"
+   ],
+   "label": "\\bo[hc]?h?rids?k?|lake ohrid",
+   "catchment": "basins",
+   "area": 353.8,
+   "type": "Ancient lake",
+   "region": [
+    "Europe"
+   ],
+   "intro": "The oldest lake of Europe, between North Macedonia and Albania. Trout, small cyprinids and a great many snails and other animals live here and nowhere else.",
+   "facts": [
+    {
+     "what": "maximum depth",
+     "value": "about 290",
+     "unit": "m",
+     "kind": "published",
+     "source": "ohrid-2014",
+     "note": "Sources give 289 and 293 m."
+    },
+    {
+     "what": "mean depth",
+     "value": 167,
+     "unit": "m",
+     "kind": "published",
+     "source": "albania-2025"
+    },
+    {
+     "what": "area",
+     "value": 354,
+     "unit": "km²",
+     "kind": "measured",
+     "source": "hydrolakes",
+     "note": "Of the outline drawn here."
+    },
+    {
+     "what": "volume",
+     "value": 55.4,
+     "unit": "km³",
+     "kind": "published",
+     "source": "ohrid-2014"
+    },
+    {
+     "what": "elevation",
+     "value": 693,
+     "unit": "m",
+     "kind": "published",
+     "source": "ohrid-2014"
+    },
+    {
+     "what": "age",
+     "value": "more than 1 million years",
+     "kind": "published",
+     "source": "ohrid-2014",
+     "note": "From its sediments. DNA of its animals suggests 1.5 to 3 million."
+    }
+   ],
+   "outflow": "Crni Drim (Black Drin)",
+   "outflowSource": "ohrid-2014",
+   "fishbase": [
+    635
+   ],
+   "notes": [
+    {
+     "t": "Half of its water comes in from springs, through holes in the limestone. Part of it is water of Lake Prespa, which lies higher, behind the mountain.",
+     "s": "ohrid-2014"
+    },
+    {
+     "t": "212 kinds of animals and plants have been described that live only here. Most are small, such as snails and algae.",
+     "s": "ohrid-2014"
+    }
+   ],
+   "missing": "FishBase’s list leaves out fishes that people brought in.",
+   "towns": [
+    [
+     "Ohrid",
+     20.802,
+     41.114
+    ],
+    [
+     "Pogradec",
+     20.655,
+     40.902
+    ],
+    [
+     "Struga",
+     20.678,
+     41.178
+    ]
+   ],
+   "class": {
+    "origin": {
+     "v": [
+      "natural"
+     ],
+     "s": "ohrid-2014"
+    },
+    "formed": {
+     "v": [
+      "tectonic"
+     ],
+     "s": "ohrid-2014"
+    },
+    "water": {
+     "v": [
+      "fresh"
+     ],
+     "s": "ohrid-2014"
+    },
+    "flow": {
+     "v": [
+      "open"
+     ],
+     "s": "ohrid-2014"
+    }
+   },
+   "recheck": {
+    "doubt": [
+     "Alburnus belvica",
+     "Alburnus alburnus",
+     "Alburnoides bipunctatus",
+     "Barbatula barbatula",
+     "Cobitis meridionalis",
+     "Gobio gobio",
+     "Eudontomyzon mariae",
+     "Leucos aula",
+     "Luciobarbus albanicus",
+     "Telestes pleurobipunctatus",
+     "Squalius squalus"
+    ]
+   },
+   "list": "ohrid"
+  },
+  {
+   "id": "bl-0049",
+   "name": "Lake Prespa",
+   "names": [
+    "Prespa",
+    "Great Prespa",
+    "Prespansko Ezero",
+    "Liqeni i Prespës"
+   ],
+   "hylak": [
+    1312
+   ],
+   "countries": [
+    "MK",
+    "AL",
+    "GR"
+   ],
+   "label": "\\bprespa",
+   "catchment": "basins",
+   "area": 262.6,
+   "type": "Mountain lake",
+   "region": [
+    "Europe"
+   ],
+   "intro": "A high lake shared by three countries. No river leaves it: its water sinks into the limestone and comes out in Lake Ohrid. Most of its native fishes live only in this basin.",
+   "facts": [
+    {
+     "what": "maximum depth",
+     "value": 48,
+     "unit": "m",
+     "kind": "published",
+     "source": "prespa-2022",
+     "note": "An older figure is 54 m. The lake changes with the years."
+    },
+    {
+     "what": "mean depth",
+     "value": 14,
+     "unit": "m",
+     "kind": "published",
+     "source": "prespa-2022"
+    },
+    {
+     "what": "area",
+     "value": 263,
+     "unit": "km²",
+     "kind": "measured",
+     "source": "hydrolakes",
+     "note": "Of the outline drawn here."
+    },
+    {
+     "what": "elevation",
+     "value": 849,
+     "unit": "m",
+     "kind": "published",
+     "source": "prespa-2022"
+    }
+   ],
+   "outflowNote": "No river leaves it. Water seeps away through the rock to the springs of Lake Ohrid.",
+   "outflowSource": "albania-2025",
+   "list": "prespa",
+   "notes": [
+    {
+     "t": "In nets set in 2013–2015 the two commonest fishes were newcomers: the topmouth gudgeon and the bitterling.",
+     "s": "prespa-2018"
+    }
+   ],
+   "towns": [
+    [
+     "Resen",
+     21.012,
+     41.089
+    ]
+   ],
+   "class": {
+    "origin": {
+     "v": [
+      "natural"
+     ],
+     "s": "prespa-2018"
+    },
+    "water": {
+     "v": [
+      "fresh"
+     ],
+     "s": "prespa-2022"
+    },
+    "flow": {
+     "v": [
+      "closed"
+     ],
+     "s": "albania-2025",
+     "n": "On the surface. Underground its water reaches Lake Ohrid."
+    }
+   },
+   "recheck": {
+    "doubt": [
+     "Alburnoides bipunctatus",
+     "Cobitis taenia",
+     "Cobitis elongata",
+     "Oxynoemacheilus angorae",
+     "Pelasgus minutus",
+     "Squalius cephalus",
+     "Rhodeus meridionalis",
+     "Sarmarutilus rubilio"
+    ]
+   }
+  },
+  {
+   "id": "bl-0050",
+   "name": "Lake Lanao",
+   "names": [
+    "Lanao",
+    "Lake Sultan Alonto"
+   ],
+   "hylak": [
+    1561
+   ],
+   "countries": [
+    "PH"
+   ],
+   "label": "\\blanao\\b",
+   "catchment": "basins",
+   "area": 353.8,
+   "type": "Ancient lake",
+   "region": [
+    "Asia"
+   ],
+   "intro": "A lake in the hills of Mindanao that once had a flock of small barbs of its own. Most of them are now listed as extinct.",
+   "facts": [
+    {
+     "what": "maximum depth",
+     "value": 112,
+     "unit": "m",
+     "kind": "published",
+     "source": "lanao-2019"
+    },
+    {
+     "what": "mean depth",
+     "value": 60.2,
+     "unit": "m",
+     "kind": "published",
+     "source": "lanao-2019"
+    },
+    {
+     "what": "area",
+     "value": 354,
+     "unit": "km²",
+     "kind": "measured",
+     "source": "hydrolakes",
+     "note": "Of the outline drawn here."
+    },
+    {
+     "what": "elevation",
+     "value": 702,
+     "unit": "m",
+     "kind": "published",
+     "source": "lanao-2019"
+    }
+   ],
+   "outflow": "Agus",
+   "outflowSource": "hydrolakes",
+   "fishbase": [
+    294
+   ],
+   "notes": [
+    {
+     "t": "In December 2020 the Red List moved 15 of the 17 fishes known only from the lake and its outlet to Extinct. The other two are Critically Endangered, possibly extinct. It names introduced predators, overfishing and destructive fishing as causes.",
+     "s": "iucn-2020"
+    },
+    {
+     "t": "In the catches of 2008 only two of its own barbs turned up, Barbodes lindog and Barbodes tumba, together less than 0.1% of the weight.",
+     "s": "lanao-2014"
+    },
+    {
+     "t": "GBIF also holds a list of species of this lake as 26 records, all but one dated 2008. It names most of the lost barbs for the year in which that survey found only two, so we leave it out.",
+     "s": "lanao-2014"
+    }
+   ],
+   "towns": [
+    [
+     "Marawi",
+     124.292,
+     8.003
+    ]
+   ],
+   "class": {
+    "origin": {
+     "v": [
+      "natural"
+     ],
+     "s": "lanao-2019"
+    },
+    "water": {
+     "v": [
+      "fresh"
+     ],
+     "s": "lanao-2019"
+    },
+    "flow": {
+     "v": [
+      "open"
+     ],
+     "s": "hydrolakes"
+    }
+   },
+   "recheck": {
+    "doubt": [
+     "Barbodes quinquemaculatus",
+     "Unio elongatulus"
+    ]
+   },
+   "leaveDatasets": [
+    "ddd46c4c-1c7a-49d6-8420-0c8b34a94a53"
+   ]
+  },
+  {
+   "id": "bl-0051",
+   "name": "Lake Bangweulu",
+   "names": [
+    "Bangweulu",
+    "Bangweolo"
+   ],
+   "hylak": [
+    169
+   ],
+   "countries": [
+    "ZM"
+   ],
+   "label": "bangw[ue]+[ol]+u?",
+   "catchment": "basins",
+   "area": 1763.5,
+   "type": "Wetland lake",
+   "region": [
+    "Africa"
+   ],
+   "intro": "A shallow lake in Zambia, joined to one of Africa’s great swamps. Water rises and falls by more than a meter a year, and the fishes move with it.",
+   "facts": [
+    {
+     "what": "maximum depth",
+     "value": "about 10",
+     "unit": "m",
+     "kind": "published",
+     "source": "iaglr-bangweulu"
+    },
+    {
+     "what": "mean depth",
+     "value": "about 4",
+     "unit": "m",
+     "kind": "published",
+     "source": "iaglr-bangweulu"
+    },
+    {
+     "what": "area",
+     "value": 1764,
+     "unit": "km²",
+     "kind": "measured",
+     "source": "hydrolakes",
+     "note": "Of the outline drawn here. With its swamps and floodplain it covers up to 15,100 km²."
+    },
+    {
+     "what": "elevation",
+     "value": 1140,
+     "unit": "m",
+     "kind": "published",
+     "source": "iaglr-bangweulu"
+    },
+    {
+     "what": "yearly rise and fall",
+     "value": "about 1.2",
+     "unit": "m",
+     "kind": "published",
+     "source": "fao-bangweulu",
+     "note": "Highest in March, lowest in October."
+    }
+   ],
+   "inflows": [
+    "Chambeshi"
+   ],
+   "inflowSource": "fao-bangweulu",
+   "outflow": "Luapula, to Lake Mweru and the Congo",
+   "outflowSource": "fao-bangweulu",
+   "fishbase": [
+    806
+   ],
+   "notes": [
+    {
+     "t": "Falls on the Luapula keep fishes of the Congo and of Lake Mweru out. Mweru’s freshwater herrings, for one, are not found here.",
+     "s": "feow-bangweulu"
+    },
+    {
+     "t": "Fishes spread over the flooded land to breed, and draw back to deep channels when it dries.",
+     "s": "feow-bangweulu"
+    }
+   ],
+   "towns": [
+    [
+     "Samfya",
+     29.557,
+     -11.365
+    ]
+   ],
+   "missing": "FishBase’s list takes in fishes of the swamps and rivers around the lake.",
+   "class": {
+    "origin": {
+     "v": [
+      "natural"
+     ],
+     "s": "iaglr-bangweulu"
+    },
+    "water": {
+     "v": [
+      "fresh"
+     ],
+     "s": "fao-bangweulu"
+    },
+    "flow": {
+     "v": [
+      "open"
+     ],
+     "s": "fao-bangweulu"
+    },
+    "time": {
+     "v": [
+      "seasonal"
+     ],
+     "s": "fao-bangweulu",
+     "n": "The lake is always there. The swamps and plains around it fill and dry each year."
+    }
+   },
+   "recheck": {
+    "doubt": [
+     "Engraulicypris moeruensis",
+     "Campylomormyrus rhynchophorus"
+    ]
+   }
+  },
+  {
+   "id": "bl-0052",
+   "name": "Lake Petén Itzá",
+   "names": [
+    "Petén Itzá",
+    "Peten Itza",
+    "Lago Petén Itzá"
+   ],
+   "hylak": [
+    865
+   ],
+   "countries": [
+    "GT"
+   ],
+   "label": "pet[eé]n.?itz[aá]",
+   "catchment": "basins",
+   "area": 105.4,
+   "type": "Karst lake",
+   "region": [
+    "Central America"
+   ],
+   "intro": "The deepest lake in the lowlands of Central America, in the Maya forest of Guatemala. No river leaves it. It is the home water of the bay snook, a large hunting cichlid.",
+   "facts": [
+    {
+     "what": "maximum depth",
+     "value": 165,
+     "unit": "m",
+     "kind": "published",
+     "source": "peten-drill"
+    },
+    {
+     "what": "area",
+     "value": 105,
+     "unit": "km²",
+     "kind": "measured",
+     "source": "hydrolakes",
+     "note": "Of the outline drawn here."
+    },
+    {
+     "what": "elevation",
+     "value": 110,
+     "unit": "m",
+     "kind": "published",
+     "source": "peten-drill"
+    }
+   ],
+   "outflowNote": "No river leaves it.",
+   "outflowSource": "peten-2023",
+   "list": "peten",
+   "notes": [
+    {
+     "t": "Petenia splendida was described from this lake. Fishers know three colors of it: yellow, silver and red. The red form was not found in recent collections.",
+     "s": "petenia"
+    },
+    {
+     "t": "In the last ice age it shrank to about an eighth of its water, but never dried out.",
+     "s": "peten-drill"
+    }
+   ],
+   "towns": [
+    [
+     "Flores",
+     -89.893,
+     16.93
+    ]
+   ],
+   "class": {
+    "origin": {
+     "v": [
+      "natural"
+     ],
+     "s": "peten-2023"
+    },
+    "formed": {
+     "v": [
+      "karst",
+      "tectonic"
+     ],
+     "s": "peten-2023",
+     "n": "Hollows in limestone, along a fault on the north shore."
+    },
+    "water": {
+     "v": [
+      "fresh"
+     ],
+     "s": "peten-drill"
+    },
+    "flow": {
+     "v": [
+      "closed"
+     ],
+     "s": "peten-2023"
+    }
+   },
+   "recheck": {
+    "doubt": [
+     "Psalidodon fasciatus",
+     "Cnesterodon decemmaculatus",
+     "Hypsophrys nicaraguensis",
+     "Opisthonema oglinum",
+     "Alfaro cultratus",
+     "Poecilia butleri",
+     "Mollienesia sphenops",
+     "Odontostilbe mitoptera",
+     "Ariopsis guatemalensis"
+    ]
+   }
+  },
+  {
+   "id": "bl-0053",
+   "name": "Great Salt Lake",
+   "names": [
+    "Salt Lake"
+   ],
+   "hylak": [
+    67
+   ],
+   "countries": [
+    "US"
+   ],
+   "label": "great salt lake",
+   "catchment": "basins",
+   "area": 6478.9,
+   "type": "Salt lake",
+   "region": [
+    "North America"
+   ],
+   "intro": "What is left of a far larger lake of the ice age, now several times saltier than the sea. Fishes cannot live in it. Brine shrimp and brine flies can, in huge numbers.",
+   "facts": [
+    {
+     "what": "maximum depth",
+     "value": "about 10",
+     "unit": "m",
+     "kind": "published",
+     "source": "gslep",
+     "note": "33 feet."
+    },
+    {
+     "what": "area",
+     "value": 6479,
+     "unit": "km²",
+     "kind": "measured",
+     "source": "hydrolakes",
+     "note": "Of the outline drawn here. On flat land a small change of level moves the shore far."
+    },
+    {
+     "what": "salt",
+     "value": "about 12 to 15",
+     "unit": "percent",
+     "kind": "published",
+     "source": "gslep",
+     "note": "In the south arm. 26 to 30 in the north arm, behind a railroad causeway."
+    }
+   ],
+   "inflows": [
+    "Bear",
+    "Weber",
+    "Jordan"
+   ],
+   "inflowSource": "gslep",
+   "outflowNote": "No river leaves it. Its water only evaporates.",
+   "outflowSource": "gslep",
+   "notes": [
+    {
+     "t": "The fishes recorded inside the outline do not live in the salt water. Those we looked at come from the marshes, ponds and river mouths at its edge, or carry a place that is not exact.",
+     "s": "gslep"
+    }
+   ],
+   "class": {
+    "origin": {
+     "v": [
+      "natural"
+     ],
+     "s": "gslep"
+    },
+    "water": {
+     "v": [
+      "hypersaline"
+     ],
+     "s": "gslep"
+    },
+    "flow": {
+     "v": [
+      "closed"
+     ],
+     "s": "gslep"
+    }
+   },
+   "beyond": [
+    {
+     "name": "Artemia franciscana",
+     "common": "brine shrimp",
+     "gbif": 5180090,
+     "col": "GVW7",
+     "t": "The animal this lake is known for, and food for its migrating birds. GBIF files it under the name Artemia monica.",
+     "s": "gslep"
+    }
+   ],
+   "recheck": {
+    "doubt": [
+     "Cyprinus carpio",
+     "Gambusia affinis",
+     "Gila atraria",
+     "Lucania parva",
+     "Anodonta nuttalliana",
+     "Morone chrysops",
+     "Ameiurus melas",
+     "Micropterus nigricans",
+     "Faxonius virilis",
+     "Lepomis cyanellus",
+     "Misgurnus anguillicaudatus",
+     "Oncorhynchus mykiss",
+     "Anodonta californiensis",
+     "Anodonta oregonensis",
+     "Ictalurus punctatus",
+     "Iotichthys phlegethontis",
+     "Pimephales promelas",
+     "Catostomus ardens",
+     "Pantosteus platyrhynchus",
+     "Procambarus clarkii",
+     "Rhinichthys osculus",
+     "Richardsonius balteatus",
+     "Salmo trutta",
+     "Sander vitreus",
+     "Ameiurus natalis",
+     "Dorosoma cepedianum",
+     "Lepidomeda copei",
+     "Micropterus dolomieu",
+     "Micropterus salmoides",
+     "Pantosteus virescens",
+     "Perca flavescens",
+     "Pomoxis nigromaculatus",
+     "Siphateles bicolor"
+    ]
+   }
+  },
+  {
+   "id": "bl-0054",
+   "name": "Lake Tahoe",
+   "names": [
+    "Tahoe"
+   ],
+   "hylak": [
+    792
+   ],
+   "countries": [
+    "US"
+   ],
+   "label": "lake tahoe|\\btahoe\\b",
+   "catchment": "basins",
+   "area": 495.6,
+   "type": "Mountain lake",
+   "region": [
+    "North America"
+   ],
+   "intro": "A deep, clear lake in the Sierra Nevada. Its own top predator, the lake’s old strain of Lahontan cutthroat trout, was lost, and trout and shrimp from elsewhere have taken over the open water.",
+   "facts": [
+    {
+     "what": "maximum depth",
+     "value": 501,
+     "unit": "m",
+     "kind": "published",
+     "source": "tahoe-facts"
+    },
+    {
+     "what": "mean depth",
+     "value": 305,
+     "unit": "m",
+     "kind": "published",
+     "source": "tahoe-facts"
+    },
+    {
+     "what": "area",
+     "value": 496,
+     "unit": "km²",
+     "kind": "measured",
+     "source": "hydrolakes",
+     "note": "Of the outline drawn here."
+    },
+    {
+     "what": "elevation",
+     "value": 1897,
+     "unit": "m",
+     "kind": "published",
+     "source": "tahoe-facts"
+    },
+    {
+     "what": "time to refill",
+     "value": "about 600 years",
+     "kind": "published",
+     "source": "tahoe-facts"
+    }
+   ],
+   "outflow": "Truckee, to Pyramid Lake",
+   "outflowSource": "tahoe-facts",
+   "list": "tahoe",
+   "notes": [
+    {
+     "t": "The Lahontan cutthroat trout was once the lake’s main hunter. Trout from elsewhere have replaced it.",
+     "s": "tahoe-sierra"
+    },
+    {
+     "t": "Opossum shrimp, Mysis, were released as food for trout. They ate most of the larger plankton, and the fishery did not get better.",
+     "s": "tahoe-sierra"
+    }
+   ],
+   "class": {
+    "origin": {
+     "v": [
+      "natural"
+     ],
+     "s": "tahoe-facts"
+    },
+    "water": {
+     "v": [
+      "fresh"
+     ],
+     "s": "tahoe-facts"
+    },
+    "flow": {
+     "v": [
+      "open"
+     ],
+     "s": "tahoe-facts"
+    }
+   }
+  },
+  {
+   "id": "bl-0055",
+   "name": "Lake Okeechobee",
+   "names": [
+    "Okeechobee"
+   ],
+   "hylak": [
+    69
+   ],
+   "countries": [
+    "US"
+   ],
+   "label": "okeechobee",
+   "catchment": "basins",
+   "area": 1418.8,
+   "type": "Lowland lake",
+   "region": [
+    "North America"
+   ],
+   "intro": "A wide, very shallow lake in Florida, ringed by a dike. Before the dike its water spilled south into the Everglades.",
+   "facts": [
+    {
+     "what": "mean depth",
+     "value": "under 3",
+     "unit": "m",
+     "kind": "published",
+     "source": "okee-model"
+    },
+    {
+     "what": "area",
+     "value": 1419,
+     "unit": "km²",
+     "kind": "measured",
+     "source": "hydrolakes",
+     "note": "Of the outline drawn here. Others give 1,730 km²."
+    }
+   ],
+   "inflows": [
+    "Kissimmee"
+   ],
+   "inflowSource": "okee-model",
+   "outflow": "by canals to the St. Lucie and Caloosahatchee, and south",
+   "outflowSource": "okee-model",
+   "list": "okeechobee",
+   "notes": [
+    {
+     "t": "The Herbert Hoover Dike, built in the early to middle 1900s, cut the open water by almost 30%.",
+     "s": "okee-model"
+    },
+    {
+     "t": "Seven of the 43 fishes caught in 1967–1969 come in from the sea, such as tarpon, snook and mullet. The needlefish breeds here.",
+     "s": "ager"
+    }
+   ],
+   "towns": [
+    [
+     "Clewiston",
+     -80.934,
+     26.754
+    ],
+    [
+     "Okeechobee",
+     -80.83,
+     27.244
+    ]
+   ],
+   "class": {
+    "origin": {
+     "v": [
+      "natural"
+     ],
+     "s": "okee-model"
+    },
+    "water": {
+     "v": [
+      "fresh"
+     ],
+     "s": "ager"
+    },
+    "flow": {
+     "v": [
+      "open",
+      "regulated"
+     ],
+     "s": "okee-model"
+    }
+   },
+   "recheck": {
+    "doubt": [
+     "Gambusia affinis",
+     "Potamilus fragilis",
+     "Eurynia dilatata",
+     "Elliptio nigella",
+     "Elliptio crassidens",
+     "Pimephales promelas",
+     "Lepomis auritus"
+    ]
+   }
   }
  ],
  "lists": {
@@ -7737,6 +8737,156 @@
     "Oreochromis mossambicus",
     "Omobranchus punctatus"
    ],
+   "partial": true
+  },
+  "prespa": {
+   "source": "prespa-2018",
+   "about": "Native and introduced fishes found since 1997. Endemic means the basin of the Prespa lakes, the smaller lake and the streams included. The roach, listed as Rutilus prespensis, is now Leucos basak and lives in other lakes too.",
+   "endemic": [
+    "Alburnoides prespensis",
+    "Alburnus belvica",
+    "Barbus prespensis",
+    "Chondrostoma prespense",
+    "Cobitis meridionalis",
+    "Pelasgus prespensis",
+    "Salmo peristericus",
+    "Squalius prespensis"
+   ],
+   "native": [
+    "Anguilla anguilla",
+    "Rutilus prespensis"
+   ],
+   "introduced": [
+    "Carassius gibelio",
+    "Cyprinus carpio",
+    "Lepomis gibbosus",
+    "Pseudorasbora parva",
+    "Rhodeus amarus",
+    "Tinca tinca",
+    "Gambusia holbrooki",
+    "Parabramis pekinensis",
+    "Silurus glanis",
+    "Ctenopharyngodon idella",
+    "Hypophthalmichthys molitrix",
+    "Oncorhynchus mykiss",
+    "Salmo letnica"
+   ]
+  },
+  "peten": {
+   "source": "peten-fish",
+   "about": "Fishes caught along the shore for a thesis of 2004. Not complete. Its Astyanax fasciatus is given as Astyanax aeneus, the name now used for the tetra of this region.",
+   "endemic": [],
+   "native": [
+    "Astyanax aeneus",
+    "Hyphessobrycon compressus",
+    "Atherinella guatemalensis",
+    "Belonesox belizanus",
+    "Gambusia sexradiata",
+    "Poecilia petenensis",
+    "Poecilia mexicana",
+    "Thorichthys affinis",
+    "Parachromis friedrichsthalii",
+    "Thorichthys meeki",
+    "Vieja melanura",
+    "Trichromis salvini",
+    "Mayaheros urophthalmus",
+    "Petenia splendida",
+    "Dorosoma petenense",
+    "Rhamdia guatemalensis"
+   ],
+   "introduced": [],
+   "partial": true
+  },
+  "tahoe": {
+   "source": "tahoe-sierra",
+   "about": "With the fishes UC Davis names in the lake’s food web.",
+   "endemic": [],
+   "native": [
+    "Oncorhynchus henshawi",
+    "Prosopium williamsoni",
+    "Siphateles bicolor",
+    "Catostomus tahoensis",
+    "Richardsonius egregius",
+    "Rhinichthys osculus",
+    "Cottus beldingii"
+   ],
+   "introduced": [
+    "Salvelinus namaycush",
+    "Salvelinus fontinalis",
+    "Salmo trutta",
+    "Oncorhynchus mykiss",
+    "Oncorhynchus nerka",
+    "Micropterus salmoides",
+    "Micropterus dolomieu",
+    "Lepomis macrochirus",
+    "Carassius auratus"
+   ],
+   "partial": true
+  },
+  "okeechobee": {
+   "source": "ager",
+   "about": "Caught from October 1967 to November 1969, with four species reported by others before. Fishes that arrived later are not on it.",
+   "endemic": [],
+   "introduced": [],
+   "native": [
+    "Amia calva",
+    "Lepisosteus platyrhincus",
+    "Lepisosteus osseus",
+    "Dorosoma cepedianum",
+    "Dorosoma petenense",
+    "Esox niger",
+    "Esox americanus",
+    "Erimyzon sucetta",
+    "Notemigonus crysoleucas",
+    "Notropis maculatus",
+    "Opsopoeodus emiliae",
+    "Ictalurus punctatus",
+    "Ameiurus catus",
+    "Ameiurus natalis",
+    "Ameiurus nebulosus",
+    "Noturus gyrinus",
+    "Anguilla rostrata",
+    "Jordanella floridae",
+    "Cyprinodon variegatus",
+    "Lucania goodei",
+    "Fundulus seminolis",
+    "Fundulus chrysotus",
+    "Poecilia latipinna",
+    "Gambusia holbrooki",
+    "Heterandria formosa",
+    "Menidia beryllina",
+    "Labidesthes sicculus",
+    "Micropterus salmoides",
+    "Pomoxis nigromaculatus",
+    "Enneacanthus gloriosus",
+    "Lepomis gulosus",
+    "Lepomis marginatus",
+    "Lepomis punctatus",
+    "Lepomis macrochirus",
+    "Lepomis microlophus",
+    "Etheostoma barratti",
+    "Strongylura marina",
+    "Mugil cephalus",
+    "Microgobius gulosus",
+    "Trinectes maculatus",
+    "Centropomus undecimalis",
+    "Elops saurus",
+    "Megalops atlanticus",
+    "Notropis chalybaeus",
+    "Notropis petersoni",
+    "Aphredoderus sayanus",
+    "Elassoma evergladei"
+   ]
+  },
+  "ohrid": {
+   "source": "ohrid-trout",
+   "about": "The paper counts 10 fishes found only in this lake and names these two. The other names are FishBase’s.",
+   "endemic": [
+    "Salmo letnica",
+    "Salmo ohridanus"
+   ],
+   "native": [],
+   "introduced": [],
    "partial": true
   }
  },

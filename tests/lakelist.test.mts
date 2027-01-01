@@ -23,7 +23,7 @@ test("filters, collections and names find lakes", () => {
   assert.deepEqual(found("group=nicaragua"), ["Lake Apoyo", "Lake Managua", "Lake Nicaragua", "Lake Xiloá"]);
   assert.deepEqual(found("group=nicaragua&formed=crater"), ["Lake Apoyo", "Lake Xiloá"]);
   assert.deepEqual(found("q=malili"), ["Lake Mahalona", "Lake Matano", "Lake Towuti"]);
-  assert.ok(found("water=soda").includes("Lake Turkana") && found("region=Europe").length === 3 && found("only=1").includes("Lake Apoyo"));
+  assert.ok(found("water=soda").includes("Lake Turkana") && found("region=Europe").length === 5 && found("only=1").includes("Lake Apoyo"));
   assert.equal(found("").length, list.lakes.length);
   assert.equal(found("group=nothing&region=").length, list.lakes.length);
   for (const f of FILTERS) { const o = optionsOf(f, list.lakes); assert.ok(o.length, f.id); for (const [v, , n] of o) assert.equal(found(`${f.id}=${encodeURIComponent(v)}`).length, n, `${f.id} ${v}`); }
