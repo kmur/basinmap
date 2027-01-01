@@ -37,6 +37,7 @@ How each part works is in `AGENTS.md`. Nothing here is on the live site until th
 4. **What people send us is rounded** to 0.1° (about 11 km), or 1° where a species' authors keep the site back. Exact places are for reviewers only, and place names and photo positions are removed.
 5. **Species whose authors keep the site back** (*Betta mulyadii*, *Betta iaspis*) get no point at all.
    Collectors, authors, expeditions and species reports of all threatened or traded species are stricter than the map: no place, number or link, whatever the maps were when the person was read (`careful-species.json`, checked at every build). The killifish label lookup stops at the country for them, because a village that we work out is no public record.
+   The shaded areas for records without coordinates (unmapped.ts) stop at the country for them for the same reason.
    *Ours and others':* this is about what basinmap.org shows. GBIF, FishBase and the museums publish the same records under their own rules, and our links to a species' page there lead to them.
 6. **Downloads and the public species list** hold river basins, counts and whole-degree extents. No GBIF points.
 
