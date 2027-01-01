@@ -1,0 +1,3 @@
+{"about": "Single specimens that tell something, each known by its collection and catalogue number, because one jar can be several records on GBIF. `records`: those records, the museum’s own first.", "specimens": [
+{"id": "jar:bm-0320/Vert.P.114173", "what": "Holotype", "name": "Lamprologus toae", "taxon": "taxon:46K47", "species": "Neolamprologus toae", "records": ["gbif:4454558206", "gbif:665562711"], "label": "Poll Max (Dr.)", "collected": "January 28, 1947", "place": "Île Kavala, bay of Bracone, station 93, Lake Tanganyika", "publication": "bp-0002", "sensitive": false, "by": "source read", "on": "2027-01-01"}
+]}

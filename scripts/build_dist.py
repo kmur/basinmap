@@ -361,11 +361,28 @@ def tie_pages(data: Path, dist: Path) -> None:
         return
     names = {"collector": "collector", "ichthyologists": "ichthyologist", "illustrators": "illustrator"}
     for page, ties in json.loads((data / "connections.json").read_text(encoding="utf-8"))["pages"].items():
+        if "?id=" in page:  # a museum or a publication: see registry_pages
+            continue
         kind, who = page[1:].split("?who=")
         f = dist / f"{names[kind]}-{who}.json"
         doc = json.loads(f.read_text(encoding="utf-8"))
         (doc["people"][0] if kind == "collector" else doc)["ties"] = ties
         f.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+
+def registry_pages(data: Path, dist: Path) -> None:
+    """2027-01-01: museum-<id>.json and publication-<id>.json for /museum and /publication (registrypages.ts), each with its connections,
+    and museums.json and publications.json, the lists. From registry-pages.json and connections.json (data-pipeline/registry_site.py)."""
+    if not (data / "registry-pages.json").exists():
+        return
+    doc, ties = (json.loads((data / n).read_text(encoding="utf-8")) for n in ("registry-pages.json", "connections.json"))
+    save = lambda name, d: (dist / name).write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")  # noqa: E731
+    for kind, rows, keep in (("museum", doc["museums"], ("name", "city", "country", "codes", "species")), ("publication", doc["publications"], ("title", "year", "authors", "access"))):
+        for i, row in rows.items():
+            save(f"{kind}-{i}.json", {"id": i, **row, "ties": ties["pages"].get(f"/{kind}?id={i}", {})})
+            if (size := (dist / f"{kind}-{i}.json").stat().st_size) > 60_000:
+                raise SystemExit(f"{kind}-{i}.json has {size:,} bytes; a page reads at most 60,000 of connections: shorten its lists")
+        save(f"{kind}s.json", {"rows": [{"id": i, **{k: r[k] for k in keep if k in r}, **({"species": len(r["species"])} if kind == "publication" else {})} for i, r in rows.items()]})
 
 
 def page_families(data: Path, dist: Path) -> None:
@@ -450,6 +467,15 @@ def split_beginnings(data: Path, dist: Path) -> None:
         rows[k]["by"] = people
     for k, people in read("connections.json").get("attributed", {}).items():
         rows[k]["at"] = people
+    if (data / "registry-pages.json").exists():  # 2027-01-01: the pages of its museum and of the publication that named it
+        ours = read("registry-pages.json")
+        keeps = {c: [i, m["name"] if m["city"] in m["name"] else f"{m['name']}, {m['city']}"] for i, m in ours["museums"].items() for c in m["codes"]}
+        for v in rows.values():
+            if v.get("m") in keeps:
+                v["mu"] = keeps[v["m"]]
+        for i, p in ours["publications"].items():
+            for k, _ in p["species"]:
+                rows.setdefault(k, {})["pub"] = [i, p["title"], p["year"]]
     pages = [*((read(f.name), "ichthyologists") for f in sorted(data.glob("ichthyologist-*.json"))), *((p, "collector") for p in read("collectors.json").get("people", []))]
     for p, page in pages:
         for s in p.get("after", []):
@@ -730,7 +756,7 @@ def build_dist() -> Dict[str, Path]:
         shutil.copy2(FRONTEND_DIR / "stories.html", DIST_DIR / "stories.html")
         (DIST_DIR / "how-to.html").write_text(how_to_page((FRONTEND_DIR / "stories.html").read_text(encoding="utf-8")), encoding="utf-8")
     # 2026-12-24: the river page (/river); 2026-12-25: visitors' own stories (/story-maker, /story)
-    for name, to in (("river.html", DIST_DIR), ("river.css", assets_dir), ("bag.html", DIST_DIR), ("collector.html", DIST_DIR), ("ichthyologists.html", DIST_DIR), ("illustrators.html", DIST_DIR), ("killi-names.html", DIST_DIR), ("place.html", DIST_DIR), ("papers.html", DIST_DIR), ("habitat.html", DIST_DIR), ("compare.html", DIST_DIR), ("genus.html", DIST_DIR), ("lake.html", DIST_DIR), ("lakes.html", DIST_DIR), ("tree.html", DIST_DIR), ("story.html", DIST_DIR), ("story-maker.html", DIST_DIR), ("storypages.css", assets_dir), ("siteheader.css", assets_dir)):
+    for name, to in (("river.html", DIST_DIR), ("river.css", assets_dir), ("bag.html", DIST_DIR), ("collector.html", DIST_DIR), ("ichthyologists.html", DIST_DIR), ("illustrators.html", DIST_DIR), ("killi-names.html", DIST_DIR), ("place.html", DIST_DIR), ("papers.html", DIST_DIR), ("habitat.html", DIST_DIR), ("compare.html", DIST_DIR), ("genus.html", DIST_DIR), ("lake.html", DIST_DIR), ("lakes.html", DIST_DIR), ("museum.html", DIST_DIR), ("publication.html", DIST_DIR), ("tree.html", DIST_DIR), ("story.html", DIST_DIR), ("story-maker.html", DIST_DIR), ("storypages.css", assets_dir), ("siteheader.css", assets_dir)):
         shutil.copy2(FRONTEND_DIR / name, to / name)
     # 2026-12-14: /stories.json, the stories and their views, for the preview pictures (scripts/make_previews.py)
     if (assets_dir / "storydata.js").exists():
@@ -752,6 +778,7 @@ def build_dist() -> Dict[str, Path]:
     split_collectors(DIST_DIR)
     first_years(DIST_DIR)
     tie_pages(FRONTEND_DIR / "data", DIST_DIR)
+    registry_pages(FRONTEND_DIR / "data", DIST_DIR)
     page_families(FRONTEND_DIR / "data", DIST_DIR)
     person_pictures(FRONTEND_DIR / "data", DIST_DIR)
     people_index(FRONTEND_DIR / "data", DIST_DIR)
@@ -764,7 +791,7 @@ def build_dist() -> Dict[str, Path]:
     split_genera(FRONTEND_DIR / "data", DIST_DIR)
     split_coverage(FRONTEND_DIR / "data", DIST_DIR)
     split_descriptions(FRONTEND_DIR / "data", DIST_DIR)
-    for page in ("index.html", "river.html", "bag.html", "collector.html", "ichthyologists.html", "illustrators.html", "killi-names.html", "place.html", "papers.html", "habitat.html", "compare.html", "genus.html", "lake.html", "lakes.html", "tree.html"):
+    for page in ("index.html", "river.html", "bag.html", "collector.html", "ichthyologists.html", "illustrators.html", "killi-names.html", "place.html", "papers.html", "habitat.html", "compare.html", "genus.html", "lake.html", "lakes.html", "museum.html", "publication.html", "tree.html"):
         preload_modules(DIST_DIR / page, assets_dir)
     # 2026-12-24: the stories' own pictures (/stories-media/<story>/<file>)
     media_dir = FRONTEND_DIR / "stories-media"

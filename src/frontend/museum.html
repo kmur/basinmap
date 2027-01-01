@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="basinmap-taxonomy" content="col-xr" />
+    <title>Museums and their first specimens · basinmap.org</title>
+    <meta name="description" content="Museums that keep the first specimens of freshwater animals: who worked there, who collected for them, and where the specimens came from." />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="basinmap.org" />
+    <meta property="og:title" content="Museums and their first specimens" />
+    <meta property="og:description" content="Museums that keep the first specimens of freshwater animals: who worked there, who collected for them, and where the specimens came from." />
+    <meta property="og:image" content="https://basinmap.org/og-image.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#0b2538" />
+    <link rel="stylesheet" href="/assets/styles.css" />
+    <link rel="stylesheet" href="/assets/river.css" />
+    <link rel="stylesheet" href="/assets/siteheader.css" />
+  </head>
+  <body class="river-page">
+    <a class="skip" href="#main">Skip to the page</a>
+    <header class="site-top" id="site-top">
+      <a class="st-home" href="/" title="basinmap.org home">basinmap.org</a>
+      <nav aria-label="Site">
+        <a href="/?map=1"><span class="nv-long">World map</span><span class="nv-short">Map</span></a>
+        <a href="/river">Rivers</a>
+        <a href="/?map=1&amp;tool=menu"><span class="nv-long">Research tools</span><span class="nv-short">Tools</span></a>
+        <a href="/papers"><span class="nv-long">Papers and data</span><span class="nv-short">Papers</span></a>
+        <a href="/stories.html">Stories</a>
+        <a href="/collector">Collectors</a>
+        <details class="killi-menu">
+          <summary>Killifish</summary>
+          <div class="killi-box">
+            <a href="/collector?group=killifishes"><strong>Killifish collectors</strong><span>Scheel, Roloff, Radda and more: what they found, and where</span></a>
+            <a href="/killi-names"><strong>Old names</strong><span>What Haplochilus, Roloffia or Rivulus is called today</span></a>
+            <a href="/bag"><strong>The name on the bag</strong><span>From a label to the river it came from</span></a>
+          </div>
+        </details>
+      </nav>
+      <div class="st-you" id="st-you"><a class="st-btn" href="/?map=1&amp;submit=1">Submit Observation</a><a class="st-btn st-sign" href="/api/auth/login?return_to=%2F">Sign in with ORCID</a></div>
+    </header>
+    <main id="main" tabindex="-1" data-kind="museum">
+      <p class="rv-where" id="rg-up" hidden><a href="/museum">All museums</a></p>
+      <h1 id="rg-h1">Museums</h1>
+      <div id="rg-body">
+        <p class="rv-lead">Museums that keep first specimens, the jars on which the names of species rest. Each page leads to the people who worked there and to those who collected.</p>
+        <div class="col-find"><label class="sr-only" for="rg-q">Find a museum by name, city or code</label><input id="rg-q" type="search" placeholder="Tervuren, Smithsonian, NHMUK…" autocomplete="off" spellcheck="false" /><span class="rv-care" id="rg-said" role="status"></span></div>
+        <ul class="bag-places" id="rg-list"><li class="rv-loading">Reading the museums…</li></ul>
+      </div>
+    </main>
+    <footer class="rv-foot">
+      <div data-gloss=""></div>
+      <p>Records: <a href="https://www.gbif.org">GBIF</a>. Species names and citations: <a href="https://www.catalogueoflife.org">Catalogue of Life</a> (CC BY 4.0). Museums: <a href="https://www.gbif.org/grscicoll">GRSciColl</a>.</p>
+      <p>Reading about fishes in Chrome? We recommend the free <a href="https://chromewebstore.google.com/detail/fish-taxonomy-highlighter/keeaclfhfkembbiknmfgieingaikolkk" target="_blank" rel="noopener noreferrer">Fish Taxonomy Highlighter</a> extension: it marks the fish names on web pages and in PDFs, with the name used today beside an old one.</p>
+      <p><a href="https://github.com/kmur/basinmap" target="_blank" rel="noopener noreferrer">Source code and methods</a> (MIT license). <a href="/?report=maps">Every map, its version and its GBIF download</a>.</p>
+    </footer>
+    <noscript><p class="rv-loading">This page needs JavaScript to show the museums.</p></noscript>
+    <script type="module" src="/assets/registrypages.js"></script>
+    <script type="module" src="/assets/people.js"></script>
+    <script type="module" src="/assets/glossary.js"></script>
+    <script type="module" src="/assets/siteheader.js"></script>
+  </body>
+</html>

@@ -613,3 +613,4 @@
 @media (max-width: 620px) { .lk-cut text { font-size: 30px; } }
 .lk-water.lk-maybe { fill: none; } .lk-seasons { margin: 0.9rem 0; } .lk-seasons h3 { margin: 0 0 0.3rem; } .lk-season-row { display: flex; align-items: center; gap: 0.7rem; } .lk-season-row input { flex: 1; min-width: 0; }
 .lk-season-key { display: inline-block; width: 1rem; height: 0.8rem; } .lk-legend .lk-season-key + .lk-season-key { margin-left: -0.45rem; } .lk-keyever { display: inline-block; width: 1.3rem; border-top: 2px dashed #256abf; }
+#rg-body .rv-panel { margin: 0.9rem 0; }
