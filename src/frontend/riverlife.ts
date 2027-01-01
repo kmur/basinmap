@@ -328,7 +328,7 @@ const LOCAL: { at: string; standing: Standing; names: string[]; why: string; che
   { at: "232", standing: "wild", names: ["Leuciscus idus", "Chondrostoma nasus", "Ballerus ballerus"], why: "Native here, and moved to other rivers of these countries." },
   { at: "232", standing: "wild", names: ["Salmo trutta", "Salmo salar"], why: "Native here, and also stocked." },
   { at: "233", standing: "wild", names: ["Salmo trutta", "Salmo salar"], why: "Native here, and also stocked." },  // freshwater shrimp: the one of western Mediterranean rivers that came north and east by the ship canals, and the cherry shrimp
-  ...["2326", "2327", "2328", "226", "227"].map((at) => ({ at, standing: "introduced" as Standing, names: ["Atyaephyra desmarestii"], why: "Native to rivers around the western Mediterranean; it spread to this river through the canals that join Europe's rivers.", checked: "Bláha and others 2025, doi 10.1051/kmae/2025004" })),
+  ...["2326", "2327", "2328", "227"].map((at) => ({ at, standing: "introduced" as Standing, names: ["Atyaephyra desmarestii"], why: "Native to rivers around the western Mediterranean; it spread to this river through the canals that join Europe's rivers.", checked: "Bláha and others 2025, doi 10.1051/kmae/2025004" })),
   { at: "413", standing: "introduced", names: ["Neocaridina davidi"], why: "Native to China, Korea, Taiwan and Vietnam; brought to Japan as bait and for aquariums.", checked: "U.S. Fish and Wildlife Service 2025, Ecological Risk Screening Summary" },
 ];
 
@@ -358,7 +358,7 @@ const BEYOND: Beyond[] = [
   { at: ["7256", "7257", "7258", "7259", "7326", "7327", "7328", "7329", "741", "742", "743", "751", "752"], from: "the Atlantic coast", names: ["Alosa sapidissima", "Alosa pseudoharengus", "Alosa aestivalis"] },
   { at: ["1", "2", "3", "4", "5", "7", "8"], from: "South America", families: ["Potamotrygonidae"] },
   { at: ["2", "3", "4", "5", "6", "7", "8"], from: "West Africa", names: ["Periophthalmus barbarus", "Pelmatolapia mariae"] },
-  { at: ["71", "72", "73", "74"], from: "Mexico to South America", names: ["Caiman crocodilus"] }, // in Florida since 1960: USGS, IUCN GISD
+  { at: ["71", "72", "73", "74", "762", "765"], from: "Mexico to South America", names: ["Caiman crocodilus"] }, // Florida, Cuba and Puerto Rico: USGS, IUCN GISD
   { at: ["444", "5"], from: "China, Korea, Taiwan and Vietnam", names: ["Neocaridina davidi"] },
   { at: ["5"], from: "the North Pacific and its rivers", names: ["Oncorhynchus nerka", "Oncorhynchus keta", "Oncorhynchus gorbuscha", "Oncorhynchus kisutch"] },
   { at: ["1", "2", "3", "5", "6", "7", "8"], from: "southern Asia", genera: ["Pethia"] },
