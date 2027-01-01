@@ -133,6 +133,16 @@ export function mapSvg(l: Lake, doc: LakeDoc, st: MapState, v: View = viewOf(doc
 
 const topoSvg = (t: Topo, v: View) => `<path class="lk-crater" d="${pathOf(decodeShape(t.rim), v)}"/>${t.lines.map(([h, text]) => `<path class="lk-contour${h % (5 * t.step) ? "" : " lk-big"}" d="${pathOf(decodeShape(text), v, false)}"/>`).join("")}`;
 
+/** 2027-01-01: map stories told at a lake: id and headline (storydata.ts; kept apart so that the page stays small). */
+export const LAKE_STORIES: Record<string, [string, string][]> = {
+  "bl-0001": [["club-riftlakes", "Three lakes, three cichlid flocks"]], "bl-0002": [["club-riftlakes", "Three lakes, three cichlid flocks"]],
+  "bl-0003": [["club-riftlakes", "Three lakes, three cichlid flocks"]],
+  "bl-0004": [["ich-cameroon", "Twenty-six cichlids in three small lakes"]], "bl-0005": [["ich-cameroon", "Twenty-six cichlids in three small lakes"]],
+  "bl-0015": [["ich-cameroon", "Twenty-six cichlids in three small lakes"]],
+  "bl-0030": [["ich-crater", "Species made in a crater"]], "bl-0031": [["ich-crater", "Species made in a crater"]],
+  "bl-0032": [["hist-gatun", "The fish in the locks"]],
+};
+
 /** The crater cut from west to east: how the lake sits in it, and that the land outside falls away. */
 export function cutSvg(l: Lake, t: Topo): string {
   const { z, km, lake, rim } = t.cut, W = 1000, top = 46, base = Math.floor(Math.min(...z) / t.step) * t.step, peak = Math.max(...z), perM = (W - 106) / ((z.length - 1) * km * 1000), H = top + Math.round(Math.max(110, Math.min(260, (peak - base) * perM * 8))), x = (i: number) => 96 + (i * (W - 106)) / (z.length - 1), y = (h: number) => top + ((peak - h) * (H - top)) / (peak - base);
@@ -355,7 +365,7 @@ async function start(): Promise<void> {
   const tall = doc.box[3] - doc.box[1] > (doc.box[2] - doc.box[0]) * 0.7;
   const hole = lake.hollow ? "hollow" : "crater";
   const mapped = rows.filter((r) => r.d.p?.length && r.ev !== "uncertain").sort((a, b) => a.s.name.localeCompare(b.s.name));
-  out.innerHTML = `<p class="rv-lead">${esc(lake.intro)}</p>
+  out.innerHTML = `<p class="rv-lead">${esc(lake.intro)}</p>${(LAKE_STORIES[lake.id] || []).map(([id, name]) => `<p class="lk-story">Watch the story: <a href="/stories#${id}">${esc(name)}</a></p>`).join("")}
     <dl class="lk-big"><div><dt>species recorded in the lake</dt><dd>${num(c.here)}</dd><p>${esc(c.animals)}${doc.unseen.length > c.here ? `. <a href="#unseen">${num(doc.unseen.length)} more are on its list</a>` : ""}</p></div>
       ${doc.history ? `<div><dt>recorded here only before the lake</dt><dd>${num(before)}</dd><p><a href="#dam">River and lake compared</a></p></div>` : `<div><dt>known only from this lake</dt><dd>${c.endemic ? num(c.endemic) : "–"}</dd><p>${c.endemic ? `says ${esc(listName)}` : "the list we use names none"}</p></div>`}
       <div><dt>brought in by people</dt><dd>${num(c.introduced)}</dd><p>with records here</p></div>
