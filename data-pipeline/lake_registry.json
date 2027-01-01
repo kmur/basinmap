@@ -786,6 +786,92 @@
   "slave-tce": {
    "n": "The Canadian Encyclopedia, Great Slave Lake",
    "u": "https://thecanadianencyclopedia.ca/index.php/en/article/great-slave-lake"
+  },
+  "laguna-un": {
+   "n": "Laguna de Bay, International Waters project report, 2005",
+   "u": "https://www.ais.unwater.org/aisresources/projectdoc/rpt/KnowledgeProducts/laguna_de_bay_2005s.html"
+  },
+  "laguna-pablico": {
+   "n": "Tolentino-Pablico, fishes of Laguna de Bay: status and research gaps (LakeCon 2003)",
+   "u": "https://core.ac.uk/download/478146117.pdf"
+  },
+  "cuitzeo-franco": {
+   "n": "Franco and others 2011, environmental policies and Lake Cuitzeo, 1940–2010. Investigaciones Geográficas 75",
+   "u": "https://www.investigacionesgeograficas.unam.mx/index.php/rig/article/download/29776/27684",
+   "s": "Franco and others (2011)"
+  },
+  "cuitzeo-change": {
+   "n": "Change in fish fauna in the Río Grande de Morelia–Lago de Cuitzeo basin. Environmental Management 24(1)",
+   "u": "https://www.osti.gov/biblio/6282153-change-fish-fauna-indication-aquatic-ecosystem-condition-rio-grande-de-morelia-lago-de-cuitzeo-basin-mexico"
+  },
+  "cuitzeo-lerma": {
+   "n": "Díaz-Pardo and others 1993, fishes of the Lerma basin. Anales de la Escuela Nacional de Ciencias Biológicas 39",
+   "u": "https://biblat.unam.mx/hevila/AnalesdelaEscuelaNacionaldeCienciasBiologicas/1993/vol38/no1-4/8.pdf"
+  },
+  "cuitzeo-hubbsina": {
+   "n": "Moncayo-Estrada 2012, Hubbsina turneri, a threatened goodeid. Revista Chapingo 18(1)",
+   "u": "https://www.redalyc.org/pdf/629/62924537008.pdf"
+  },
+  "powell-utah": {
+   "n": "Utah Division of Wildlife Resources, Lake Powell fisheries, 2021",
+   "u": "https://wildlife.utah.gov/pdf/fish/technical-reports/2021_lake_powell_fisheries.pdf"
+  },
+  "powell-nps": {
+   "n": "National Park Service, nonnative fish of Glen Canyon",
+   "u": "https://home.nps.gov/glca/learn/nature/nonnativefish.htm",
+   "s": "the National Park Service"
+  },
+  "powell-rare": {
+   "n": "National Park Service, endangered fish of Glen Canyon",
+   "u": "https://home.nps.gov/glca/learn/nature/endangeredfish.htm"
+  },
+  "powell-plan": {
+   "n": "Glen Canyon National Recreation Area, fish management plan, 1996",
+   "u": "https://dnrweblink.state.co.us/CWCB/0/doc/133864/Page14.aspx"
+  },
+  "powell-facts": {
+   "n": "U.S. Bureau of Reclamation, Glen Canyon Dam quick facts",
+   "u": "https://www.usbr.gov/uc/rm/crsp/gc/gcFacts.html"
+  },
+  "iaglr-rukwa": {
+   "n": "Great Lakes of the World: Lake Rukwa (IAGLR)",
+   "u": "https://iaglr.org/lakes/profile/rukwa/"
+  },
+  "feow-rukwa": {
+   "n": "Freshwater Ecoregions of the World: Lake Rukwa",
+   "u": "https://feow.org/ecoregions/details/565"
+  },
+  "valencia-ilec": {
+   "n": "World Lake Database, Lago de Valencia (ILEC)",
+   "u": "https://wldb.ilec.or.jp/Display/html/3390",
+   "s": "the World Lake Database"
+  },
+  "valencia-2000": {
+   "n": "López-Rojas and Bonilla-Rivero 2000, loss of fish diversity in the Lake Valencia basin. Biodiversity and Conservation 9",
+   "u": "https://link.springer.com/article/10.1023/A:1008945813101"
+  },
+  "sentani-2019": {
+   "n": "Ohee and others 2019, two gudgeons of Lake Sentani. Jurnal Biologi Papua 11(1)",
+   "u": "https://mail.ejournal.uncen.ac.id/index.php/JBP/article/download/646/790",
+   "s": "Ohee and others (2019)"
+  },
+  "sentani-2024": {
+   "n": "Ohee and others 2024, the red devil cichlid in Lake Sentani. Jurnal Biologi Papua 16(1)",
+   "u": "https://ejournal.uncen.ac.id/index.php/JBP/article/download/3321/2697"
+  },
+  "poyang-2019": {
+   "n": "Jin and others 2019, fishes in sub-lakes of the Poyang floodplain. Fisheries Management and Ecology 26",
+   "u": "https://aquaticecology.tamu.edu/wp-content/uploads/sites/3/2019/04/257-Jin-et-al-2019-Poyang-sublakes-Fish-Manag-Ecol.pdf",
+   "s": "Jin and others (2019)"
+  },
+  "poyang-2024": {
+   "n": "Zhang and others 2024, fishes of Poyang Lake after the fishing ban. Fishes 9(7)",
+   "u": "https://mdpi.com/2410-3888/9/7/281"
+  },
+  "brokopondo-mol": {
+   "n": "The fish fauna of Brokopondo Reservoir, Suriname, during 40 years of impoundment. Neotropical Ichthyology",
+   "u": "https://www.scielo.br/j/ni/a/X3sdkLLpcVxctCHsGssqyyS/?format=html&lang=en",
+   "s": "the 40-year study of the reservoir"
   }
  },
  "groups": [
@@ -876,9 +962,10 @@
    "slug": "mexico-highlands",
    "members": [
     "bl-0038",
-    "bl-0039"
+    "bl-0039",
+    "bl-0065"
    ],
-   "note": "High lakes on old volcanic land, where silversides and goodeids split into many species. No river joins the two today.",
+   "note": "High lakes on old volcanic land, where silversides and goodeids split into many species. No river joins them today.",
    "s": "goodeids-2019",
    "names": [
     "Mexican highland lakes",
@@ -8999,6 +9086,870 @@
      "Cottus bairdii"
     ]
    }
+  },
+  {
+   "id": "bl-0064",
+   "name": "Laguna de Bay",
+   "names": [
+    "Laguna Bay",
+    "Laguna Lake",
+    "Lawa ng Bay"
+   ],
+   "hylak": [
+    1532
+   ],
+   "area": 897.4,
+   "countries": [
+    "PH"
+   ],
+   "label": "laguna de ba[iy]|laguna (bay|lake)|lake (laguna|bay)\\b",
+   "catchment": "basins",
+   "type": "Lowland lake",
+   "region": [
+    "Asia"
+   ],
+   "intro": "The largest lake of the Philippines, next to Manila, and only about 2.5 m deep. When the lake is low, sea water comes up the Pasig River into it. Many of its fishes today were brought for fish farms.",
+   "facts": [
+    {
+     "what": "mean depth",
+     "value": "about 2.5",
+     "unit": "m",
+     "kind": "published",
+     "source": "laguna-un",
+     "note": "About 3 m in the 1970s."
+    },
+    {
+     "what": "area",
+     "value": 897,
+     "unit": "km²",
+     "kind": "measured",
+     "source": "hydrolakes",
+     "note": "Of the outline drawn here."
+    }
+   ],
+   "outflow": "Pasig, to Manila Bay",
+   "outflowSource": "laguna-un",
+   "fishbase": [
+    272
+   ],
+   "notes": [
+    {
+     "t": "A study of 1960–1964 found 23 species. The silver perch Leiopotherapon plumbeus and the goby Glossogobius giuris were the commonest.",
+     "s": "laguna-un"
+    },
+    {
+     "t": "By a count of 2003, 12 of 31 fish species had been introduced.",
+     "s": "laguna-pablico"
+    }
+   ],
+   "towns": [
+    [
+     "Santa Rosa",
+     121.111,
+     14.312
+    ],
+    [
+     "Santa Cruz",
+     121.416,
+     14.281
+    ]
+   ],
+   "class": {
+    "origin": {
+     "v": [
+      "natural"
+     ],
+     "s": "laguna-un"
+    },
+    "water": {
+     "v": [
+      "fresh",
+      "brackish"
+     ],
+     "s": "laguna-un",
+     "n": "Brackish when sea water comes up the Pasig."
+    },
+    "flow": {
+     "v": [
+      "open"
+     ],
+     "s": "laguna-un"
+    }
+   },
+   "recheck": {
+    "doubt": [
+     "Periophthalmus barbarus"
+    ]
+   }
+  },
+  {
+   "id": "bl-0065",
+   "name": "Lake Cuitzeo",
+   "names": [
+    "Cuitzeo",
+    "Lago de Cuitzeo",
+    "Laguna de Cuitzeo"
+   ],
+   "hylak": [
+    858
+   ],
+   "area": 207.7,
+   "countries": [
+    "MX"
+   ],
+   "label": "(lago|lake|laguna|lag\\.?)( de)? cuitzeo|cuitzeo (lake|laguna)",
+   "catchment": "basins",
+   "outflowNote": "No river leaves it. From 1964 to 1990 a drain led some of its water to Lake Yuriria.",
+   "type": "Shallow lake",
+   "region": [
+    "North America"
+   ],
+   "intro": "A wide, shallow lake in the highlands of central Mexico that shrinks and grows with the years. Small livebearing goodeids and silversides are its native fishes, and many have vanished from it.",
+   "facts": [
+    {
+     "what": "area",
+     "value": 208,
+     "unit": "km²",
+     "kind": "measured",
+     "source": "hydrolakes",
+     "note": "Of the outline drawn here. Others give up to 420 km². It changes much with the rain."
+    }
+   ],
+   "outflowSource": "cuitzeo-franco",
+   "list": "cuitzeo",
+   "notes": [
+    {
+     "t": "In its basin 5 of 19 native fishes had vanished by 1993. Two of them, the silversides Chirostoma charari and Chirostoma compressum, lived nowhere else and are presumed extinct. The lake itself lost most, as it dried and its water grew too rich in nutrients.",
+     "s": "cuitzeo-change"
+    },
+    {
+     "t": "The goodeid Hubbsina turneri was last reported here in February 1980.",
+     "s": "cuitzeo-hubbsina"
+    }
+   ],
+   "towns": [
+    [
+     "Cuitzeo",
+     -101.14,
+     19.969
+    ]
+   ],
+   "class": {
+    "origin": {
+     "v": [
+      "natural"
+     ],
+     "s": "cuitzeo-franco"
+    },
+    "flow": {
+     "v": [
+      "closed"
+     ],
+     "s": "cuitzeo-lerma"
+    },
+    "time": {
+     "v": [
+      "changed"
+     ],
+     "s": "cuitzeo-franco",
+     "n": "Two-thirds of its surface was affected by drought in 1986."
+    }
+   },
+   "recheck": {
+    "doubt": [
+     "Algansea lacustris",
+     "Cambarellus patzcuarensis",
+     "Chirostoma attenuatum",
+     "Allotoca diazi"
+    ]
+   }
+  },
+  {
+   "id": "bl-0066",
+   "name": "Lake Powell",
+   "names": [
+    "Powell"
+   ],
+   "hylak": [],
+   "area": 402.5,
+   "countries": [
+    "US"
+   ],
+   "label": "lake powell|\\bl\\.? powell",
+   "catchment": "basins",
+   "within": 100,
+   "drawn": "gsw",
+   "type": "Reservoir",
+   "region": [
+    "North America"
+   ],
+   "intro": "The Colorado River behind Glen Canyon Dam, in the canyons of Utah and Arizona. Bass, shad and walleye brought in by people fill it. The river’s own large fishes turn up where the Colorado and the San Juan run in.",
+   "facts": [
+    {
+     "what": "maximum depth",
+     "value": 171,
+     "unit": "m",
+     "kind": "published",
+     "source": "powell-facts",
+     "note": "At the dam, when full."
+    },
+    {
+     "what": "area",
+     "value": 402,
+     "unit": "km²",
+     "kind": "measured",
+     "source": "gsw",
+     "note": "Of the outline drawn here: water for at least half of the time from 1984 to 2021. When full it covers 689 km²."
+    },
+    {
+     "what": "elevation",
+     "value": 1128,
+     "unit": "m",
+     "kind": "published",
+     "source": "powell-utah",
+     "note": "When full, 3,700 feet. It has often stood far lower."
+    }
+   ],
+   "inflows": [
+    "Colorado",
+    "San Juan"
+   ],
+   "inflowSource": "powell-rare",
+   "outflow": "Colorado, through the dam",
+   "outflowSource": "gdw",
+   "list": "powell",
+   "catchmentNote": "Only the land within 100 km of the lake is counted here. The Colorado above it drains a far larger area.",
+   "notes": [
+    {
+     "t": "Colorado pikeminnow, razorback sucker, bonytail and humpback chub are rare, but now and then one is caught in the upper reaches, near the mouths of the Colorado and the San Juan.",
+     "s": "powell-rare"
+    }
+   ],
+   "towns": [
+    [
+     "Page",
+     -111.456,
+     36.915
+    ]
+   ],
+   "class": {
+    "origin": {
+     "v": [
+      "reservoir"
+     ],
+     "s": "powell-facts"
+    },
+    "formed": {
+     "v": [
+      "valley"
+     ],
+     "s": "powell-facts"
+    },
+    "water": {
+     "v": [
+      "fresh"
+     ],
+     "s": "powell-facts"
+    },
+    "flow": {
+     "v": [
+      "open",
+      "regulated"
+     ],
+     "s": "gdw"
+    },
+    "time": {
+     "v": [
+      "made"
+     ],
+     "s": "powell-facts",
+     "n": "Since March 1963."
+    }
+   },
+   "dam": {
+    "id": "bm-0355",
+    "name": "Glen Canyon Dam",
+    "grand": 597,
+    "gdw": 146,
+    "at": [
+     -111.485,
+     36.94
+    ],
+    "height": 216,
+    "heightSource": "powell-facts",
+    "river": "Colorado",
+    "purpose": "Electricity and irrigation",
+    "purposeSource": "gdw",
+    "periods": {
+     "before": 1962,
+     "after": 1964,
+     "why": "The dam began to hold water on March 13, 1963. The lake was first full in 1980."
+    },
+    "dates": [
+     {
+      "when": "1957",
+      "what": "Building began",
+      "s": "powell-facts"
+     },
+     {
+      "when": "March 13, 1963",
+      "what": "Dam begins to hold water",
+      "s": "powell-facts"
+     },
+     {
+      "when": "1964",
+      "what": "Dam completed",
+      "s": "powell-facts"
+     },
+     {
+      "when": "June 22, 1980",
+      "what": "Lake full for the first time",
+      "s": "powell-facts"
+     }
+    ],
+    "claims": [
+     {
+      "kind": "documented",
+      "t": "Before the dam razorback sucker, Colorado pikeminnow, flannelmouth sucker, bluehead sucker and two or three chubs lived in this stretch.",
+      "s": "powell-plan"
+     },
+     {
+      "kind": "documented",
+      "t": "Threadfin shad were brought in 1968, striped bass in 1974 and smallmouth bass in 1982. Gizzard shad came by accident and were first caught in 2000.",
+      "s": "powell-utah"
+     }
+    ],
+    "basin": 7060632150
+   }
+  },
+  {
+   "id": "bl-0067",
+   "name": "Lake Rukwa",
+   "names": [
+    "Rukwa",
+    "Rikwa",
+    "Rukwasee"
+   ],
+   "hylak": [
+    166
+   ],
+   "area": 5894.8,
+   "countries": [
+    "TZ"
+   ],
+   "label": "(lake|lac|l\\.) ru[ck]wa|ru[ck]wa ?(lake|see)|rikwa",
+   "catchment": "basins",
+   "outflowNote": "No river leaves it.",
+   "type": "Salt lake",
+   "region": [
+    "Africa"
+   ],
+   "intro": "A shallow, salty lake on the floor of the rift in Tanzania, with no river out. It swells and shrinks so much that no single outline fits it. A few fishes live only in its basin.",
+   "facts": [
+    {
+     "what": "maximum depth",
+     "value": "10 to 15",
+     "unit": "m",
+     "kind": "published",
+     "source": "feow-rukwa",
+     "note": "In the southern part. The northern part is shallower and at times dries out. Another source gives 1 m."
+    },
+    {
+     "what": "area",
+     "value": 5895,
+     "unit": "km²",
+     "kind": "measured",
+     "source": "hydrolakes",
+     "note": "Of the outline drawn here. Others give 750 to 3,000 km². The lake changes greatly with the years."
+    },
+    {
+     "what": "elevation",
+     "value": 793,
+     "unit": "m",
+     "kind": "published",
+     "source": "iaglr-rukwa"
+    }
+   ],
+   "outflowSource": "feow-rukwa",
+   "fishbase": [
+    162
+   ],
+   "missing": "Few records: GBIF holds fewer than 60 from the lake itself. The list below says more about who has looked here than about what lives here. FishBase’s list takes in fishes of the streams and seasonal pools around the lake, such as Nothobranchius. So we call none of them known only from the lake.",
+   "class": {
+    "origin": {
+     "v": [
+      "natural"
+     ],
+     "s": "iaglr-rukwa"
+    },
+    "formed": {
+     "v": [
+      "tectonic"
+     ],
+     "s": "iaglr-rukwa"
+    },
+    "water": {
+     "v": [
+      "saline",
+      "soda"
+     ],
+     "s": "feow-rukwa"
+    },
+    "flow": {
+     "v": [
+      "closed"
+     ],
+     "s": "feow-rukwa"
+    },
+    "time": {
+     "v": [
+      "changed"
+     ],
+     "s": "feow-rukwa",
+     "n": "The northern part sometimes dries out."
+    }
+   },
+   "recheck": {
+    "native": [
+     "Chiloglanis mbozi",
+     "Chiloglanis rukwaensis",
+     "Chiloglanis trilobatus",
+     "Lacustricola matthesi",
+     "Nothobranchius ivanovae",
+     "Nothobranchius kardashevi",
+     "Nothobranchius rungwaensis"
+    ]
+   }
+  },
+  {
+   "id": "bl-0068",
+   "name": "Lake Valencia",
+   "names": [
+    "Lago de Valencia",
+    "Lake Tacarigua",
+    "Lago Tacarigua"
+   ],
+   "hylak": [
+    873
+   ],
+   "area": 370.0,
+   "countries": [
+    "VE"
+   ],
+   "label": "(lago|lake|laguna)( de)? (valencia|tacarigua)",
+   "catchment": "basins",
+   "outflowNote": "No river leaves it. Until the early 18th century it drained to the Orinoco.",
+   "type": "Lowland lake",
+   "region": [
+    "South America"
+   ],
+   "intro": "A lake without a way out, between Valencia and Maracay in Venezuela. Its rivers and water have suffered from the cities around it. A small silverside is known from here.",
+   "facts": [
+    {
+     "what": "maximum depth",
+     "value": 39,
+     "unit": "m",
+     "kind": "published",
+     "source": "valencia-ilec"
+    },
+    {
+     "what": "mean depth",
+     "value": 18,
+     "unit": "m",
+     "kind": "published",
+     "source": "valencia-ilec"
+    },
+    {
+     "what": "area",
+     "value": 370,
+     "unit": "km²",
+     "kind": "measured",
+     "source": "hydrolakes",
+     "note": "Of the outline drawn here."
+    },
+    {
+     "what": "elevation",
+     "value": 405,
+     "unit": "m",
+     "kind": "published",
+     "source": "valencia-ilec"
+    }
+   ],
+   "outflowSource": "valencia-ilec",
+   "list": "valencia",
+   "missing": "Few records: GBIF holds fewer than 60 from the lake itself. The list below says more about who has looked here than about what lives here.",
+   "notes": [
+    {
+     "t": "In seven streams north of the lake 15 fish species were found in 1990–1993. Compared with collections since the 1920s, the number of species had fallen by 59.5% in about 30 years.",
+     "s": "valencia-2000"
+    }
+   ],
+   "towns": [
+    [
+     "Valencia",
+     -68.003,
+     10.162
+    ],
+    [
+     "Maracay",
+     -67.598,
+     10.247
+    ]
+   ],
+   "class": {
+    "origin": {
+     "v": [
+      "natural"
+     ],
+     "s": "valencia-ilec"
+    },
+    "formed": {
+     "v": [
+      "tectonic"
+     ],
+     "s": "valencia-ilec"
+    },
+    "flow": {
+     "v": [
+      "closed"
+     ],
+     "s": "valencia-ilec"
+    }
+   }
+  },
+  {
+   "id": "bl-0069",
+   "name": "Lake Sentani",
+   "names": [
+    "Sentani",
+    "Danau Sentani",
+    "Sentanimeer"
+   ],
+   "hylak": [
+    15999
+   ],
+   "area": 89.5,
+   "countries": [
+    "ID"
+   ],
+   "label": "(lake|danau|d\\.|l\\.) sentani|sentani(meer| lake|-?see)",
+   "catchment": "basins",
+   "type": "Lowland lake",
+   "region": [
+    "Oceania"
+   ],
+   "intro": "A lake with many arms near the north coast of New Guinea, in Indonesia. It is the home of the red rainbowfish, a favorite of aquarists, and of two other fishes found only here.",
+   "facts": [
+    {
+     "what": "maximum depth",
+     "value": 52,
+     "unit": "m",
+     "kind": "published",
+     "source": "sentani-2024"
+    },
+    {
+     "what": "area",
+     "value": 89.5,
+     "unit": "km²",
+     "kind": "measured",
+     "source": "hydrolakes",
+     "note": "Of the outline drawn here. Others give 92.5 km²."
+    }
+   ],
+   "outflow": "Djaifuri",
+   "outflowSource": "sentani-2019",
+   "list": "sentani",
+   "missing": "Few records: GBIF holds fewer than 70 from the lake itself. The list below says more about who has looked here than about what lives here.",
+   "notes": [
+    {
+     "t": "The Sentani rainbowfish, Chilatherina sentaniensis, is probably extinct since about 2006.",
+     "s": "sentani-2024"
+    },
+    {
+     "t": "The sawfish of the lake has not been recorded since the early 1970s.",
+     "s": "sentani-2019"
+    },
+    {
+     "t": "The red devil cichlid of Central America is now the commonest introduced fish.",
+     "s": "sentani-2024"
+    }
+   ],
+   "towns": [
+    [
+     "Sentani",
+     140.513,
+     -2.566
+    ]
+   ],
+   "class": {
+    "origin": {
+     "v": [
+      "natural"
+     ],
+     "s": "sentani-2019"
+    },
+    "flow": {
+     "v": [
+      "open"
+     ],
+     "s": "sentani-2019"
+    }
+   },
+   "recheck": {
+    "doubt": [
+     "Mogurnda mogurnda"
+    ]
+   }
+  },
+  {
+   "id": "bl-0070",
+   "name": "Poyang Lake",
+   "names": [
+    "Poyang",
+    "Poyang Hu",
+    "Lake Poyang"
+   ],
+   "hylak": [
+    151
+   ],
+   "area": 2398.3,
+   "countries": [
+    "CN"
+   ],
+   "label": "po-?yang",
+   "catchment": "basins",
+   "within": 150,
+   "type": "Floodplain lake",
+   "region": [
+    "Asia"
+   ],
+   "intro": "A lake of the Yangtze plain in China that grows to more than three times its winter size in the summer floods. It is rich in river mussels and in carps of many kinds.",
+   "facts": [
+    {
+     "what": "area",
+     "value": 2398,
+     "unit": "km²",
+     "kind": "measured",
+     "source": "hydrolakes",
+     "note": "Of the outline drawn here. Over 3,000 km² in summer, under 1,000 km² from October to March."
+    },
+    {
+     "what": "yearly rise and fall",
+     "value": "8 to 10",
+     "unit": "m",
+     "kind": "published",
+     "source": "poyang-2019"
+    }
+   ],
+   "inflows": [
+    "Gan"
+   ],
+   "inflowSource": "hydrolakes",
+   "outflow": "Yangtze",
+   "outflowSource": "poyang-2019",
+   "list": "poyang",
+   "catchmentNote": "Only the land within 150 km of the lake is counted here.",
+   "missing": "Few records: GBIF holds fewer than 100 from the lake itself. The list below says more about who has looked here than about what lives here. Most of them are of mussels.",
+   "notes": [
+    {
+     "t": "In 2020–2021, after fishing was banned, 93 fish species were caught in the lake.",
+     "s": "poyang-2024"
+    }
+   ],
+   "towns": [
+    [
+     "Jiujiang",
+     115.99,
+     29.71
+    ],
+    [
+     "Duchang",
+     116.2,
+     29.27
+    ]
+   ],
+   "class": {
+    "origin": {
+     "v": [
+      "natural"
+     ],
+     "s": "poyang-2019"
+    },
+    "formed": {
+     "v": [
+      "floodplain"
+     ],
+     "s": "poyang-2019"
+    },
+    "water": {
+     "v": [
+      "fresh"
+     ],
+     "s": "poyang-2019"
+    },
+    "flow": {
+     "v": [
+      "open"
+     ],
+     "s": "poyang-2019"
+    },
+    "time": {
+     "v": [
+      "seasonal"
+     ],
+     "s": "poyang-2019",
+     "n": "Floods from May to September, low from October to March."
+    }
+   }
+  },
+  {
+   "id": "bl-0071",
+   "name": "Brokopondo Reservoir",
+   "names": [
+    "Brokopondo",
+    "Brokopondostuwmeer",
+    "Lake Blommestein",
+    "Afobaka Reservoir"
+   ],
+   "hylak": [
+    74
+   ],
+   "area": 1066.8,
+   "countries": [
+    "SR"
+   ],
+   "label": "brokopondo ?(lake|reservoir|stuwmeer|meer)|blommestein|(stuwmeer|reservoir|lake).{0,20}brokopondo",
+   "catchment": "basins",
+   "within": 100,
+   "type": "Reservoir",
+   "region": [
+    "South America"
+   ],
+   "intro": "The Suriname River behind the Afobaka Dam, in the forest of Suriname. Its fishes have been followed for 40 years: 172 fish species before the dam, about 41 forty years later.",
+   "facts": [
+    {
+     "what": "mean depth",
+     "value": 11.5,
+     "unit": "m",
+     "kind": "published",
+     "source": "brokopondo-mol",
+     "note": "In 1971–1977."
+    },
+    {
+     "what": "area",
+     "value": 1067,
+     "unit": "km²",
+     "kind": "measured",
+     "source": "hydrolakes",
+     "note": "Of the outline drawn here. When full it covers 1,560 km²."
+    },
+    {
+     "what": "volume",
+     "value": 22.7,
+     "unit": "km³",
+     "kind": "published",
+     "source": "brokopondo-mol",
+     "note": "When full."
+    }
+   ],
+   "inflows": [
+    "Suriname"
+   ],
+   "inflowSource": "gdw",
+   "outflow": "Suriname, through the dam",
+   "outflowSource": "gdw",
+   "list": "brokopondo",
+   "catchmentNote": "Only the land within 100 km of the lake is counted here.",
+   "missing": "Few records: GBIF holds fewer than 60 from the lake itself. The list below says more about who has looked here than about what lives here. The fishes of the long study are not among them: they are on the list we use.",
+   "class": {
+    "origin": {
+     "v": [
+      "reservoir"
+     ],
+     "s": "brokopondo-mol"
+    },
+    "formed": {
+     "v": [
+      "valley"
+     ],
+     "s": "brokopondo-mol"
+    },
+    "water": {
+     "v": [
+      "fresh"
+     ],
+     "s": "brokopondo-mol"
+    },
+    "flow": {
+     "v": [
+      "open",
+      "regulated"
+     ],
+     "s": "gdw"
+    },
+    "time": {
+     "v": [
+      "made"
+     ],
+     "s": "brokopondo-mol",
+     "n": "Since February 1964."
+    }
+   },
+   "dam": {
+    "id": "bm-0356",
+    "name": "Afobaka Dam",
+    "grand": 2361,
+    "gdw": 24,
+    "at": [
+     -54.999,
+     4.984
+    ],
+    "height": 66,
+    "heightSource": "gdw",
+    "river": "Suriname",
+    "purpose": "Electricity",
+    "purposeSource": "gdw",
+    "periods": {
+     "before": 1963,
+     "after": 1965,
+     "why": "The dam was closed on February 1, 1964. The lake reached its lowest working level in 1968."
+    },
+    "dates": [
+     {
+      "when": "February 1, 1964",
+      "what": "River closed",
+      "s": "brokopondo-mol"
+     },
+     {
+      "when": "1968",
+      "what": "Water at its lowest working level",
+      "s": "brokopondo-mol"
+     },
+     {
+      "when": "1971",
+      "what": "Water reaches the spillway",
+      "s": "brokopondo-mol"
+     }
+    ],
+    "claims": [
+     {
+      "kind": "documented",
+      "t": "172 fish species were known from the middle Suriname River before the dam. 62 were found in the lake in 1967, 35 in 1978 and about 41 in 2002–2005.",
+      "s": "brokopondo-mol"
+     },
+     {
+      "kind": "documented",
+      "t": "Piranhas, mostly Serrasalmus rhombeus, and the slender Hemiodus became a larger part of the fishes after the dam.",
+      "s": "brokopondo-mol"
+     }
+    ],
+    "basin": 6060005390
+   },
+   "recheck": {
+    "doubt": [
+     "Cichla temensis"
+    ]
+   }
   }
  ],
  "lists": {
@@ -10283,6 +11234,184 @@
     "Perca flavescens"
    ],
    "partial": true
+  },
+  "cuitzeo": {
+   "source": "cuitzeo-franco",
+   "about": "The fishes these papers name for the lake, not a full list. Zoogoneticus quitzeoensis and Hubbsina turneri are from Moncayo-Estrada 2012. Chirostoma compressum is from the paper on the change in the basin’s fishes.",
+   "endemic": [],
+   "native": [
+    "Chirostoma jordani",
+    "Alloophorus robustus",
+    "Goodea atripinnis",
+    "Zoogoneticus quitzeoensis",
+    "Hubbsina turneri",
+    "Chirostoma compressum"
+   ],
+   "introduced": [
+    "Oreochromis niloticus",
+    "Cyprinus carpio",
+    "Carassius auratus"
+   ],
+   "partial": true
+  },
+  "powell": {
+   "source": "powell-nps",
+   "about": "With the native fishes of the park’s page on endangered fish and of the management plan of 1996.",
+   "endemic": [],
+   "native": [
+    "Ptychocheilus lucius",
+    "Xyrauchen texanus",
+    "Gila elegans",
+    "Gila cypha",
+    "Catostomus latipinnis",
+    "Pantosteus discobolus"
+   ],
+   "introduced": [
+    "Sander vitreus",
+    "Lepomis macrochirus",
+    "Lepomis cyanellus",
+    "Cyprinus carpio",
+    "Ictalurus punctatus",
+    "Pimephales promelas",
+    "Gambusia affinis",
+    "Fundulus zebrinus",
+    "Cyprinella lutrensis",
+    "Micropterus dolomieu",
+    "Morone saxatilis",
+    "Micropterus salmoides",
+    "Micropterus nigricans",
+    "Pomoxis nigromaculatus",
+    "Dorosoma petenense",
+    "Dorosoma cepedianum",
+    "Ctenopharyngodon idella"
+   ],
+   "partial": true
+  },
+  "valencia": {
+   "source": "valencia-ilec",
+   "about": "The fishes the database names, not a full list. Its Xenomelaniris venezuelae is now Atherinella venezuelae, and its tilapia is Oreochromis mossambicus, a fish of Africa.",
+   "endemic": [
+    "Atherinella venezuelae"
+   ],
+   "native": [
+    "Synbranchus marmoratus",
+    "Rhamdia quelen",
+    "Loricariichthys typus",
+    "Hypostomus plecostomus",
+    "Hoplias malabaricus"
+   ],
+   "introduced": [
+    "Oreochromis mossambicus"
+   ],
+   "partial": true
+  },
+  "sentani": {
+   "source": "sentani-2019",
+   "about": "The fishes the paper names; it counts ten native ones and up to 17 introduced ones.",
+   "endemic": [
+    "Chilatherina sentaniensis",
+    "Glossolepis incisa",
+    "Glossogobius sentaniensis"
+   ],
+   "native": [
+    "Oxyeleotris heterodon",
+    "Giuris margaritaceus",
+    "Glossamia wichmanni",
+    "Glossamia beauforti",
+    "Neoarius velutinus",
+    "Chilatherina fasciata"
+   ],
+   "introduced": [
+    "Amphilophus labiatus",
+    "Amphilophus citrinellus",
+    "Barbonymus gonionotus",
+    "Trichopodus pectoralis",
+    "Anabas testudineus",
+    "Channa striata",
+    "Oreochromis mossambicus",
+    "Osteochilus vittatus",
+    "Cyprinus carpio"
+   ],
+   "partial": true
+  },
+  "poyang": {
+   "source": "poyang-2019",
+   "about": "36 fishes caught along the shore of sub-lakes in 2015 and 2016. Mussels are not on it.",
+   "endemic": [],
+   "introduced": [],
+   "partial": true,
+   "native": [
+    "Protosalanx hyalocranius",
+    "Ctenopharyngodon idella",
+    "Mylopharyngodon piceus",
+    "Squaliobarbus curriculus",
+    "Hemiculter leucisculus",
+    "Pseudolaubuca sinensis",
+    "Chanodichthys mongolicus",
+    "Chanodichthys erythropterus",
+    "Parabramis pekinensis",
+    "Carassius auratus",
+    "Cyprinus carpio",
+    "Hypophthalmichthys molitrix",
+    "Rhodeus lighti",
+    "Rhodeus sinensis",
+    "Acheilognathus macropterus",
+    "Xenocypris macrolepis",
+    "Distoechodon tumirostris",
+    "Pseudobrama simoni",
+    "Saurogobio dabryi",
+    "Squalidus argentatus",
+    "Pseudorasbora parva",
+    "Hemibarbus maculatus",
+    "Misgurnus anguillicaudatus",
+    "Sinibotia superciliaris",
+    "Tachysurus fulvidraco",
+    "Oryzias latipes",
+    "Hyporhamphus intermedius",
+    "Monopterus albus",
+    "Mugilogobius myxodermus",
+    "Rhinogobius giurinus",
+    "Micropercops cinctus",
+    "Channa argus",
+    "Siniperca chuatsi",
+    "Siniperca scherzeri",
+    "Siniperca knerii",
+    "Siniperca undulata"
+   ]
+  },
+  "brokopondo": {
+   "source": "brokopondo-mol",
+   "about": "The fishes its text names from the lake in 1978 or 2002–2005. The full list is in its appendix.",
+   "endemic": [],
+   "introduced": [],
+   "partial": true,
+   "native": [
+    "Serrasalmus rhombeus",
+    "Acestrorhynchus microlepis",
+    "Cichla ocellaris",
+    "Bryconops melanurus",
+    "Hemiodus argenteus",
+    "Hemiodus unimaculatus",
+    "Curimata cyprinoides",
+    "Geophagus surinamensis",
+    "Guianacara owroewefi",
+    "Cichlasoma bimaculatum",
+    "Krobia guianensis",
+    "Leporinus friderici",
+    "Leporinus fasciatus",
+    "Hemigrammus boesemani",
+    "Bivibranchia simulata",
+    "Chalceus macrolepidotus",
+    "Hoplias malabaricus",
+    "Loricariichthys maculatus",
+    "Sternopygus macrurus",
+    "Moenkhausia grandisquamis",
+    "Schizodon fasciatus",
+    "Poptella brevispina",
+    "Roeboides thurni",
+    "Prochilodus rubrotaeniatus",
+    "Plagioscion squamosissimus"
+   ]
   }
  },
  "alsoNamed": {

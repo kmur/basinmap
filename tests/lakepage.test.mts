@@ -37,6 +37,7 @@ test("Malawi, Nyasa and Niassa are one lake", () => {
   assert.equal(findLake(pages, "Bermin")?.id, "bl-0004");
   assert.equal(findLake(pages, "Atlantis"), null);
   assert.equal(findLake(pages, "lake"), null);
+  assert.equal(findLake(pages, "Laguna Lake")?.id, "bl-0064"); // "Laguna" is the name here, not the word for a lake
   assert.equal(bareLake("Lac Tanganyika"), "tanganyika");
   assert.ok(matches(pages.lakes[1], "nyasa mozambique") && !matches(pages.lakes[1], "canada"));
 });
