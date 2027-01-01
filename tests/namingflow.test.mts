@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { speciesBy } from "../src/frontend/ichthyologists.ts";
 import { namesGiven } from "../src/frontend/peoplefacts.ts";
-import { evidenceHtml, flowHtml, flowRows, nearest } from "../src/frontend/namingflow.ts";
+import { evidenceHtml, flowHtml, flowRows, nearest, ROWS } from "../src/frontend/namingflow.ts";
 
 const esc = (s: any) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const read = (f: string) => JSON.parse(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"));
@@ -37,6 +37,10 @@ test("every circle leads to its evidence, but not for a threatened fish", () => 
 test("only a page with reports chosen by hand has the chart, and each report belongs to a sender in the data", () => {
   assert.equal(flowHtml({ short: "A", species: [], gone: [] }, esc), "");
   assert.match(flowHtml({ ...p, ...extra }, esc), /68 are signed by/);
-  const senders = new Set(flowRows(p, "w").map((r) => r.key));
-  for (const j of extra.journeys) assert.ok(senders.has(j.from) && /^https:\/\/www\.biodiversitylibrary\.org\//.test(j.url), j.from);
+  const withChart = Object.entries<any>(read("src/frontend/data/people-pictures.json").people).filter(([, x]) => x.journeys);
+  assert.deepEqual(withChart.map(([k]) => k).sort(), ["ichthyologists:boulenger", "ichthyologists:eigenmann", "ichthyologists:guenther", "ichthyologists:regan"]);
+  for (const [key, { journeys }] of withChart) {
+    const rows = flowRows(read(`src/frontend/data/ichthyologist-${key.split(":")[1]}.json`), "w").slice(0, ROWS).map((r) => r.key);
+    for (const j of journeys) assert.ok(rows.includes(j.from) && /^https:\/\/(www\.biodiversitylibrary\.org|archive\.org\/details)\//.test(j.url), `${key} ${j.from}`);
+  }
 });
