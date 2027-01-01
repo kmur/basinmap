@@ -399,8 +399,11 @@ export function searchTaxa(entries: TaxonEntry[], query: string, limit: number):
     const out: TaxonEntry[] = [];
     for (const [, e] of pairs) {
       const id = `${e.kind}|${e.label}`;
-      if (seen.has(id)) continue;
+      // 2027-01-01: one everyday name for a species: "capybara" gave it again as "greater capybara". Scientific names all stay.
+      const one = e.kind === "common" && e.speciesKeys.length === 1 ? `one|${e.speciesKeys[0]}` : "";
+      if (seen.has(id) || seen.has(one)) continue;
       seen.add(id);
+      if (one) seen.add(one);
       const h = hint || (reviewedTarget && e.norm === reviewedTarget ? "reviewed spelling" : "");
       out.push(h ? { ...e, hint: h } : e);
       if (out.length >= limit) break;
