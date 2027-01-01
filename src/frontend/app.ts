@@ -3232,7 +3232,7 @@ function ensureLakeLayers(): boolean {
       const popup = new lib.Popup({ maxWidth: "280px" }).setLngLat(e.lngLat).setHTML(lakePopupHtml(f.properties || {}, escapeHtml)).addTo(map);
       void Promise.all([import("./lakedata.js"), lakePagesLoad ??= fetchJsonWithTimeout("/lake-pages.json", 15000).catch(() => { lakePagesLoad = null; return null; })]).then(([m, doc]) => {
         const lake = m.lakeOfTile(doc, f.properties || {}, [e.lngLat.lng, e.lngLat.lat]); // 2027-01-01
-        if (lake && popup.isOpen()) popup.setHTML(`${lakePopupHtml(f.properties || {}, escapeHtml, lake.name)}<p><a class="btn btn-small btn-primary" href="${m.lakeUrl(lake)}">What lives in ${escapeHtml(lake.name)}</a></p>`);
+        if (lake && popup.isOpen()) popup.setHTML(lakePopupHtml(f.properties || {}, escapeHtml, lake.name, `<p><a class="btn btn-small btn-primary" href="${m.lakeUrl(lake)}">What lives in ${escapeHtml(lake.name)}</a></p>`));
       });
     });
     map.on("mouseenter", "lakes-fill", () => { map.getCanvas().style.cursor = "pointer"; });
