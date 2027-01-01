@@ -638,6 +638,8 @@ async function drawWhere(r: River, title: string): Promise<void> {
   const n = await names(r.id[0]).catch(() => null);
   const small = levelOfBasin(r.id) === "08";
   const shapes = n ? await basinShapes((small ? [r.parent] : r.basins).map((id): [string, string] => [String(n.world.get(id)?.pfaf || ""), id])) : [];
+  const own = (await readJson("/lake-pages.json").catch(() => null))?.lakes?.filter((l: any) => l.catchment !== "crater" && l.basins.some((b: any) => String(b[0]) === r.id)) || []; // 2027-01-01
+  if (river === r && $("rv-lake")) $("rv-lake").innerHTML = own.map((l: any) => `This basin lies on ${esc(l.name)}. <a href="/lake?id=${esc(l.id)}">What lives in the lake itself</a>`).join(" · ");
   if (river === r) drawMini($("rv-mini"), { shapes, spot: small ? middle(r.lists, r.id) : undefined, href: bigMapOf(r), label: `Small map: where ${title} lies. Open the map.` });
 }
 
@@ -653,7 +655,7 @@ function drawRiver(r: River): void {
   const news = mine && !r.failed.length ? newsFor(mine, life) : null;
   const known = completeness(life.species.filter(counts).map((s) => s.count));
   $("river-body").innerHTML = `<div class="rv-head"><div><h1>${esc(title)}</h1>
-    <p class="rv-where">${esc([r.context, places].filter(Boolean).join(" · "))}</p>
+    <p class="rv-where">${esc([r.context, places].filter(Boolean).join(" · "))}</p><p class="rv-where" id="rv-lake"></p>
     ${formerHtml(r.former, life.species.map((s) => ({ name: s.name, url: pageOfSpecies(s) })), !r.failed.length, esc)}
     <div id="rv-named"></div>
     <div id="rv-small"></div>
@@ -775,7 +777,7 @@ function sources(): Promise<Sources> {
 const filtered = async (q: string): Promise<Found | null> => findFiltered(q, await sources());
 
 function drawAsk(note = ""): void {
-  $("river-body").innerHTML = `<div class="ask">${note ? `<p class="banner">${esc(note)}</p>` : ""}${askHtml("h1", Boolean(navigator.geolocation))}<p class="ask-note"><a href="/?map=1">Explore the world map instead</a></p><div id="rv-mine" class="rv-mine"></div></div>`;
+  $("river-body").innerHTML = `<div class="ask">${note ? `<p class="banner">${esc(note)}</p>` : ""}${askHtml("h1", Boolean(navigator.geolocation))}<p class="ask-note"><a href="/lakes">See the lakes</a> · <a href="/?map=1">Explore the world map instead</a></p><div id="rv-mine" class="rv-mine"></div></div>`;
   bindAsk($("river-body"), { names, towns, rivers: wholes, lakes, open: (hit) => window.location.assign(pageOfHit(hit)), nearMe: () => window.location.assign("/?map=1&near=1"), country: countryName,
     filtered, line: (q) => mayBeFiltered(q, countryName), taxa: async (q) => askTaxa(q, { ...(await sources()), genera: await genusNames() }), about: codeNote, openMap: (act) => window.location.assign(act.url) });
   $("ask-input").focus({ preventScroll: true });

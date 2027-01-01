@@ -2,6 +2,7 @@
 // the front of the site (app.ts) and on the river page when it is opened without a river (river.ts).
 import { basinItems, nameOfBasin, namesRiver, nearNames, riverWords, stemOf, type BasinNames } from "./basinnames.ts";
 import { afterDrawing, fold, type GsItem } from "./globalsearch.ts";
+import { lakePageHits } from "./lakenames.ts"; // 2027-01-01
 import { bearsRiver, fishWord, riverAtTown } from "./searchhelp.ts";
 import { SCOPE_TEXT } from "./specieslink.ts";
 import type { Found } from "./groupplace.ts"; // the type alone: this file is in the page's first few
@@ -48,10 +49,10 @@ export function askHtml(heading = "h1", nearMe = true, front = false): string {
     <div class="ask-examples"><span>Or start with</span> ${EXAMPLE_RIVERS.map((r) => `<button type="button" class="life-chip" data-ask-id="${esc(r.id)}"${r.whole ? ` data-whole="1"` : ""} title="${esc(r.why)}">${esc(r.name)}</button>`).join("")}</div>`;
 }
 
-export interface AskHit { id: string; label: string; detail: string; whole?: boolean; lake?: string; act?: any; sure?: boolean; small?: string } // sure: a species or group named as typed; act: a map, not a river
+export interface AskHit { id: string; label: string; detail: string; whole?: boolean; lake?: string; act?: any; sure?: boolean; small?: string; page?: string } // page: a lake with a page of its own; sure: a species or group named as typed; act: a map, not a river
 
 /** The river page of a hit. */
-export const pageOfHit = (h: AskHit) => `/river?basin=${encodeURIComponent(h.id)}${h.whole ? "&whole=1" : ""}${h.lake ? `&lake=${encodeURIComponent(h.lake)}` : ""}${h.small ? `&small=${encodeURIComponent(h.small)}` : ""}`;
+export const pageOfHit = (h: AskHit) => h.page || `/river?basin=${encodeURIComponent(h.id)}${h.whole ? "&whole=1" : ""}${h.lake ? `&lake=${encodeURIComponent(h.lake)}` : ""}${h.small ? `&small=${encodeURIComponent(h.small)}` : ""}`;
 
 type Lake = [string[], ...[number, string, string][]]; // lakes.json (data-pipeline/lakes.py): names, then [basin, town, country] of each shore
 const lakesOf = (doc: any): Lake[] => (doc && doc.schema === "basinmap-lakes/1" ? doc.lakes : []);
@@ -64,6 +65,14 @@ export function lakeHits(q: string, lakes: any, country: (cc: string) => string 
   const lake = want.length < 3 ? undefined : lakesOf(lakes).find((l) => l[0].some((n) => bare(n) === want));
   return { asked: want !== fold(q.trim()), hits: !lake ? [] : (lake.slice(1) as [number, string, string][]).map(([id, town, cc]) => ({ id: String(id), lake: lake[0][0],
     label: town ? `${lake[0][0]} at ${town}` : lake[0][0], detail: town ? `The shore and the streams around ${town}, ${country(cc)}` : "The lake and the streams that enter it" })) };
+}
+
+/** 2027-01-01: the page of a lake before its shores; after a country or town of that name unless the word lake is typed too. */
+export function withLakePages(q: string, hits: AskHit[]): AskHit[] {
+  const pages = lakePageHits(q).slice(0, 2).map((l) => ({ id: "", label: l.label, detail: l.detail, page: l.url, asked: l.asked }));
+  const first = pages.some((l) => l.asked) || !hits.length || !fold(hits[0].label).startsWith(fold(q.trim()));
+  const rows: AskHit[] = pages.map(({ asked: _asked, ...h }) => h);
+  return first ? [...rows, ...hits] : [hits[0], ...rows, ...hits.slice(1)];
 }
 
 /** The lakes a basin has a shore on, with its town there. */
@@ -170,7 +179,7 @@ export function bindAsk(root: any, o: AskOptions): void {
     input.setAttribute("aria-expanded", String(Boolean(hits.length)));
     if (hits.length) input.setAttribute("aria-activedescendant", `ask-o${at}`);
     else input.removeAttribute("aria-activedescendant");
-    list.innerHTML = hits.map((h, i) => `<div role="option" id="ask-o${i}" class="ask-hit${i === at ? " on" : ""}" aria-selected="${i === at}" data-i="${i}"><div class="ask-what"><strong>${esc(h.label)}</strong><span>${esc(h.detail)}</span></div>${o.onMap && !h.act && !h.whole && !h.lake ? `<button type="button" tabindex="-1" class="link-btn ask-to-map" data-map="${i}" title="Its place on the map">On the map</button>` : ""}</div>`).join("");
+    list.innerHTML = hits.map((h, i) => `<div role="option" id="ask-o${i}" class="ask-hit${i === at ? " on" : ""}" aria-selected="${i === at}" data-i="${i}"><div class="ask-what"><strong>${esc(h.label)}</strong><span>${esc(h.detail)}</span></div>${o.onMap && !h.act && !h.whole && !h.lake && !h.page ? `<button type="button" tabindex="-1" class="link-btn ask-to-map" data-map="${i}" title="Its place on the map">On the map</button>` : ""}</div>`).join("");
   };
   const search = async () => {
     const mine = ++seq;
@@ -185,6 +194,7 @@ export function bindAsk(root: any, o: AskOptions): void {
     let asMaps: AskHit[] = []; // "panama tetra": a fish first, then the tetras of Panama
     const atTown = riverAtTown(names, q, o.country).map((h): AskHit => ({ id: String(h.act.id), label: h.label, detail: h.detail })); // 2026-12-31: "Mekong at Pakse" is no Mekongina
     if (atTown.length) hits = [...atTown, ...hits.filter((h) => !atTown.some((t) => t.id === h.id))];
+    hits = withLakePages(q, hits);
     const line = o.filtered && o.line && !atTown.length ? o.line(q) : null;
     if (line) { // counted map by map: a second or two the first time
       if (line.said) { hits = []; draw(); }
@@ -205,7 +215,7 @@ export function bindAsk(root: any, o: AskOptions): void {
       if (mine !== seq) return;
       looked = Boolean(taxa);
       const fish = fishWord(q, (taxa || []).filter((h) => h.detail.startsWith("Everyday name")).map((h) => h.label)); // "sturgeon" is a fish first, "Suwannee" a river
-      const exact = (h: AskHit) => bearsName(h.label, q) || (!fish && bearsRiver(h, q));
+      const exact = (h: AskHit) => Boolean(h.page) || bearsName(h.label, q) || (!fish && bearsRiver(h, q));
       const sure = (taxa || []).filter((h) => h.sure), rest = (taxa || []).filter((h) => !h.sure);
       hits = [...rivers_.filter(exact), ...sure, ...asMaps, ...rivers_.filter((h) => !exact(h)), ...(rivers_.length || asMaps.length ? [] : rest)].slice(0, 12);
     }

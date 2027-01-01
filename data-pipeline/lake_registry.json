@@ -1,0 +1,888 @@
+{
+ "schema": "basinmap-lake-registry/1",
+ "about": "The lakes of basinmap.org. An id never changes and is never given to another lake. Every fact has its source and its kind: measured, published or modeled. Leave out what no source says. Used by data-pipeline/lake_life.py; rules: last section of AGENTS.md.",
+ "sources": {
+  "hydrolakes": {
+   "n": "HydroLAKES v1.0 (Messager and others 2016), CC BY 4.0",
+   "u": "https://doi.org/10.1038/ncomms13603"
+  },
+  "danley": {
+   "n": "Danley and others 2012, International Journal of Evolutionary Biology, CC BY",
+   "u": "https://doi.org/10.1155/2012/574851"
+  },
+  "epa": {
+   "n": "U.S. Environmental Protection Agency, physical features of the Great Lakes",
+   "u": "https://www.epa.gov/greatlakes/physical-features-great-lakes"
+  },
+  "feow-baikal": {
+   "n": "Bogutskaya and Hales, Freshwater Ecoregions of the World: Lake Baikal",
+   "u": "https://feow.org/ecoregions/details/606"
+  },
+  "feow-crater": {
+   "n": "Freshwater Ecoregions of the World: Western Equatorial Crater Lakes",
+   "u": "https://www.feow.org/ecoregions/details/519"
+  },
+  "ramsar-mbo": {
+   "n": "Ramsar information sheet 1643, Barombi Mbo Crater Lake",
+   "u": "https://rsisd10.unepgrid.ch/RISapp/files/RISrep/CM1643RIS.pdf",
+   "s": "the Ramsar information sheet"
+  },
+  "inle-2022": {
+   "n": "Environmental Monitoring and Assessment 2022, land use and water of Inle Lake",
+   "u": "https://doi.org/10.1007/s10661-022-10730-4"
+  },
+  "wikidata-baikal": {
+   "n": "Wikidata, Lake Baikal, CC0",
+   "u": "https://www.wikidata.org/wiki/Q5513"
+  },
+  "schliewen": {
+   "n": "Schliewen, Tautz and Pääbo 1994, Nature 368: 629–632",
+   "u": "https://doi.org/10.1038/368629a0"
+  },
+  "stiassny": {
+   "n": "Stiassny, Schliewen and Dominey 1992, Ichthyological Exploration of Freshwaters 3: 311–346",
+   "u": "https://www.fishbase.se/references/FBRefSummary.php?ID=26738",
+   "s": "Stiassny, Schliewen and Dominey (1992)"
+  },
+  "kano": {
+   "n": "Kano and others 2016, fishes of Inle Lake",
+   "u": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5136678/",
+   "s": "Kano and others (2016)"
+  },
+  "ngoepe": {
+   "n": "Ngoepe and others 2024, Biology Letters 20: 20230604, CC BY 4.0",
+   "u": "https://doi.org/10.1098/rsbl.2023.0604"
+  },
+  "witte": {
+   "n": "Witte and others 2013, the fish fauna of Lake Victoria during a century of human-induced perturbations",
+   "u": "https://www.eawag.ch/fileadmin/user_upload/tx_userprofiles/upload/vanrijss/Witte_et_al._2013.pdf"
+  },
+  "fishbase": {
+   "n": "FishBase, fishes by ecosystem (v25.04), CC BY-NC",
+   "u": "https://www.fishbase.se/TrophicEco/EcosysList.php",
+   "s": "FishBase"
+  },
+  "towns": {
+   "n": "GeoNames, CC BY 4.0",
+   "u": "https://www.geonames.org"
+  },
+  "pone-victoria": {
+   "n": "Depth soundings of Lake Victoria, PLOS ONE 2016, CC BY 4.0",
+   "u": "https://doi.org/10.1371/journal.pone.0151272"
+  }
+ },
+ "lakes": [
+  {
+   "id": "bl-0001",
+   "name": "Lake Tanganyika",
+   "names": [
+    "Tanganyika",
+    "Tanganjikasee",
+    "Lac Tanganyika"
+   ],
+   "hylak": [
+    17
+   ],
+   "countries": [
+    "TZ",
+    "CD",
+    "BI",
+    "ZM"
+   ],
+   "intro": "A long, very deep rift lake shared by four countries, famous for fishes that live nowhere else.",
+   "facts": [
+    {
+     "what": "maximum depth",
+     "value": 1470,
+     "unit": "m",
+     "kind": "published",
+     "source": "danley"
+    },
+    {
+     "what": "area",
+     "value": 32827,
+     "unit": "km²",
+     "kind": "measured",
+     "source": "hydrolakes",
+     "note": "Of the outline drawn here."
+    },
+    {
+     "what": "elevation",
+     "value": 767,
+     "unit": "m",
+     "kind": "modeled",
+     "source": "hydrolakes"
+    },
+    {
+     "what": "mean depth",
+     "value": 577,
+     "unit": "m",
+     "kind": "published",
+     "source": "hydrolakes"
+    },
+    {
+     "what": "residence time",
+     "value": 403,
+     "unit": "years",
+     "kind": "modeled",
+     "source": "hydrolakes",
+     "note": "How long the water stays, at the modeled mean outflow."
+    },
+    {
+     "what": "age",
+     "value": "9–12 million years",
+     "kind": "published",
+     "source": "danley"
+    },
+    {
+     "what": "water without oxygen",
+     "value": "below about 50–240 m",
+     "kind": "published",
+     "source": "danley",
+     "note": "Fishes live above it."
+    }
+   ],
+   "type": "Rift lake",
+   "salinity": "",
+   "inflows": [
+    "Ruzizi",
+    "Malagarasi"
+   ],
+   "outflow": "Lukuga, to the Congo",
+   "label": "tanganyika|tanganjika",
+   "fishbase": [
+    4
+   ],
+   "shore": true,
+   "catchment": "basins",
+   "catchmentNote": "Lake Kivu drains into this lake through the Ruzizi, so the surrounding rivers listed here include Kivu and its own cichlids.",
+   "fullList": true,
+   "towns": [
+    [
+     "Bujumbura",
+     29.361,
+     -3.382
+    ],
+    [
+     "Kigoma",
+     29.627,
+     -4.877
+    ],
+    [
+     "Kalemie",
+     29.195,
+     -5.947
+    ],
+    [
+     "Mpulungu",
+     31.114,
+     -8.762
+    ]
+   ],
+   "area": 32826.65
+  },
+  {
+   "id": "bl-0002",
+   "name": "Lake Malawi",
+   "names": [
+    "Malawi",
+    "Lake Nyasa",
+    "Nyasa",
+    "Lago Niassa",
+    "Niassa",
+    "Nyassa"
+   ],
+   "hylak": [
+    18
+   ],
+   "countries": [
+    "MW",
+    "MZ",
+    "TZ"
+   ],
+   "intro": "A deep rift lake with hundreds of kinds of cichlid, most of them found nowhere else. Tanzania calls it Lake Nyasa and Mozambique Lago Niassa: one lake, three names.",
+   "facts": [
+    {
+     "what": "maximum depth",
+     "value": 700,
+     "unit": "m",
+     "kind": "published",
+     "source": "danley"
+    },
+    {
+     "what": "area",
+     "value": 29544,
+     "unit": "km²",
+     "kind": "measured",
+     "source": "hydrolakes",
+     "note": "Of the outline drawn here."
+    },
+    {
+     "what": "elevation",
+     "value": 476,
+     "unit": "m",
+     "kind": "modeled",
+     "source": "hydrolakes"
+    },
+    {
+     "what": "mean depth",
+     "value": 261.3,
+     "unit": "m",
+     "kind": "published",
+     "source": "hydrolakes"
+    },
+    {
+     "what": "residence time",
+     "value": 218,
+     "unit": "years",
+     "kind": "modeled",
+     "source": "hydrolakes",
+     "note": "How long the water stays, at the modeled mean outflow."
+    },
+    {
+     "what": "age",
+     "value": "more than 8.6 million years",
+     "kind": "published",
+     "source": "danley"
+    },
+    {
+     "what": "water without oxygen",
+     "value": "below about 250 m",
+     "kind": "published",
+     "source": "danley",
+     "note": "Fishes live above it."
+    }
+   ],
+   "type": "Rift lake",
+   "inflows": [
+    "Ruhuhu",
+    "Songwe",
+    "Bua"
+   ],
+   "outflow": "Shire, to the Zambezi",
+   "label": "\\b(lake|l\\.?|lac|lago|see) ?(malawi|n[yi]as+a)|malawisee|n[yi]assa ?see|lake n[yi]as+a",
+   "fishbase": [
+    12
+   ],
+   "shore": true,
+   "catchment": "basins",
+   "datasets": [
+    "9c2cc134-5b4c-497a-8445-c45610722317"
+   ],
+   "fullList": true,
+   "towns": [
+    [
+     "Karonga",
+     33.933,
+     -9.933
+    ],
+    [
+     "Nkhata Bay",
+     34.291,
+     -11.607
+    ],
+    [
+     "Metangula",
+     34.816,
+     -12.695
+    ],
+    [
+     "Nkhotakota",
+     34.296,
+     -12.927
+    ],
+    [
+     "Mangochi",
+     35.264,
+     -14.478
+    ]
+   ],
+   "area": 29544
+  },
+  {
+   "id": "bl-0003",
+   "name": "Lake Victoria",
+   "names": [
+    "Victoria",
+    "Victoria Nyanza",
+    "Nyanza",
+    "Nam Lolwe",
+    "Nalubaale"
+   ],
+   "hylak": [
+    16
+   ],
+   "countries": [
+    "TZ",
+    "UG",
+    "KE"
+   ],
+   "intro": "The largest lake in Africa by area, and shallow for its size. Its many small cichlids have declined sharply; Nile perch and Nile tilapia were brought in.",
+   "facts": [
+    {
+     "what": "maximum depth",
+     "value": 79,
+     "unit": "m",
+     "kind": "published",
+     "source": "danley"
+    },
+    {
+     "what": "area",
+     "value": 67166,
+     "unit": "km²",
+     "kind": "measured",
+     "source": "hydrolakes",
+     "note": "Of the outline drawn here."
+    },
+    {
+     "what": "elevation",
+     "value": 1134,
+     "unit": "m",
+     "kind": "modeled",
+     "source": "hydrolakes"
+    },
+    {
+     "what": "mean depth",
+     "value": 41.1,
+     "unit": "m",
+     "kind": "published",
+     "source": "hydrolakes"
+    },
+    {
+     "what": "residence time",
+     "value": 50,
+     "unit": "years",
+     "kind": "modeled",
+     "source": "hydrolakes",
+     "note": "How long the water stays, at the modeled mean outflow."
+    },
+    {
+     "what": "age",
+     "value": "400,000 to 1.6 million years or more",
+     "kind": "published",
+     "source": "danley",
+     "note": "It dried out completely about 15,000 years ago."
+    }
+   ],
+   "type": "Lake between two rifts",
+   "inflows": [
+    "Kagera",
+    "Nzoia",
+    "Mara"
+   ],
+   "outflow": "Victoria Nile, at Jinja",
+   "label": "victoria",
+   "fishbase": [
+    3
+   ],
+   "catchment": "basins",
+   "notes": [
+    {
+     "t": "Nile perch and Nile tilapia were introduced in 1950. Small cichlids had begun to decline earlier, by the teeth in the lake's mud. Species that have gone unseen here for long are not called extinct on this page unless the Red List says so.",
+     "s": "ngoepe"
+    }
+   ],
+   "fullList": true,
+   "towns": [
+    [
+     "Kampala",
+     32.582,
+     0.316
+    ],
+    [
+     "Kisumu",
+     34.762,
+     -0.102
+    ],
+    [
+     "Bukoba",
+     31.812,
+     -1.332
+    ],
+    [
+     "Mwanza",
+     32.9,
+     -2.517
+    ]
+   ],
+   "shoalSource": "pone-victoria",
+   "area": 67166.2
+  },
+  {
+   "id": "bl-0004",
+   "name": "Lake Bermin",
+   "names": [
+    "Bermin",
+    "Beme",
+    "Lake Beme"
+   ],
+   "hylak": [
+    1405927
+   ],
+   "countries": [
+    "CM"
+   ],
+   "intro": "A small crater lake in the forest of western Cameroon. Nine kinds of cichlid are known from here and nowhere else.",
+   "facts": [
+    {
+     "what": "area",
+     "value": "about 0.5",
+     "unit": "km²",
+     "kind": "published",
+     "source": "feow-crater",
+     "note": "HydroLAKES draws it smaller, at 0.27 km²."
+    },
+    {
+     "what": "elevation",
+     "value": 473,
+     "unit": "m",
+     "kind": "modeled",
+     "source": "hydrolakes"
+    },
+    {
+     "what": "mean depth",
+     "value": 6.6,
+     "unit": "m",
+     "kind": "modeled",
+     "source": "hydrolakes",
+     "note": "Estimated from the slopes around the lake, not sounded."
+    }
+   ],
+   "type": "Crater lake",
+   "outflow": "A stream to the Cross River",
+   "inflowsNote": "No stream flows in.",
+   "outflowSource": "schliewen",
+   "label": "bermin|\\bbeme\\b",
+   "list": "bermin",
+   "catchment": "crater",
+   "catchmentNote": "Only the crater's own slopes, about 2 km², drain to the lake. The mapped river basin around it covers 1,530 km² and is not its catchment.",
+   "area": 0.27
+  },
+  {
+   "id": "bl-0005",
+   "name": "Barombi Mbo",
+   "names": [
+    "Lake Barombi Mbo",
+    "Barombi",
+    "Barombi-ma-Mbu",
+    "Elefantensee"
+   ],
+   "hylak": [
+    180477
+   ],
+   "countries": [
+    "CM"
+   ],
+   "intro": "A crater lake in western Cameroon, next to the town of Kumba. Twelve of its fishes live only here.",
+   "facts": [
+    {
+     "what": "maximum depth",
+     "value": 111,
+     "unit": "m",
+     "kind": "published",
+     "source": "ramsar-mbo"
+    },
+    {
+     "what": "mean depth",
+     "value": 69,
+     "unit": "m",
+     "kind": "published",
+     "source": "feow-crater"
+    },
+    {
+     "what": "area",
+     "value": 4.15,
+     "unit": "km²",
+     "kind": "published",
+     "source": "ramsar-mbo"
+    },
+    {
+     "what": "elevation",
+     "value": 301,
+     "unit": "m",
+     "kind": "published",
+     "source": "ramsar-mbo"
+    },
+    {
+     "what": "age",
+     "value": "about 1 million years",
+     "kind": "published",
+     "source": "ramsar-mbo"
+    }
+   ],
+   "type": "Crater lake",
+   "inflows": [
+    "Toh Mbok"
+   ],
+   "outflow": "Kaké, to the Mungo",
+   "inflowSource": "ramsar-mbo",
+   "outflowSource": "ramsar-mbo",
+   "label": "barombi[ -]*(ma[ -]*)?(mbo|mbu)|lake barombi|elefanten",
+   "list": "barombi",
+   "catchment": "crater",
+   "catchmentNote": "Only rain on the lake and on about 8 km² around its one inflow reaches it. The mapped river basins around it cover 2,916 km² and are not its catchment.",
+   "towns": [
+    [
+     "Kumba",
+     9.447,
+     4.636
+    ]
+   ],
+   "area": 4.08
+  },
+  {
+   "id": "bl-0006",
+   "name": "Lake Erie",
+   "names": [
+    "Erie",
+    "Lac Érié"
+   ],
+   "hylak": [
+    9
+   ],
+   "countries": [
+    "US",
+    "CA"
+   ],
+   "intro": "The shallowest and warmest of the North American Great Lakes, and one of the best recorded lakes in the world.",
+   "facts": [
+    {
+     "what": "maximum depth",
+     "value": 64,
+     "unit": "m",
+     "kind": "published",
+     "source": "epa"
+    },
+    {
+     "what": "mean depth",
+     "value": 19,
+     "unit": "m",
+     "kind": "published",
+     "source": "epa"
+    },
+    {
+     "what": "area",
+     "value": 25700,
+     "unit": "km²",
+     "kind": "published",
+     "source": "epa"
+    },
+    {
+     "what": "volume",
+     "value": 484,
+     "unit": "km³",
+     "kind": "published",
+     "source": "epa"
+    },
+    {
+     "what": "residence time",
+     "value": 2.6,
+     "unit": "years",
+     "kind": "published",
+     "source": "epa"
+    },
+    {
+     "what": "elevation",
+     "value": 172,
+     "unit": "m",
+     "kind": "modeled",
+     "source": "hydrolakes"
+    }
+   ],
+   "type": "Lake left by glaciers",
+   "system": "Great Lakes",
+   "inflows": [
+    "Detroit",
+    "Maumee",
+    "Grand"
+   ],
+   "outflow": "Niagara, to Lake Ontario",
+   "label": "\\b(lake|l\\.?) ?erie|lac (e|é)ri(e|é)",
+   "fishbase": [
+    1166
+   ],
+   "catchment": "basins",
+   "catchmentNote": "This is the land that drains straight to Lake Erie. Water also arrives from Lakes Superior, Michigan and Huron through the Detroit River; what lives up there is not counted here.",
+   "towns": [
+    [
+     "Toledo",
+     -83.555,
+     41.664
+    ],
+    [
+     "Cleveland",
+     -81.695,
+     41.5
+    ],
+    [
+     "Erie",
+     -80.085,
+     42.129
+    ],
+    [
+     "Buffalo",
+     -78.878,
+     42.886
+    ]
+   ],
+   "area": 25767.8
+  },
+  {
+   "id": "bl-0007",
+   "name": "Lake Baikal",
+   "names": [
+    "Baikal",
+    "Baykal",
+    "Baikalsee"
+   ],
+   "hylak": [
+    11
+   ],
+   "countries": [
+    "RU"
+   ],
+   "intro": "The deepest lake on Earth. Two families of fishes, the oilfishes and the deep-water sculpins, are known from here and nowhere else.",
+   "facts": [
+    {
+     "what": "maximum depth",
+     "value": "1,632 to 1,642",
+     "unit": "m",
+     "kind": "published",
+     "source": "feow-baikal",
+     "note": "The sources differ: 1,632 m here, 1,642 m in Wikidata."
+    },
+    {
+     "what": "area",
+     "value": 31968,
+     "unit": "km²",
+     "kind": "measured",
+     "source": "hydrolakes",
+     "note": "Of the outline drawn here."
+    },
+    {
+     "what": "elevation",
+     "value": 449,
+     "unit": "m",
+     "kind": "modeled",
+     "source": "hydrolakes"
+    },
+    {
+     "what": "mean depth",
+     "value": 738.7,
+     "unit": "m",
+     "kind": "published",
+     "source": "hydrolakes"
+    },
+    {
+     "what": "residence time",
+     "value": 375,
+     "unit": "years",
+     "kind": "modeled",
+     "source": "hydrolakes",
+     "note": "How long the water stays, at the modeled mean outflow."
+    }
+   ],
+   "type": "Rift lake",
+   "inflows": [
+    "Selenga",
+    "Barguzin",
+    "Verkhnyaya Angara"
+   ],
+   "inflowSource": "feow-baikal",
+   "outflow": "Angara, to the Yenisei",
+   "outflowSource": "feow-baikal",
+   "label": "ba[iyj]kal|байкал",
+   "fishbase": [
+    156
+   ],
+   "catchment": "basins",
+   "missing": "Most of Baikal's life is missing from this page. basinmap.org maps fishes, freshwater mussels and crayfishes. It has none of Baikal's amphipods, snails, sponges, worms or insects, which make up most of its species, and not its seal.",
+   "towns": [
+    [
+     "Slyudyanka",
+     103.71,
+     51.662
+    ],
+    [
+     "Listvyanka",
+     104.861,
+     51.856
+    ]
+   ],
+   "area": 31967.8
+  },
+  {
+   "id": "bl-0008",
+   "name": "Inle Lake",
+   "names": [
+    "Inle",
+    "Inlay",
+    "Inlay Lake",
+    "Innlay"
+   ],
+   "hylak": [
+    15626
+   ],
+   "countries": [
+    "MM"
+   ],
+   "intro": "A shallow highland lake in Myanmar, with floating gardens and villages on stilts. About a quarter of its fishes are known only from here or close by.",
+   "facts": [
+    {
+     "what": "area",
+     "value": "38 to 128",
+     "unit": "km²",
+     "kind": "published",
+     "source": "inle-2022",
+     "note": "38 km² of open water in 2020; 128 km² with the floating gardens and wetlands. The outline drawn here, from HydroLAKES, covers 47.7 km²."
+    },
+    {
+     "what": "maximum depth",
+     "value": 3.7,
+     "unit": "m",
+     "kind": "published",
+     "source": "inle-2022"
+    },
+    {
+     "what": "mean depth",
+     "value": 1.52,
+     "unit": "m",
+     "kind": "published",
+     "source": "inle-2022"
+    },
+    {
+     "what": "elevation",
+     "value": 884,
+     "unit": "m",
+     "kind": "published",
+     "source": "inle-2022"
+    }
+   ],
+   "type": "Highland lake",
+   "inflows": [
+    "Nan Lat",
+    "Ye Pae",
+    "Kalaw",
+    "Belu"
+   ],
+   "inflowSource": "inle-2022",
+   "outflow": "To the Salween (Thanlwin)",
+   "outflowSource": "inle-2022",
+   "label": "\\bin(n)?l(e|ay)\\b",
+   "list": "inle",
+   "catchment": "basins",
+   "towns": [
+    [
+     "Nyaungshwe",
+     96.934,
+     20.661
+    ]
+   ],
+   "area": 47.65
+  }
+ ],
+ "lists": {
+  "bermin": {
+   "source": "stiassny",
+   "about": "The nine endemic cichlids of the lake.",
+   "endemic": [
+    "Coptodon bakossiorum",
+    "Coptodon bemini",
+    "Coptodon bythobates",
+    "Coptodon flava",
+    "Coptodon gutturosa",
+    "Coptodon imbriferna",
+    "Coptodon snyderae",
+    "Coptodon spongotroktis",
+    "Coptodon thysi"
+   ],
+   "native": [],
+   "introduced": []
+  },
+  "barombi": {
+   "source": "ramsar-mbo",
+   "about": "The twelve endemic fishes, and the others found in the lake basin.",
+   "endemic": [
+    "Stomatepia mariae",
+    "Stomatepia pindu",
+    "Stomatepia mongo",
+    "Pungu maclareni",
+    "Konia dikume",
+    "Konia eisentrauti",
+    "Sarotherodon linnellii",
+    "Sarotherodon caroli",
+    "Myaka myaka",
+    "Sarotherodon steinbachi",
+    "Sarotherodon lohbergeri",
+    "Clarias maclareni"
+   ],
+   "native": [
+    "Epiplatys sexfasciatus",
+    "Labeobarbus batesii",
+    "Awaous lateristriga"
+   ],
+   "introduced": []
+  },
+  "inle": {
+   "source": "kano",
+   "about": "The 49 fishes of a survey, with two older endemics it did not find again.",
+   "endemic": [
+    "Celestichthys erythromicron",
+    "Channa harcourtbutleri",
+    "Cyprinus intha",
+    "Gymnostomus horai",
+    "Inlecypris auropurpureus",
+    "Mastacembelus caudiocellatus",
+    "Mastacembelus oatesii",
+    "Microrasbora rubescens",
+    "Neolissochilus nigrovittatus",
+    "Petruichthys brevis",
+    "Physoschistura shanensis",
+    "Poropuntius schanicus",
+    "Sawbwa resplendens",
+    "Systomus compressiformis",
+    "Silurus burmanensis"
+   ],
+   "native": [
+    "Anabas testudineus",
+    "Channa striata",
+    "Chaudhuria caudata",
+    "Devario kakhienensis",
+    "Garra gravelyi",
+    "Glyptothorax granosus",
+    "Glyptothorax rugimentum",
+    "Lepidocephalichthys berdmorei",
+    "Monopterus cuchia",
+    "Monopterus javanensis",
+    "Notopterus notopterus",
+    "Pethia stoliczkana",
+    "Physoschistura rivulicola"
+   ],
+   "introduced": [
+    "Barbonymus gonionotus",
+    "Clarias gariepinus",
+    "Ctenopharyngodon idella",
+    "Cyprinus rubrofuscus",
+    "Esomus danrica",
+    "Gambusia affinis",
+    "Heteropneustes fossilis",
+    "Labeo rohita",
+    "Oreochromis niloticus",
+    "Oryzias uwai",
+    "Parambassis lala",
+    "Parambassis ranga",
+    "Poecilia reticulata",
+    "Puntius sophore",
+    "Trichogaster labiosa",
+    "Trichopodus pectoralis"
+   ]
+  }
+ },
+ "alsoNamed": {
+  "about": "Genus today: genus in the lists, where FishBase's synonyms do not join them.",
+  "genera": {
+   "Metriaclima": "Maylandia",
+   "Ophichthys": "Monopterus"
+  }
+ }
+}

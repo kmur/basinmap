@@ -1,5 +1,6 @@
 // 2026-12-25: the site's own pages in its search boxes: the collectors, each by name, and the pages that are not
 // maps or stories. The names are those of data/collectors.json (tests/sitepages.test.mts holds the two together).
+import { lakePageHits } from "./lakenames.ts";
 import { fold, matchLevel } from "./globalsearch.ts";
 import type { GsItem } from "./globalsearch.ts";
 
@@ -167,11 +168,15 @@ const PAGES: [string, string, string, string][] = [
   ["/genus", "Find a genus", "All species of a genus, and those that once carried its name", "genera genus species list"],
   ["/bag", "What’s behind the name on the bag?", "A killifish label, and the river it came from", "killifish killi label location code"],
   ["/river", "Find a river", "What lives in a river", "rivers"],
+  ["/lakes", "Lakes", "What lives in a lake, on which shores, and what lives only in the rivers around it", "lake lakes shoreline shore endemic great rift crater"],
   ["/habitat", "Habitat and Biotope Explorer", "A species' home: seasons, land, satellite pictures, its neighbors and collecting places", "habitat biotope aquarium climate dry season rain satellite locality microhabitat"],
   ["/compare", "Compare species side by side", "Two or three species: shared rivers, climate, and how good their records are", "comparison versus overlap jaccard sorensen niche record quality uncertainty side"],
   ["/papers", "Recover species data from papers", "A paper's species list, today's names, and what GBIF lacks", "paper pdf literature darwin core dwc synonym checklist publication"],
   ["/story-maker", "Make a map story", "A few map views with your own words", "stories maker own"],
 ];
+
+/** 2027-01-01: lakes with a page. */
+const lakeItems = (query: string): GsItem[] => lakePageHits(query).map((l) => ({ group: "pages", label: l.label, detail: l.detail, act: { type: "url", url: l.url }, ...(l.asked ? { lead: true } : {}) }) as GsItem);
 
 const callsThem = (also?: string): string => (also || "").split("|")[0];
 
@@ -196,6 +201,6 @@ export function pageHits(query: string, limit: number): GsItem[] {
     .map(([id, name, also]) => item(name, "Illustrator: the fishes they drew, and where", `/illustrators?who=${id}`, named(`${name} ${callsThem(also)}`, query)));
   const pages = PAGES.filter(([, title, , words]) => matchLevel(`${title} ${words}`, query) >= 2)
     .map(([url, title, what]) => item(title, what, url, /\bcollectors?\b/.test(fold(query)) || matchLevel(title, query) === 3));
-  const all = [...people, ...authors, ...drew, ...pages];
+  const all = [...lakeItems(query), ...people, ...authors, ...drew, ...pages];
   return [...all.filter((h) => h.lead), ...all.filter((h) => !h.lead)].slice(0, limit); // "Eigenmann": Carl and Rosa before the journey he sent
 }

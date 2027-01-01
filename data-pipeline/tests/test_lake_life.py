@@ -1,0 +1,53 @@
+import json
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import lake_life as lk  # noqa: E402
+
+
+class Zones(unittest.TestCase):
+    def zone(self, km, label="", lake=False, unsure=0.0, land=True, middle=False):
+        return lk.zone_of(km, land, label, lake, unsure, middle)
+
+    def test_zones(self):
+        self.assertEqual(self.zone(0), "lake")
+        self.assertEqual(self.zone(0, "Songwe River"), "lake")  # the point decides inside the outline
+        self.assertEqual(self.zone(0.4), "shore")
+        self.assertEqual(self.zone(1.5), "catchment")
+        self.assertEqual(self.zone(1.5, unsure=1.6), "shore")
+        self.assertEqual(self.zone(3, unsure=4), "catchment")  # a stated error moves a record 2 km at most
+        self.assertEqual(self.zone(4, "Kumba, Barombi Mbo", True), "label")
+        self.assertEqual(self.zone(0.3, "stream near the village"), "inflow")
+        self.assertEqual(self.zone(4, "Linthipe River, 3 km from Lake Malawi", True), "inflow")
+        self.assertEqual(self.zone(0.2, "Lake Malawi, mouth of Linthipe River", True), "shore")
+        self.assertEqual(self.zone(30, "Lake Malawi", True, land=False), "out")
+        self.assertEqual(self.zone(0, unsure=15), "vague")
+        self.assertEqual(self.zone(0, "Lago Niassa", True, unsure=15), "lake")
+        self.assertEqual(self.zone(0, "Lake Malawi", True, middle=True), "vague")
+
+    def test_evidence(self):
+        self.assertEqual(lk.evidence_of("endemic", {"shore": 1}), "published")
+        self.assertEqual(lk.evidence_of("", {"shore": 9, "label": 1}), "possible")
+        self.assertEqual(lk.evidence_of("", {"lake": 1}), "recorded")
+        self.assertEqual(lk.evidence_of("", {"lake": 1}, True), "uncertain")
+        self.assertEqual(lk.evidence_of("", {"lake": 3}, True), "recorded")
+
+    def test_names_and_lines(self):
+        self.assertEqual(lk.stem("Coptodon flava"), lk.stem("Coptodon flavus"))
+        self.assertNotEqual(lk.stem("Coptodon thysi"), lk.stem("Coptodon bemini"))
+        self.assertEqual(lk.encode([[(-120.2, 38.5), (-120.95, 40.7), (-126.453, 43.252)]], 100000), "100000 _p~iF~ps|U_ulLnnqC_mqNvxq`@")
+
+    def test_registry(self):
+        reg = lk.registry()
+        for l in reg["lakes"]:
+            self.assertRegex(l["id"], r"^bl-\d{4}$")
+            self.assertTrue(l["hylak"] and l["facts"] and l["label"], l["name"])
+            for f in l["facts"]:
+                self.assertIn(f["source"], reg["sources"])
+        self.assertNotIn("invasive-watch", lk.taxa().values())
+
+
+if __name__ == "__main__":
+    unittest.main()
