@@ -25,6 +25,8 @@ ROOT_DIR = Path(__file__).resolve().parents[1]
 FRONTEND_DIR = ROOT_DIR / "src" / "frontend"
 PUBLIC_R2_DIR = ROOT_DIR / "public-r2"
 DIST_DIR = ROOT_DIR / "dist"
+# another form of a page's address -> the page; also read by dev_server.py
+REDIRECTS = {"/rivers": "/river", "/places": "/place", "/collectors": "/collector", "/museums": "/museum", "/publications": "/publication", "/genera": "/genus"}
 WORDPRESS_PLUGIN_DIR = ROOT_DIR / "integrations" / "wordpress" / "basinmap-embed"
 TRANSPILER = ROOT_DIR / "scripts" / "transpile_frontend.mjs"
 
@@ -827,6 +829,8 @@ def build_dist() -> Dict[str, Path]:
         "/vendor/*\n  Cache-Control: public, max-age=31536000, immutable\n",  # the version is in the name
         encoding="utf-8",
     )
+    # 2027-01-01: addresses people type or remember: the plural led to the map. The query string is kept by the host.
+    (DIST_DIR / "_redirects").write_text("".join(f"{a} {b} 301\n" for a, b in REDIRECTS.items()), encoding="utf-8")
     if WORDPRESS_PLUGIN_DIR.exists():
         build_wordpress_zip(WORDPRESS_PLUGIN_DIR, DIST_DIR / "downloads" / "basinmap-embed.zip")
 

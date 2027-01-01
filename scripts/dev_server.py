@@ -26,6 +26,7 @@ if str(Path(__file__).resolve().parent) not in sys.path:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from backend_engine import BasinmapBackend, HttpError, MAX_MEDIA_PER_OBSERVATION, MAX_UPLOAD_BYTES  # noqa: E402
+from build_dist import REDIRECTS  # noqa: E402
 from export_dwca import export_dwca, run_publication  # noqa: E402
 
 RANGE_RE = re.compile(r"^bytes=(\d*)-(\d*)$")
@@ -386,6 +387,14 @@ class LocalBasinmapHandler(http.server.BaseHTTPRequestHandler):
         return True
 
     def _serve_static_asset(self, path: str) -> None:
+        moved = REDIRECTS.get(path.rstrip("/"))
+        if moved:
+            query = self.path.partition("?")[2]
+            self.send_response(301)
+            self.send_header("Location", moved + (f"?{query}" if query else ""))
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
         clean = path.lstrip("/") or "index.html"
         target = (self.dist_dir / clean).resolve()
         try:
