@@ -30,7 +30,7 @@ export interface FormerName {
 }
 
 /** 2027-01-01: a river inside a basin that bears another river's name (small-rivers.json): the Mbiné, in a basin of the Ogooué. */
-export interface SmallRiver { name: string; id: string; cc: string; aliases: string[] }
+export interface SmallRiver { name: string; id: string; cc: string; km: number; aliases: string[] }
 
 export interface BasinNames { former?: FormerName[]; small?: SmallRiver[]; byId: Map<string, BasinName>; byPfaf: Map<string, BasinName>; huc: Map<string, HucBasinName>; world: Map<string, BasinName>; worldByPfaf: Map<string, BasinName>; }
 
@@ -89,7 +89,7 @@ export function addSmallRivers(names: BasinNames, doc: any): void {
   names.small = smallRivers(doc);
 }
 export const smallRivers = (doc: any): SmallRiver[] => (!doc || doc.schema !== "basinmap-small-rivers/1" || !Array.isArray(doc.rivers) ? [] : doc.rivers)
-  .filter((r: any) => Array.isArray(r) && r[0] && /^\d{10}$/.test(String(r[1]))).map((r: any) => ({ name: text(r[0]), id: String(r[1]), cc: text(r[2], 2), aliases: Array.isArray(r[4]) ? r[4].map((a: unknown) => text(a)) : [] }));
+  .filter((r: any) => Array.isArray(r) && r[0] && /^\d{10}$/.test(String(r[1]))).map((r: any) => ({ name: text(r[0]), id: String(r[1]), cc: text(r[2], 2), km: Number(r[3]) || 0, aliases: Array.isArray(r[4]) ? r[4].map((a: unknown) => text(a)) : [] }));
 
 /** Those of the name typed (`exact`), and those whose name begins so; the longer ones first, as in the file. */
 function smallItems(names: BasinNames, query: string, country: (cc: string) => string): { exact: GsItem[]; begin: GsItem[] } {

@@ -1248,8 +1248,9 @@ const areaLookups: Lookups = {
   },
   basins: (points) => basinsOfPoints(points, "06"),
   rivers: async (code) => {
-    await loadWorldNames();
+    await loadSearchNames(); // with the smaller rivers, the Mbiné
     if (!basinNames) return null;
+    if (!basinNames.small) return riversOf(basinNames, code); // they did not come: not kept, so that the next record asks again
     if (!riversByCountry.has(code)) riversByCountry.set(code, riversOf(basinNames, code));
     return riversByCountry.get(code)!;
   },
