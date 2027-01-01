@@ -6,7 +6,11 @@ first) has its records. This reads the same records on GBIF for what collectors.
 the full date, and writes src/frontend/data/expedition-<id>.json:
   stops      [{n: number, p: place as the museum writes it, xy, d: date as on GBIF, how: "day", "month", "year" or "",
                w: who collected there, g: GBIF keys of the records}], dated ones first, by date
+  kept       the page of each museum, by the name the site gives it
+  stations   1 where the expedition numbered its stops itself (`in_place`): the page shows those numbers
+  suggested  (with `in_place`) records without coordinates at a station that another museum places: [{g, s, k, n: station, m: museum, p: its own words for the place, xy, day}]
   described  [{s: today's name, by: author and year, n: records that are types}]
+With `in_place` the number stands in the words of the place ("île Kavala, stat. 93, baie de Bracone"), not in a field of its own.
 Where the museum has no numbers for the stops, `places` of expeditions.json makes them: [words of the label, name, dates, point]. With dates
 (from the expedition's own list) a place is one stop; without, it is one for every month in which something was caught there. `day` makes
 one stop of a day's catches in one river.
@@ -54,7 +58,7 @@ def most(values: List[Any]) -> Any:
 def stops_of(rows: List[Dict[str, Any]], records: Dict[int, Dict[str, Any]], rule: Dict[str, Any]) -> List[Dict[str, Any]]:
     by: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
     for r in rows:
-        m = re.match(rule["station"], r.get("fieldNumber") or "")
+        m = (re.search(rule["station"], str(r.get("locality") or r.get("verbatimLocality") or ""), re.I) if rule.get("in_place") else re.match(rule["station"], r.get("fieldNumber") or ""))
         if m and m[1] not in rule["skip"] and r["key"] in records:
             by[m[1]].append(r)
     out = []
@@ -62,9 +66,10 @@ def stops_of(rows: List[Dict[str, Any]], records: Dict[int, Dict[str, Any]], rul
         mine = [records[r["key"]] for r in some]
         spot = most([tuple(r["xy"]) for r in mine if r.get("xy") and not all(float(v).is_integer() for v in r["xy"])])
         date = most([r["eventDate"] for r in some if precision(r.get("eventDate") or "") in ("day", "month")]) or most([r["eventDate"] for r in some if r.get("eventDate")]) or ""
+        date = rule.get("dates", {}).get(n, date)  # where the museum's date is a slip of the pen, that of the expedition's printed list
         if date and int(date[:4]) not in rule["years"]:
             date = ""
-        out.append({"n": n, "p": most([r["locality"] for r in some if r.get("locality")]) or "", **({"xy": list(spot)} if spot else {}), "d": date, "how": precision(date),
+        out.append({"n": n, "p": (most([m["p"] for r, m in zip(some, mine) if r.get("locality")]) or most([m["p"] for m in mine]) if rule.get("in_place") else most([r["locality"] for r in some if r.get("locality")])) or "", **({"xy": list(spot)} if spot else {}), "d": date, "how": precision(date),
                     "w": who(mine), "g": sorted(r["key"] for r in some)})
     return in_order(out)
 
@@ -154,6 +159,19 @@ def in_order(stops: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     return sorted(stops, key=lambda s: (not known(s), s["d"] if known(s) else "", int(re.match(r"\d+", s["n"])[0]), s["n"]))
 
 
+def without_point(rows: List[Dict[str, Any]], records: Dict[int, Dict[str, Any]], stops: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Records without coordinates that name a station which another museum's records place: a suggestion, never a place of the record.
+    `day` 1 where the record's own date holds the day of the station, 0 where it says another day."""
+    at = {g: s for s in stops for g in s["g"]}
+    out = []
+    for r in rows:
+        mine, stop = records.get(r["key"]), at.get(r["key"])
+        if mine and stop and "xy" in stop and not mine.get("xy"):
+            first, _, last = (r.get("eventDate") or "").partition("/")
+            out.append({"g": r["key"], "s": mine["s"], **({"k": mine["k"]} if mine.get("k") else {}), "n": stop["n"], "m": mine["m"], "p": mine.get("p", ""), "xy": stop["xy"], "day": int(bool(first) and first[:len(stop["d"])] <= stop["d"] <= (last or first))})
+    return sorted(out, key=lambda o: (int(re.match(r"\d+", o["n"])[0]), o["n"], o["s"], o["g"]))
+
+
 def described(rows: List[Dict[str, Any]], records: Dict[int, Dict[str, Any]]) -> List[Dict[str, Any]]:
     """Species with a type among the records, by today's name; GBIF writes the author behind the name."""
     names: Dict[str, Dict[str, Any]] = {}
@@ -170,7 +188,7 @@ def described(rows: List[Dict[str, Any]], records: Dict[int, Dict[str, Any]]) ->
 
 def read(rule: Dict[str, Any], records: Dict[int, Dict[str, Any]], ex: ThreadPoolExecutor) -> List[Dict[str, Any]]:
     orders = [*fish_orders(), ORDER]
-    names = [n for n in written_names(5000, q=rule["search"], taxonKey=orders) if re.search(rule["match"], n, re.I)]
+    names = rule.get("names") or [n for n in written_names(5000, q=rule["search"], taxonKey=orders) if re.search(rule["match"], n, re.I)]
 
     def page(a: Any) -> Dict[str, Any]:
         for wait in (3, 8, 15, 30, 0):
@@ -202,7 +220,8 @@ def main() -> None:
                 continue
             records = {r["g"]: r for r in people[rule["id"]]["records"] if "g" in r and not r.get("x")}
             rows = read(rule, records, ex)
-            doc = {"schema": "basinmap-expedition/1", "id": rule["id"], **({"drawn": rule["drawn"]} if "drawn" in rule else {}), "note": rule["note"], "people": rule["people"], "works": rule["works"], "stops": (stops_by_place if "places" in rule else stops_by_day if "day" in rule else stops_of)(rows, records, rule), "described": described(rows, records)}
+            stops = (stops_by_place if "places" in rule else stops_by_day if "day" in rule else stops_of)(rows, records, rule)
+            doc = {"schema": "basinmap-expedition/1", "id": rule["id"], **({"drawn": rule["drawn"]} if "drawn" in rule else {}), "note": rule["note"], "people": rule["people"], "works": rule["works"], **({"kept": rule["kept"]} if "kept" in rule else {}), "stops": stops, "described": described(rows, records), **({"stations": 1, "suggested": without_point(rows, records, stops)} if rule.get("in_place") else {})}
             (out / f"expedition-{rule['id']}.json").write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")) + "\n", "utf-8")
             print(rule["id"], len(rows), "records", len(doc["stops"]), "stops", Counter(s["how"] for s in doc["stops"]), len(doc["described"]), "described")
 

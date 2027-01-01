@@ -1381,4 +1381,12 @@ Steps 3 (map views and links to tools) and 4 (a list of gaps) of the plan are **
 - Links come from one row and stand on both pages. `implied()` in registry.py makes them; never add them by hand on a page.
 - Which species a publication described comes from the Catalogue of Life's citations (`publications.py`). Many species have none, *Neolamprologus toae* among them, so the lists are not complete and say so.
 - The counts on a museum's page are of the one first specimen we show per species, not of its collection.
-- Not built: the Tanganyika expedition and its stations, `reports` and `mentions` links, a public schema.
+- Not built: `reports` and `mentions` links, a public schema.
+
+## 2027-01-01: the Belgian Lake Tanganyika expedition, 1946-47 (/collector?who=tanganyika; knowledge graph, phase 3; staging)
+
+- Two museums. Brussels (RBINS) names the expedition as collector; Tervuren (RMCA) names Max Poll, whose fishes count only where the label has a station number (`needs` in killi_collectors.json). Traps: Brussels publishes the same jars in two
+  datasets (`datasets` takes one), and Poll's Atlantic voyage of 1948-49 numbered stations too (Banana, Lobito), so an undated record needs a point near the lake.
+- `in_place` in expeditions.json: the station number stands in the words of the place. "51" and "51bis" are two stations. Dates were compared with the list printed in 1949; `dates` has the 15 we took from it, `skip` the two numbers that stand on labels of another place.
+- `suggested`: Brussels' records without coordinates at a station that Tervuren places. Only a suggestion from comparing lists, never a recovery: not on a map, in `xy` or in an export. Museums have not been asked. Sensitive species are left out by build_dist.py.
+- A `worked-at` link names a lake as `lake:bl-0001`. `connections.json` has the lake's side too, under `/lake?id=`.
