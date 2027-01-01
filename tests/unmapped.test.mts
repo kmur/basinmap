@@ -152,6 +152,16 @@ test("towns inside a longer label", async () => {
   assert.equal(townsOf({ towns: [["A", "B", "NG", 1], ["B", "", "NG", 2]] }).get("NG b"), "");
 });
 
+test("a side of a country is no place, and a town of our own table comes before GBIF", async () => {
+  const ask = async () => ({ count: 1, results: [hit(5.41, 9.38, "27 miles W of Mamfé, South West Nigeria", { countryCode: "CM" })] }), at: any[] = [];
+  const basins = async (ps: [number, number][]) => { at.push(...ps); return ps.map(() => ({ id: "3", name: "Cross" })); };
+  assert.equal((await areaOf(rec({ countryCode: "NG", locality: "South West Nigeria" }), look({ ask: async () => ({ count: 1, results: [hit(7, 4, "South West Nigeria", { countryCode: "NG" })] }) }), o))?.tier, "country");
+  const a = await areaOf(rec({ countryCode: "CM", locality: "Cameroun;27 miles W of Mamfé, Cross river" }), look({ ask, basins }), o);
+  assert.equal(a?.label, "Cross");
+  assert.ok(Math.abs(at[0][0] - 8.92) < 0.02 && Math.abs(at[0][1] - 5.75) < 0.01, "moved 27 miles to the west");
+  assert.equal(rec({ institutionCode: "UFRGS", recordedBy: "Fukakusa, C.", eventDate: "2019-07", countryCode: "BR" }).skip, "kept");
+});
+
 test("records of another fish under this name, and the shades", () => {
   assert.equal(otherFish("6JS56", rec({ countryCode: "SL", locality: "Bonthe" })), 0);
   assert.equal(otherFish("6JS56", rec({ countryCode: "CM", locality: "Akonolinga, Nyong River" })), 1);

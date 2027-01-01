@@ -13,7 +13,7 @@
 import { stemOf, type BasinName, type BasinNames } from "./basinnames.ts";
 import { countryOf, placeOn } from "./labelplaces.ts";
 
-export interface NoPoint { key: string; code: string; state: string; locality: string; words: string; water: string; held: boolean; skip: "" | "captive" | "fossil" }
+export interface NoPoint { key: string; code: string; state: string; locality: string; words: string; water: string; held: boolean; skip: "" | "captive" | "fossil" | "kept" }
 /** {folded name of a state or province: "key key"} of one country: /state-names/<CC>.json. */
 export type StateNames = Record<string, string>;
 export type Tier = "basin" | "river" | "state" | "country";
@@ -45,6 +45,10 @@ export function writtenPoint(text: string): [number, number] | null {
   return Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? [lon, lat] : null;
 }
 
+/** A series of the university museum in Porto Alegre (UFRGS), July 2019: killifishes of Africa, Asia and all of South America under "Brazil",
+ *  many under Distrito Federal (Nothobranchius guentheri of Zanzibar, Aplocheilus lineatus of India). They can only be kept fish. */
+const keptSeries = (r: any) => s(r.institutionCode) === "UFRGS" && /fukakusa/i.test(s(r.recordedBy)) && s(r.eventDate).startsWith("2019-07") && s(r.countryCode) === "BR" && !s(r.locality);
+
 /** What a GBIF record says of its place. */
 export function noPoint(r: any): NoPoint {
   const locality = ownWords(s(r.locality) || s(r.verbatimLocality)), all = [locality, s(r.habitat), s(r.establishmentMeans)].join(" ");
@@ -53,7 +57,7 @@ export function noPoint(r: any): NoPoint {
     key: s(r.key || r.gbifID), code: s(r.countryCode).replace(/^ZZ$/, "") || soleCountry(locality), state: s(r.stateProvince), locality: place,
     words: words.length < 4 || words.length > 120 || NOWHERE.test(words) || /^\d+$/.test(words) ? "" : words,
     water: s(r.waterBody), held: Boolean(s(r.informationWithheld) || s(r.dataGeneralizations)),
-    skip: s(r.basisOfRecord) === "FOSSIL_SPECIMEN" ? "fossil" : s(r.basisOfRecord) === "LIVING_SPECIMEN" || CAPTIVE.test(all) ? "captive" : "",
+    skip: keptSeries(r) ? "kept" : s(r.basisOfRecord) === "FOSSIL_SPECIMEN" ? "fossil" : s(r.basisOfRecord) === "LIVING_SPECIMEN" || CAPTIVE.test(all) ? "captive" : "",
   };
 }
 
@@ -188,7 +192,10 @@ export function placesOf(list: NoPoint[]): NoPoint[][] {
 }
 
 /** A label that names only the country or a state is no place to look up. */
-const isPlace = (p: NoPoint, names: StateNames | null, country: string): boolean => Boolean(p.words) && p.words !== plain(country) && !statesOf(names, p.locality).length;
+const SIDE = /\b(north|south|east|west|northern|southern|eastern|western|central|n|s|e|w|sw|se|nw|ne|africa|afrika|nord|sud|ost|est|ouest|of|the)\b/g;
+/** "South West Nigeria" and "W.-Kamerun" are a country too. */
+const onlyCountry = (words: string, country: string): boolean => { const left = words.replace(SIDE, " ").split(/\s+/).filter(Boolean).join(" "); return !left || left === plain(country) || (countriesIn(left).length === 1 && left.split(" ").length === 1); };
+const isPlace = (p: NoPoint, names: StateNames | null, country: string): boolean => Boolean(p.words) && !onlyCountry(p.words, country) && !statesOf(names, p.locality).length;
 
 async function basinArea(points: [number, number][], code: string, how: string, quote: string, look: Lookups, most = MOST_BASINS, named = ""): Promise<Area | null> {
   const hits = (await look.basins(points).catch(() => [])).filter(Boolean) as { id: string; name: string }[];
@@ -246,7 +253,7 @@ const MUCH = /\b(river|rio|riv|creek|lake|lac|lago|laguna|province|prov|state|di
 const POINTS: Record<string, [number, number]> = { n: [0, 1], s: [0, -1], e: [1, 0], w: [-1, 0], ne: [0.7, 0.7], nw: [-0.7, 0.7], se: [0.7, -0.7], sw: [-0.7, -0.7] };
 const WAY = "(?:(N|S|E|W|NE|NW|SE|SW|NNE|ENE|ESE|SSE|SSW|WSW|WNW|NNW|[Nn]orth|[Ss]outh|[Ee]ast|[Ww]est|[Nn]orth-?[Ee]ast|[Nn]orth-?[Ww]est|[Ss]outh-?[Ee]ast|[Ss]outh-?[Ww]est)\\.?)?";
 const OFF = new RegExp(`(\\d+(?:[.,]\\d+)?)\\s*(kms?|[Kk]ilom\\p{L}+|mi|mls?|[Mm]iles?)\\.?\\s*${WAY}\\s*(?:of|from|de|von|to|do|da)?\\s+(${NAME})$`, "u");
-const BY = new RegExp(`(?:^|\\s)(?:[Nn]ear|[Nn]r\\.?|[Aa]t|[Bb]ei|[Pp]rès de|[Uu]mgebung von|[Vv]icinity of|[Cc]lose to|[Ee]nv\\. de|[Cc]erca de|[Pp]erto de)\\s+(${NAME})$`, "u"), WHOLLY = new RegExp(`^${NAME}$`, "u");
+const BY = new RegExp(`(?:^|\\s)(?:[Nn]ear|[Nn]r\\.?|[Aa]t|[Bb]ei|[Pp]rès de|[Uu]mgebung von|[Vv]icinity of|[Cc]lose to|[Ee]nv\\. de|[Cc]erca de|[Pp]erto de|[Oo]ut\\p{L}*rts of)\\s+(${NAME})$`, "u"), WHOLLY = new RegExp(`^${NAME}$`, "u");
 /** The towns and villages inside a longer label: "Nigeria, 6 miles west of Ughelli, Delta Province" has Ughelli, and how far from it. */
 export function townsIn(text: string, names: StateNames | null = null): { name: string; km: number; way: [number, number] | null }[] {
   const out: { name: string; km: number; way: [number, number] | null }[] = [];
@@ -273,6 +280,11 @@ async function townArea(p: NoPoint, code: string, names: StateNames | null, own:
   const found: { ids: string[]; labels: string[]; name: string; at: [number, number] | null }[] = [];
   for (const q of townsIn(p.locality, names)) {
     if (q.km > BY_TOWN && !q.way) continue;
+    const sure = placeOn({ p: q.name, c: code });
+    if (sure?.at && sure.sure !== "open") {
+      const at: [number, number] = q.way ? [sure.at[0] + (q.way[0] * q.km) / (111.2 * Math.cos((sure.at[1] * Math.PI) / 180)), sure.at[1] + (q.way[1] * q.km) / 111.2] : sure.at, hit = (await look.basins([at]).catch(() => []))[0];
+      if (hit) { found.push({ ids: [hit.id], labels: [hit.name], name: q.name, at }); continue; }
+    }
     const town = q.km <= BY_TOWN && look.town ? await look.town(q.name, code).catch(() => null) : null;
     if (town && (!own.length || (await look.within([town.id], own).catch(() => [])).length)) { found.push({ ids: [town.id], labels: [town.basin], name: q.name, at: null }); continue; }
     const words = plain(q.name);
@@ -356,6 +368,7 @@ async function closestArea(p: NoPoint, look: Lookups, o: { careful: Care; countr
   }
   let silent = false;
   if (o.far !== false && !p.held) { const way = await betweenArea(p, code, look); if (way) return way; }
+  if (!p.held && townsIn(p.locality, names).some((q) => placeOn({ p: q.name, c: code })?.at)) { const town = await townArea(p, code, names, statesOf(names, p.state), look, false); if (town) return town; } // our own table before GBIF: Mamfe
   if (o.far !== false && !p.held && code === p.code && placed) {
     const doc = await look.ask(placeParams(p)).catch(() => { silent = true; return null; }), a = doc ? agreed(p, doc.results, names) : null;
     const basin = a ? await basinArea(a.points, code, `${a.records === 1 ? "Another record" : `${Number(doc.count) > 100 ? "Many" : a.records} other records`} of a place with this name ${a.records === 1 ? "has" : "have"} coordinates there.`, p.locality, look) : null;
@@ -424,7 +437,7 @@ const WHAT: Record<Tier, string> = { basin: "River basin", river: "River named o
 
 /** The list of areas. `id` of a button is its place in `groups`. */
 export function areasHtml(groups: AreaGroup[], esc: (v: any) => string): string {
-  return `<ul class="np-list">${groups.map((g, i) => `<li><span class="np-swatch np-${g.area.tier} np-n${shadeOf(g.records)}" aria-hidden="true"></span><div><button type="button" class="link-btn" data-np-area="${i}">${esc(g.area.label)}</button>
+  return `<ul class="np-list">${groups.map((g, i) => `<li><span class="np-swatch np-${g.area.tier} ${g.area.tier === "country" ? "np-open" : `np-n${shadeOf(g.records)}`}" aria-hidden="true"></span><div><button type="button" class="link-btn" data-np-area="${i}">${esc(g.area.label)}</button>
       <span class="muted">${esc(WHAT[g.area.tier])} · ${esc(many(g.records, "record"))}</span>
       ${g.quotes.length || g.area.how ? `<div class="muted-note">${g.quotes.length ? `“${g.quotes.slice(0, 3).map(esc).join("”, “")}”${g.quotes.length > 3 ? ` and ${g.quotes.length - 3} more` : ""}. ` : ""}${g.quotes.length > 1 ? "" : esc(g.area.how)}</div>` : ""}</div></li>`).join("")}</ul>`;
 }
@@ -450,13 +463,13 @@ export function otherFishHtml(key: string, list: NoPoint[], country: (code: stri
 export const strayHtml = (stray: AreaGroup[], esc: (v: any) => string): string => stray.map((g) => `<p class="muted-note">Not shaded: ${esc(many(g.records, "record"))} from ${esc(g.area.label)}, with no closer place and far from all the others. Probably a mistake in the record. ${g.keys.filter((k) => /^\d+$/.test(k)).map((k) => `<a href="https://www.gbif.org/occurrence/${k}" target="_blank" rel="noopener">GBIF record ↗</a>`).join(" ")}</p>`).join("");
 
 /** Owner, 2027-01-01: "something like chloropleth shading to reflect more records". The shade is the number of records; how exact an area
- *  is shows in its outline. */
+ *  is shows in its outline. A country has an outline alone (owner: "a country level highlight doesn't make sense compared with regions"). */
 export const SHADES: [number, string, number][] = [[1, "1", 0.1], [2, "2 to 4", 0.22], [5, "5 to 19", 0.38], [20, "20 or more", 0.56]];
 export const shadeOf = (n: number): number => SHADES.reduce((at, [from], i) => (n >= from ? i : at), 0);
 
 /** "4 more records: 3 from aquariums, 1 without a country." */
 export function leftOutLine(list: NoPoint[], homeless: number): string {
-  const captive = list.filter((p) => p.skip === "captive").length, fossil = list.filter((p) => p.skip === "fossil").length;
-  const parts = [captive ? `${captive} from an aquarium or a hatchery` : "", fossil ? many(fossil, "fossil") : "", homeless ? `${homeless} without a country` : ""].filter(Boolean);
+  const captive = list.filter((p) => p.skip === "captive").length, fossil = list.filter((p) => p.skip === "fossil").length, kept = list.filter((p) => p.skip === "kept").length;
+  const parts = [captive ? `${captive} from an aquarium or a hatchery` : "", fossil ? many(fossil, "fossil") : "", kept ? `${kept} from a Brazilian series of 2019 with killifishes of several continents, most likely kept fish` : "", homeless ? `${homeless} without a country` : ""].filter(Boolean);
   return parts.length ? `Not shown: ${parts.join(", ")}.` : "";
 }

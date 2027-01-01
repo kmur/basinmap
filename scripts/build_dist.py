@@ -496,6 +496,12 @@ def split_genera(data: Path, dist: Path) -> None:
         for a in person.get("genera", []) if page == "ichthyologists" else []:  # 2026-12-31: who named the genus, known only for people with a page
             if a["s"] in genera:
                 genera[a["s"]]["a"] = a["a"]
+    if (data / "gbif-totals.json").exists():  # 2027-01-01: all records on GBIF behind those mapped
+        totals = json.loads((data / "gbif-totals.json").read_text(encoding="utf-8"))["species"]
+        for g in genera.values():
+            for s in g.get("s", []):
+                if s[3] and totals.get(s[0], 0) > s[3]:
+                    s.append(totals[s[0]])
     parts: dict = {}
     for name, g in genera.items():
         part = parts.setdefault(name[:2].lower(), {"maps": {}, "genera": {}})
