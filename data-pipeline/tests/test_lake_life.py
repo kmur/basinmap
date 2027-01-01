@@ -78,7 +78,7 @@ class Dammed(unittest.TestCase):
 class Files(unittest.TestCase):
     def test_every_lake_says_where_its_water_goes(self):
         lakes = {l["id"]: l for l in json.loads((Path(lk.__file__).parent / "lake_registry.json").read_text(encoding="utf-8"))["lakes"]}
-        small = {"bl-0004", "bl-0005", "bl-0015", "bl-0023", "bl-0024", "bl-0030", "bl-0031", "bl-0040", "bl-0043", "bl-0044"}  # their own land is smaller than one level 8 basin
+        small = {"bl-0004", "bl-0005", "bl-0015", "bl-0023", "bl-0024", "bl-0030", "bl-0031", "bl-0040", "bl-0043", "bl-0044", "bl-0048", "bl-0050"}  # their own land is smaller than one level 8 basin
         for f in lk.OUT.glob("lake-bl-*.json"):
             flow, lake = json.loads(f.read_text(encoding="utf-8"))["flow"], lakes[f.stem[5:]]
             self.assertEqual(bool(flow.get("out") and flow["way"]), not lake.get("outflowNote"), f.name)  # closed lakes have no way out
