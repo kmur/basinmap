@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { flowFeatures, lakeArea, mainMapUrl, speciesAt, wayOf } from "../src/frontend/lakemap.ts";
-import { flowSays, liveData, mainMapOf } from "../src/frontend/lakepage.ts";
+import { flowFeatures, lakeArea, mainMapUrl, topoFeatures, speciesAt, wayOf } from "../src/frontend/lakemap.ts";
+import { craterSays, cutSvg, flowSays, liveData, mainMapOf } from "../src/frontend/lakepage.ts";
 import { parseView } from "../src/frontend/viewstate.ts";
 
 const read = (f: string) => JSON.parse(readFileSync(new URL(`../src/frontend/data/${f}`, import.meta.url), "utf8"));
@@ -37,4 +37,16 @@ test("a place lists its species, and the map draws what the page shows", () => {
   assert.ok(d.shore.features.length > 100 && !d.dots.features.length);
   assert.equal(liveData(docs.get("bl-0003"), { mode: "dots", one: -1, shoals: true } as any).shoals.features.some((f: any) => f.geometry.type === "Point"), true);
   assert.match(flowSays(pages.lakes.find((l: any) => l.id === "bl-0006"), docs.get("bl-0006")), /upper Great Lakes/);
+});
+
+test("a crater lake shows its edge and heights instead of rivers in and out", () => {
+  for (const l of pages.lakes) assert.equal(Boolean(docs.get(l.id).topo), l.catchment === "crater", l.id);
+  const l = pages.lakes.find((x: any) => x.id === "bl-0005"), t = docs.get("bl-0005").topo;
+  assert.ok(t.level < t.low && t.low < t.high);
+  const f = topoFeatures(t).features;
+  assert.equal(f.filter((x: any) => x.properties.rim).length, 1);
+  assert.ok(f.some((x: any) => x.properties.big));
+  assert.match(craterSays(l, t), /^Only rain that falls inside the red line can reach the lake: [\d.]+ km² of slopes beside 4\.1 km² of water/);
+  assert.match(cutSvg(l, t), /cut from west to east/);
+  assert.match(mainMapUrl(l, "cichlidae", "", t), /lake=bl-0005&relief=hs&v=/);
 });

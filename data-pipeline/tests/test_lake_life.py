@@ -5,6 +5,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import lake_life as lk  # noqa: E402
+from lake_topo import drains_to  # noqa: E402
 
 
 class Zones(unittest.TestCase):
@@ -69,6 +70,13 @@ class Files(unittest.TestCase):
             flow = json.loads(f.read_text(encoding="utf-8"))["flow"]
             self.assertTrue(flow["out"] and flow["way"], f.name)
             self.assertEqual(flow["in"] is None, f.stem in ("lake-bl-0004", "lake-bl-0005"), f.name)  # crater lakes
+
+    def test_only_slopes_inside_the_edge_drain_to_a_crater_lake(self):
+        row = [0, 5, 9, 3, 1, 3, 9, 5, 0]  # a lake at 1 between two edges at 9
+        high = [[0] * 9, [9] * 9, row, [9] * 9, [0] * 9]
+        lake = [[i == 2 and j == 4 for j in range(9)] for i in range(5)]
+        got = drains_to(high, lake)[2]
+        self.assertEqual([got[j] for j in (1, 3, 4, 5, 7)], [False, True, True, True, False])
 
     def test_no_shape_without_basins(self):
         self.assertIsNone(lk.flow_shape(None, 1.0))

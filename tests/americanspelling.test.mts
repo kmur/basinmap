@@ -10,7 +10,7 @@ const BRITISH = new RegExp("(?<![\\w-])(?:\\w*colour(?:s|ed|ful|ing|ings)?|(?:ki
   + "|(?:digit|general|recogn|natural|organ|summar|normal|fertil|colon)is(?:e|es|ed|ing|ation|ations)|analys(?:e|ed|ing))(?![\\w-])", "gi");
 // A name, an address, a value in code, or a word that people search by.
 const KEPT = [/https?:\/\/[^\s"'<>)]+/g, /Catalogue(?=(?:<\/a>)? of |’s own)/g, /\b(?:id|class|for|href|name|value|data-[\w-]+)="[^"]*(?:"|$)/g, /\bdata-[\w-]+/g,
-  /tool=digitise/g, /<code>colour<\/code>/g, /Flathead grey mullet/g, /multicolour/g, /Catalog of Fishes catalogue/g, /watercolour watercolor/g, /armoured catfish\|armored catfish/g];
+  /tool=digitise/g, /<code>colour<\/code>/g, /Flathead grey mullet/g, /multicolour/g, /Catalog of Fishes catalogue/g, /watercolour watercolor/g, /armoured catfish\|armored catfish/g, /Airbus Defence and Space/g];
 const british = (s: string) => KEPT.reduce((t, re) => t.replace(re, " "), s).match(BRITISH) || [];
 const front = new URL("../src/frontend/", import.meta.url), worker = new URL("../src/worker/", import.meta.url);
 const CODE = new Set(["digitise", "naturalised", "grey", "licences"]); // whole strings that are values, not words on the page

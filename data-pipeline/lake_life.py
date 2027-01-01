@@ -457,6 +457,9 @@ def build(work: Path, only: list) -> None:
         extra = work / f"shoals-{l['id']}.json"
         if extra.exists():
             doc["shoals"] = json.loads(extra.read_text())
+        extra = work / f"topo-{l['id']}.json"  # lake_topo.py
+        if extra.exists():
+            doc["topo"] = json.loads(extra.read_text())
         text = json.dumps({k: v for k, v in doc.items() if v is not None}, ensure_ascii=False, separators=(",", ":"))
         (OUT / f"lake-{l['id']}.json").write_text(text + "\n", encoding="utf-8")
         print(l["id"], l["name"], dict(zones), len(ordered), "species,", Counter(s["ev"] for s in ordered), len(rest), "only on land,", len(doc["unseen"]), "listed without a record,", back, "named again,", len(text) // 1024, "KB", flush=True)
