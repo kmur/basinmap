@@ -4,7 +4,7 @@ import { addSmallRivers, addHucNames, addWorldNames, parseBasinNames, type Basin
 import { hucEntries } from "./huc8.ts";
 import { publishedLists } from "./nativity.ts";
 import { readJson, type MapRef } from "./riverdata.ts";
-import { LIFE_SKIP } from "./riverlife.ts";
+import { isPublicMap } from "./publicmaps.ts";
 
 let base: Promise<(path: string) => string> | null = null;
 export function dataAt(): Promise<(path: string) => string> {
@@ -21,7 +21,7 @@ export function dataAt(): Promise<(path: string) => string> {
 let mapsLoad: Promise<MapRef[]> | null = null;
 export function maps(): Promise<MapRef[]> {
   mapsLoad ??= dataAt().then((at) => readJson(at("/releases/datasets.json"))).then((c: any) => (c && Array.isArray(c.datasets) ? c.datasets : [])
-    .filter((d: any) => d && d.id && d.version && !LIFE_SKIP.has(d.id)).map((d: any) => ({ id: String(d.id), title: String(d.title || d.id), version: String(d.version) })));
+    .filter((d: any) => isPublicMap(d) && d.version).map((d: any) => ({ id: String(d.id), title: String(d.title || d.id), version: String(d.version) })));
   mapsLoad.catch(() => { mapsLoad = null; });
   return mapsLoad;
 }

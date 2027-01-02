@@ -284,6 +284,21 @@ def dataset_manifest_key(dataset_id: str) -> str:
     return f"releases/datasets/{dataset_id}/manifest.json"
 
 
+DATASET_FILES = Path(__file__).resolve().parent / "datasets"
+
+
+def _from_registry(entry: Dict[str, Any], given: bool = False) -> None:
+    """2027-01-02: data-pipeline/datasets/<id>.json is the register of published maps, for every entry of the menu: its
+    title, description and theme are taken from there at each publication (given: this one's came with the command), and ``visibility`` is "public". A map without
+    such a file is a copy published under another name (publish_as): "internal", which the site's menus, searches, counts
+    and lists leave out (src/frontend/publicmaps.ts)."""
+    f = DATASET_FILES / f"{entry['id']}.json"
+    if f.is_file() and not given:
+        d = json.loads(f.read_text(encoding="utf-8"))
+        entry.update({k: d[k] for k in ("title", "description", "theme") if d.get(k)})
+    entry["visibility"] = "public" if entry.get("default") or f.is_file() else "internal"
+
+
 def update_dataset_catalog(catalog: Optional[Dict[str, Any]], dataset_id: str, title: str, version: str,
                            description: str = "", now: Optional[str] = None, theme: str = "") -> Dict[str, Any]:
     """Upsert one dataset in ``releases/datasets.json`` (Stage 9 dataset selector).
@@ -303,6 +318,8 @@ def update_dataset_catalog(catalog: Optional[Dict[str, Any]], dataset_id: str, t
         "default": did == "default",
         "updated_at": now or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
     }
+    for e in entries.values():
+        _from_registry(e, given=e["id"] == did)
     ordered = sorted(entries.values(), key=lambda e: (not e["default"], e["title"].lower()))
     return {"schema": "basinmap-datasets/1", "datasets": ordered, **_shared_of(catalog)}
 

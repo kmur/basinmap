@@ -345,8 +345,18 @@ class TestSpeciesBins(unittest.TestCase):
 
 
 class TestDatasetCatalog(unittest.TestCase):
+    def test_the_register_of_maps_says_what_is_published(self) -> None:
+        import publish_release
+        cat = {"datasets": [{"id": "gobies", "title": "Old", "default": False}, {"id": "gobies-copy", "title": "Copy", "default": False}]}
+        out = {e["id"]: e for e in publish_release.update_dataset_catalog(cat, "default", "Mine", "v1", now="t")["datasets"]}
+        self.assertEqual([out[k]["visibility"] for k in ("default", "gobies", "gobies-copy")], ["public", "public", "internal"])
+        self.assertEqual((out["default"]["title"], out["gobies-copy"]["title"]), ("Mine", "Copy"))
+        self.assertIn("Gobi", out["gobies"]["title"])
+
     def test_catalog_upsert_keeps_default_first(self) -> None:
         import publish_release
+        files, publish_release.DATASET_FILES = publish_release.DATASET_FILES, Path("/nowhere")  # no register of maps
+        self.addCleanup(setattr, publish_release, "DATASET_FILES", files)
         cat = publish_release.update_dataset_catalog(None, "default", "Killifish: worldwide", "v0.3.0", now="t0")
         cat = publish_release.update_dataset_catalog(cat, "willamette", "All species: Willamette", "v0.2.0", now="t1")
         cat = publish_release.update_dataset_catalog(cat, "default", "", "v0.4.0", now="t2")

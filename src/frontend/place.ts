@@ -11,6 +11,7 @@ import { drawMini, placeShapes, viewOf } from "./minimap.ts";
 import { namedInHtml, readNamedAfter } from "./namedafter.ts";
 import { doubtfulInPlace } from "./placedoubt.ts";
 import { readJson } from "./riverdata.ts";
+import { publicMaps } from "./publicmaps.ts";
 import { GROUP_ABOUT, LIFE_SKIP, NOT_FISH_GROUPS, THREATENED, groupName, groupOf, liteOf } from "./riverlife.ts";
 import { treeOf } from "./taxotree.ts";
 import { mountTree } from "./treemap.ts";
@@ -142,7 +143,7 @@ async function start(): Promise<void> {
   const conf = await readJson("/api/config").catch(() => null);
   const at = (path: string) => `${String(conf?.public_data_url || "").replace(/\/+$/, "")}${path}`;
   const catalog = await readJson(at("/releases/datasets.json"));
-  const datasets: any[] = ((catalog && catalog.datasets) || []).filter((d: any) => d && d.id && !LIFE_SKIP.has(d.id));
+  const datasets: any[] = publicMaps(catalog);
   if (!datasets.length) throw new Error("no maps");
   let done = 0;
   const failed: string[] = [];

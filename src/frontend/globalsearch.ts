@@ -2,6 +2,7 @@
 // other maps), maps, countries and states, map stories, and the record localities of this map. Pure helpers
 // (unit-tested in tests/globalsearch.test.mts); app.ts wires the box, loads the other maps' species lists once three
 // letters are typed, and carries out the chosen result.
+import { INTERNAL_MAPS } from "./publicmaps.ts";
 import { unitDetail } from "./huc8.ts";
 
 export interface GsItem {
@@ -34,7 +35,7 @@ export const GROUP_TITLES: Record<string, string> = {
   localities: "Places in this map's records",
 };
 /** Test copies of another map, which no page and no search offers; their own address still opens them. */
-export const LIFE_SKIP = new Set(["siluriformes-base"]);
+export const LIFE_SKIP = INTERNAL_MAPS;
 
 const ORDER = ["filtered", "species", "pages", "maps", "places", "basins", "watersheds", "stories", "localities"];
 

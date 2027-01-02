@@ -28,7 +28,8 @@ import { basinShapes, drawMini } from "./minimap.ts"; // 2026-12-25
 import { dataAt, lite, maps, names, nativity, which } from "./pagedata.ts"; // 2026-12-26
 import { LISTS } from "./nativity.ts";
 import { collectorsIn, samplingHtml, samplingOf } from "./sampling.ts";
-import { recordsLeftOut, checkedOf, countLabels, labelName, NATIVE_LABELS, labelAbout, groupAbout, LIFE_GROUPS, EXTINCT, LIFE_SKIP, atRisk, unsure, NATIVE_LONG, NATIVE_SHORT, NEW, QUIET, STANDINGS, THREATENED, countStandings, counts, groupName, groupsHere, knownIn, lifeSaid, maybeRenamed, mergeLife, perDecade, timeStory, yearsText, type LifeSpecies, type MapList, type RiverLife } from "./riverlife.ts";
+import { publicMaps } from "./publicmaps.ts";
+import { recordsLeftOut, checkedOf, countLabels, labelName, NATIVE_LABELS, labelAbout, groupAbout, LIFE_GROUPS, EXTINCT, atRisk, unsure, NATIVE_LONG, NATIVE_SHORT, NEW, QUIET, STANDINGS, THREATENED, countStandings, counts, groupName, groupsHere, knownIn, lifeSaid, maybeRenamed, mergeLife, perDecade, timeStory, yearsText, type LifeSpecies, type MapList, type RiverLife } from "./riverlife.ts";
 
 const esc = (s: any) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" } as any)[c]);
 const num = (n: number) => Number(n || 0).toLocaleString("en-US");
@@ -801,7 +802,7 @@ function sources(): Promise<Sources> {
   sourcesLoad ??= (async (): Promise<Sources> => {
     const at = await dataAt();
     const doc = await readJson(at("/releases/datasets.json"));
-    const datasets: any[] = (doc && Array.isArray(doc.datasets) ? doc.datasets : []).filter((d: any) => !LIFE_SKIP.has(String(d.id)));
+    const datasets: any[] = publicMaps(doc);
     const manifests = new Map(datasets.map((d) => [String(d.id), readJson(at(String(d.manifest_path || "/releases/manifest.json"))).catch(() => null)] as [string, Promise<any>]));
     const indexes = await Promise.all(datasets.map(async (d) => {
       const layers = (await manifests.get(String(d.id)))?.layers || {};

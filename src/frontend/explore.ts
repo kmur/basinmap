@@ -94,6 +94,7 @@ export interface DatasetEntry {
   version: string;
   default: boolean;
   theme: string; // Stage 16: selector group ("Fishes", "Amphibians", "Invasive species"); "" = ungrouped
+  visibility?: string; // "internal": a test copy (publicmaps.ts)
 }
 
 /** Stage 16: selector groups in a fixed order; anything else after them, by name. */
@@ -132,6 +133,7 @@ export function normalizeCatalog(catalog: any): DatasetEntry[] {
       manifest_path: e.manifest_path,
       version: String(e.version || ""),
       default: e.id === "default",
+      ...(e.visibility ? { visibility: String(e.visibility) } : {}),
       theme: typeof e.theme === "string" ? e.theme.slice(0, 40) : "",
     });
   }

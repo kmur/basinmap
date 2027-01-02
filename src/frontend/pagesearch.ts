@@ -3,9 +3,10 @@
 // themselves; since 2026-12-28 rivers and countries too, on their own pages (over all fishes). Record localities belong to one
 // map's data and stay in the map's own search. What bears the very name typed comes first (markBest), as on the map page. The same
 // ranking as there (globalsearch.ts); the box and its styles are added to the page's own <header>.
+import { publicMaps } from "./publicmaps.ts";
 import { buildTaxonEntries, searchTaxa } from "./explore.ts";
 import { PER_MAP, otherHits, otherLink, rankHits, searchOfGroup, withGuesses } from "./crosssearch.ts";
-import { GROUP_TITLES, LIFE_SKIP, afterDrawing, arrange, fold, mapHits, markBest, meantBy, placeItems, safeUrl, speciesItems, storyHits, wantsWatersheds, watershedItems, withGenusPages, withoutMentions } from "./globalsearch.ts";
+import { GROUP_TITLES, afterDrawing, arrange, fold, mapHits, markBest, meantBy, placeItems, safeUrl, speciesItems, storyHits, wantsWatersheds, watershedItems, withGenusPages, withoutMentions } from "./globalsearch.ts";
 import { genusNames, type GenusNames } from "./genuslinks.ts";
 import type { GsItem } from "./globalsearch.ts";
 import { codeNote } from "./fishcodes.ts"; // 2026-12-26: "L46"
@@ -62,7 +63,7 @@ async function getJson(url: string): Promise<any> {
 
 /** The maps of the catalog that the search may open: 2026-12-26, not the test copy of the catfish map, which came first. */
 export function offeredMaps(doc: any): any[] {
-  return (Array.isArray(doc && doc.datasets) ? doc.datasets : []).filter((d: any) => d && !LIFE_SKIP.has(String(d.id)));
+  return publicMaps(doc);
 }
 
 /** The names of rivers, the rivers with a page for all their basins, and how many fishes each country has. */

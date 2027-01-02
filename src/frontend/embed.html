@@ -599,7 +599,7 @@ window.addEventListener("message", (e) =&gt; {
         fetch("/api/config").then(function (r) { return r.ok ? r.json() : {}; }).then(function (cfg) {
           return fetch(String((cfg && cfg.public_data_url) || "").replace(/\/+$/, "") + "/releases/datasets.json");
         }).then(function (r) { return r.json(); }).then(function (d) {
-          var all = (d.datasets || []).slice().sort(function (a, b) { return String(a.title).localeCompare(String(b.title)); });
+          var all = (d.datasets || []).filter(function (x) { return x.visibility !== "internal" && x.id !== "siluriformes-base"; }).sort(function (a, b) { return String(a.title).localeCompare(String(b.title)); });
           if (all.length < 6) return;
           document.getElementById("sc-datasets").innerHTML = "<details><summary>All " + all.length + " maps and their names for the shortcode</summary><ul>"
             + all.map(function (x) { return "<li><code>" + esc(x.id) + "</code> " + esc(x.title) + "</li>"; }).join("") + "</ul></details>";
