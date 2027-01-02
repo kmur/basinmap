@@ -495,7 +495,16 @@ jobs:
           # 2026-12-16: memory and swap every minute in this step's own log, so it is kept if the runner is lost
           ( while sleep 60; do echo "[resources] $(date -u +%H:%M) $(free -m | awk '/Mem:/{m=$3" of "$2}/Swap:/{s=$3" of "$2} END{print "memory used " m " MB, swap used " s " MB"}')"; done ) &
           SAMPLER=$!
-          "${TIMER[@]}" python3 data-pipeline/ingest_gbif_download.py build \
+          # 2027-01-02: the carp build took all memory, the runner's own program was swapped out and GitHub gave the runner up.
+          # This step's memory is kept to 14 GB (the rest goes to swap), so 2 GB stay free. Without cgroup v2 it runs as before.
+          CG=/sys/fs/cgroup/mapbuild
+          if echo +memory | sudo tee /sys/fs/cgroup/cgroup.subtree_control >/dev/null && sudo mkdir -p "$CG" \
+             && echo 14000M | sudo tee "$CG/memory.max" >/dev/null && echo $$ | sudo tee "$CG/cgroup.procs" >/dev/null; then
+            echo "memory of this step kept to $(cat "$CG/memory.max") bytes"
+          else
+            echo "::warning::could not limit the memory of this step"
+          fi
+          "${TIMER[@]}" nice -n 5 python3 data-pipeline/ingest_gbif_download.py build \
             --gbif-dir "$WORK/gbif-${{ steps.request.outputs.key }}" \
             --hydrobasins "$WORK"/hydrobasins/hybas_*_lev${LEVEL}_v1c.zip \
             --keep-unassigned "${CHECKLIST[@]}" "${GRIIS[@]}" "${PREV[@]}" "${EXTRA[@]}" "${ATLAS[@]}" "${ADMIN1[@]}" "${BASE[@]}" \
