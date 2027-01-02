@@ -37,6 +37,7 @@ export interface ViewState {
   report?: Record<string, string>; // report, level, basin, shard, country, countries (2026-12-12), species
   records?: string; // record filters, encoded by recordfilters.encodeFilters
   spread?: number; // Stage 14 spread over time: 0 = all years, else "reached by" year
+  huc?: string; // 2027-01-02: the US watershed (USGS HUC-8) chosen in the left panel
   trace?: { kind: string; level: string; id: string; main: string }; // Stage 15 river trace
   risk?: string; // Stage 15 downstream at risk for the selected taxon: "intro" or "all"
   embed?: boolean; // Stage 19: the map alone, for an iframe on a partner's site
@@ -99,6 +100,7 @@ export function encodeView(v: ViewState): string {
   };
   add("dataset", v.dataset);
   if (v.river && !v.report && !v.embed) add("river", v.river);
+  if (/^\d{8}$/.test(String(v.huc || ""))) add("huc", v.huc);
   if (v.report) for (const k of ["report", "level", "basin", "shard", "country", "countries", "species"]) add(k, v.report[k]);
   if (v.taxon && v.taxon.label) add("taxon", [v.taxon, ...(v.moreTaxa || [])].map((t) => `${t.kind}:${t.label}`).join(","));
   if (!v.report && v.species && v.species.length >= 2) add("species", v.species.join(","));
@@ -294,6 +296,8 @@ export function parseView(search: string, today: string): ViewState {
   if (p.get("fd") === "1") v.fadeOthers = true;
   if (p.get("hl") === "1") v.hideLivebearers = true;
   if (p.get("springs") === "1") v.springs = true;
+  const huc = (p.get("huc") || p.get("huc8") || "").trim();
+  if (/^\d{8}$/.test(huc)) v.huc = huc;
   const show = (p.get("show") || "").split(",").filter((x, i, all) => (x === "rivers" || x === "lakes") && all.indexOf(x) === i);
   if (show.length) v.show = show;
   if (/^bl-\d{4}$/.test(p.get("lake") || "")) v.lake = p.get("lake")!;

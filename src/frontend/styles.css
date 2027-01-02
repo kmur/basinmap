@@ -2793,3 +2793,5 @@ body.in-story-maker .top-bar { padding-top: 0.35rem; padding-bottom: 0.35rem; }
 :is(.species-key, .country-list, .alerts-list, .risk-list, .co-list, .prof-left ul, .loc-place-list, .dot-key-list, .guessed-names, .trip-stops, .tip-scroll, .versus-list) { padding-right: 0.6rem; scrollbar-gutter: stable; }
 /* long lists of countries are folded (griis.ts) */
 .griis-line summary { cursor: pointer; } .griis-line details p { margin: 0.3rem 0 0; }
+.loc-place-list li.huc-basin { display: block; }
+.huc-basin .huc-river { display: block; padding: 0 0.4rem 0.4rem; white-space: normal; }

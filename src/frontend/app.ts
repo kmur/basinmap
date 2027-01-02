@@ -2049,19 +2049,7 @@ function initGlobalSearch(): void {
       if (!state.usingMapLibre) { window.location.assign(pageOfHit({ id: String(a.id), label: it.label, detail: "", small: it.small })); return; } // 2027-01-02: without WebGL nothing happened here
       void openRiverFromLink(String(a.id), String(a.name)); // and the map moves there: a river on another continent was only outlined
     } else if (a.type === "huc" && a.hit) { // 2026-12-21: the left panel's watershed search, with this one chosen
-      const go: any = getEl("btn-go-search");
-      if (go && go.offsetParent) go.click();
-      else revealPanel("left");
-      const field: any = getEl("huc-search");
-      if (field) field.value = String(a.hit.name || a.hit.code);
-      openFolds(field);
-      void selectHuc(a.hit as HucHit).then(() => { // 2026-12-23: the list is in the left panel, away from the search box: point at it
-        const pick: any = getEl("huc-search-results")?.querySelector(".huc-pick");
-        if (!pick) return;
-        pick.scrollIntoView({ block: "center", behavior: "smooth" });
-        pick.classList.add("just-opened");
-        mapNote(`${a.hit.name || a.hit.code}: its river basins are listed in the left panel.`, 7000);
-      });
+      showHuc(a.hit as HucHit);
     } else if (a.type === "locality") {
       const go: any = getEl("btn-go-search");
       if (go && go.offsetParent) go.click(); // phones: open the panel at Search
@@ -3217,7 +3205,8 @@ function initHucUi(): void {
     if (b.hasAttribute("data-huc")) void selectHuc(hucResults[Number(b.getAttribute("data-huc"))]);
     else if (b.hasAttribute("data-huc-basin")) void openHucBasin(String(b.getAttribute("data-huc-basin")));
     else if (b.id === "huc-view-species") void openViewSpecies();
-    else if (b.id === "huc-clear") { hucSelected = null; syncHucLayers(); void runHucSearch(String((input as any).value || "")); }
+    else if (b.id === "huc-copy") void copyText(String(b.getAttribute("data-link")), "Link copied.");
+    else if (b.id === "huc-clear") { hucSelected = null; syncHucLayers(); scheduleUrlSync(); void runHucSearch(String((input as any).value || "")); }
   });
 }
 
@@ -3516,6 +3505,23 @@ async function fillRecordSpring(props: any): Promise<void> {
   el.innerHTML = nearSpringNote(nearestSpring(doc, Number(xy[0]), Number(xy[1])), escapeHtml);
 }
 
+/** A watershed asked for by the search above or by the address: in the left panel's list, with this one chosen. */
+function showHuc(h: HucHit, fit = true): void {
+  const go: any = getEl("btn-go-search");
+  if (go && go.offsetParent) go.click();
+  else revealPanel("left");
+  const field: any = getEl("huc-search");
+  if (field) field.value = String(h.name || h.code);
+  openFolds(field);
+  void selectHuc(h, fit).then(() => { // 2026-12-23: the list is in the left panel, away from the search box: point at it
+    const pick: any = getEl("huc-search-results")?.querySelector(".huc-pick");
+    if (!pick) return;
+    pick.scrollIntoView({ block: "center", behavior: "smooth" });
+    pick.classList.add("just-opened");
+    mapNote(`${h.name || h.code}: ${pick.querySelector("[data-huc-basin]") ? "its river basins are listed" : "described"} in the left panel.`, 7000);
+  });
+}
+
 let hucSeq = 0;
 async function runHucSearch(query: string): Promise<void> {
   const box = getEl("huc-search-results");
@@ -3534,28 +3540,51 @@ async function runHucSearch(query: string): Promise<void> {
 }
 
 /** Fly to a HUC-8, outline it, and list the river basins it overlaps (counts stay on those basins). */
-async function selectHuc(h: HucHit | undefined): Promise<void> {
+let hucBasinsLoad: Promise<any> | null = null;
+/** 2027-01-02: the level 6 basins of every HUC-8 (data-pipeline/huc_basins.py): the basins' own cross-reference leaves out a small
+ *  HUC-8 inside a large basin, so 454 of them, the Lower Guadalupe among them, led nowhere. */
+const hucBasins = (): Promise<any> => (hucBasinsLoad ??= fetchJsonWithTimeout("/huc-basins.json", 12000).then((d: any) => d?.units || null).catch(() => { hucBasinsLoad = null; return null; }));
+
+/** /?huc=12100204: the watershed chosen, in the left panel and outlined on the map. */
+async function openHucFromLink(code: string): Promise<void> {
+  const units = await hucFile("units.json");
+  const h = units ? searchUnits(units, code, 1)[0] : undefined;
+  if (!units) { mapNote("The list of US watersheds could not be loaded. Reload the page to try again.", 9000); return; }
+  if (!h || h.code !== code) { mapNote(`There is no US watershed (USGS HUC-8) numbered ${code} in our list.`, 9000); return; }
+  showHuc(h, !state.initialView?.camera);
+}
+
+async function selectHuc(h: HucHit | undefined, fit = true): Promise<void> {
   const map = state.mapInstance;
   const box = getEl("huc-search-results");
   if (!h || !box) return;
   hucSelected = h;
+  scheduleUrlSync();
   ensureHucLayers();
   syncHucLayers();
-  if (map && h.bbox.length === 4) map.fitBounds([[h.bbox[0], h.bbox[1]], [h.bbox[2], h.bbox[3]]], { padding: 50, maxZoom: 10 });
+  if (map && fit && h.bbox.length === 4) map.fitBounds([[h.bbox[0], h.bbox[1]], [h.bbox[2], h.bbox[3]]], { padding: 50, maxZoom: 10 });
   const lv = hucPrimaryLevel();
-  const [cw] = await Promise.all([lv ? hucFile(`l${lv}.json`) : null, loadSearchNames(), lv ? loadHucNames(lv) : null]);
+  const [cw, inBasins] = await Promise.all([lv ? hucFile(`l${lv}.json`) : null, lv === "06" ? hucBasins() : null, loadSearchNames(), lv ? loadHucNames(lv) : null]);
   if (hucSelected !== h) return; // another one was chosen meanwhile
-  const basins = cw ? basinsInUnit(cw, h.code) : [];
+  const listed = cw ? basinsInUnit(cw, h.code) : [];
+  const shares = new Map<string, number>(((inBasins && inBasins[h.code]) || []).map((r: any) => [String(r[0]), Number(r[1])]));
+  const basins: [string, number][] = [...listed, ...[...shares.keys()].filter((id) => !listed.some((b) => b[0] === id)).map((id): [string, number] => [id, 0])]
+    .sort((a, b) => (shares.get(b[0]) || 0) - (shares.get(a[0]) || 0) || b[1] - a[1]);
+  const unread = !cw && !inBasins; // not the same as none
+  const overlap = (id: string, pct: number) => { const s = shares.get(id);
+    return [s ? `${s >= 98 ? "practically all" : `about ${s}%`} of this watershed lies in it` : "", pct ? `about ${pct}% of that basin lies in this watershed` : "it is a small part of that basin"].filter(Boolean).join("; "); };
   const nas = nasLinks(h.states);
   box.innerHTML = `<div class="huc-pick">
       <p><strong>${escapeHtml(h.name || h.code)}</strong> <span class="muted-note">${escapeHtml(unitDetail(h))}</span></p>
-      ${basins.length ? `<p class="muted-note">Overlaps ${basins.length} river basin${basins.length === 1 ? "" : "s"} (${escapeHtml(levelLabel(Number(lv)).toLowerCase())}); species and climate are counted on these:</p>
-        <ul class="loc-place-list">${basins.slice(0, 12).map(([hid, pct]) => `<li><button type="button" class="loc-place" data-huc-basin="${escapeHtml(hid)}">
-          <span class="loc-place-text">${escapeHtml(hucBasinName(hid))}</span><span class="muted-note">about ${escapeHtml(pct)}% of that basin lies in this watershed</span></button>
+      ${basins.length ? `<p class="muted-note">Overlaps ${basins.length} river basin${basins.length === 1 ? "" : "s"} (${escapeHtml(levelLabel(Number(lv)).toLowerCase())}); species and climate are counted on these. The two systems were drawn separately, so none is equal to the watershed:</p>
+        <ul class="loc-place-list">${basins.slice(0, 12).map(([hid, pct]) => `<li class="huc-basin"><button type="button" class="loc-place" data-huc-basin="${escapeHtml(hid)}">
+          <span class="loc-place-text">${escapeHtml(hucBasinName(hid))}</span><span class="muted-note">${escapeHtml(overlap(hid, pct))}</span></button>
           <a class="huc-river" href="${escapeHtml(pageOfHit({ id: hid, label: "", detail: "" }))}">All its species, on the river page</a></li>`).join("")}</ul>
         ${basins.length > 12 ? `<p class="muted-note">…and ${basins.length - 12} more.</p>` : ""}`
-        : `<p class="muted-note">No river basin of this map's level is listed for it.</p>`}
-      <div class="btn-row"><button type="button" class="btn btn-small btn-primary" id="huc-view-species">Species in view</button>
+        : `<p class="muted-note">${unread ? "Its river basins could not be read just now. Choose it again to ask once more."
+          : `We have no river basin for this watershed: HydroBASINS, which our maps count on, has no match for it (bays, sounds and small islands).${map ? " The map shows the area, and “Species in view” lists what is recorded there." : ""}`}</p>`}
+      <div class="btn-row">${map ? `<button type="button" class="btn btn-small btn-primary" id="huc-view-species">Species in view</button>` : ""}
+        <button type="button" class="btn btn-small btn-ghost" id="huc-copy" data-link="${escapeHtml(`${siteHome()}?huc=${h.code}`)}">Copy link</button>
         <button type="button" class="btn btn-small btn-ghost" id="huc-clear">Back to the list</button></div>
       ${nas.length ? `<p class="muted-note">USGS NAS introduced species by drainage: ${nas.map((n) => `<a href="${escapeHtml(n.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(n.state)}</a>`).join(", ")} (pick ${escapeHtml(h.code)} in the list there).</p>` : ""}
     </div>`;
@@ -8952,6 +8981,7 @@ function collectView(withReport: boolean): ViewState {
   const v: ViewState = {
     dataset: state.dataset ? state.dataset.id : undefined,
     report: withReport ? reportParams() : undefined,
+    huc: hucSelected?.code,
     hide: [!state.showBasins ? "basins" : "", !state.showOccurrences ? "records" : "", !state.showApproved ? "approved" : ""].filter(Boolean),
     level: state.levelMode,
     metric: state.selectedMetric !== DEFAULT_METRIC ? state.selectedMetric : undefined,
@@ -17291,6 +17321,7 @@ async function bootstrap(): Promise<void> {
   if (demoSpec && !openedReport) void startDemo(demoSpec); // 2026-12-13: autoplay demo
   void startPointsFile(); // 2026-12-19: points=
   state.viewReady = true;
+  if (state.initialView.huc && !embedMode) void openHucFromLink(state.initialView.huc);
   stopWatch();
   openingViewSet();
   if (nearFirst && !embedMode) { askedNow = true; exploreArea(); }

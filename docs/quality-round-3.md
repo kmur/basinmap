@@ -30,3 +30,17 @@ States: **confirmed** (and what was changed), **resolved before**, **not reprodu
 | 7 | Collectors: 132 by role, 137 in all | Confirmed, fixed | Five people who looked after collections had no button: "Other museum work". Each person is listed once, which the page says. |
 | 8 | "Nothing is hidden" on protected species | Confirmed, fixed | The sentence now says that publishers leave places out and that our pages on collectors do too. |
 | 9 | Checks at build time | Done | See AGENTS.md, "Round 3". Hard failures stop the tests; shared everyday names are printed for a person to read. |
+
+## Pass 2: failed states, loading, addresses
+
+| No. | Finding | State | What was found and done |
+| --- | --- | --- | --- |
+| 10 | The Story Maker shows the whole site beside the story, and its controls stay gray without WebGL | Confirmed, fixed | The frame now shows only the map. Without WebGL a view is taken from the simplified map, and the page says what such a view keeps. |
+| 11 | Darters stay at "Drawing the river basins…" and the search is blocked | Confirmed, fixed | Not seen on a good connection (840 basins). Seen when the map's own file does not arrive: the message then stayed for good. The files are asked for twice, the message ends, and the page says what failed, with "Try again". The simplified map says when its basins are late or missing. Searches do not wait for it. |
+| 12 | "Brazil" on a lake page stays at "Looking in every map…" | Confirmed, fixed | One cause for all pages: the search waited for some 200 files with no limit on the wait. Each now has one; after five seconds the maps that answered are searched, and the line says how many did not. |
+| 13 | "Map Germany alone" is lost on reload | Confirmed, fixed | The address was written half a second after the map had come to rest. Any change is now in the address at once. `report=country&country=DE` opens the report; `pl=DE` keeps the map to Germany. Both can stand together, and the title says "only Germany". |
+| 14 | Back leaves old words, open menus, an old title and an old `taxon=` | Confirmed, fixed | The search box, its list and the menu of maps are emptied when a page is left. The title follows the species chosen. A species that the next map does not have stays behind. Rows of an earlier word can no longer be chosen. Saved preferences are not touched. |
+| 15 | The Mekong stays at "Opening the river…" | Confirmed, fixed | Several files of the page had no limit on the wait (`fetchwithin.ts`). After ten seconds the page offers to try again, and goes on without what does not come. |
+| 16 | Six broken photo previews | Confirmed, fixed | Photos that cannot be shown leave the grid; one line links them at their sources. |
+| 16 | FishBase on a mussel's page | Intended; address fixed | The link is the source for the trout that carries the mussel's larvae. 1,392 of our links went to fishbase.org and others to fishbase.se; the first did not answer our test, so all go to fishbase.se. |
+| 17 | HUC-8 12100204 leads nowhere | Confirmed, fixed | The cross-reference leaves out a small watershed inside a large basin: 454 of 2,456. `huc-basins.json` now gives the basins of 2,405; the other 51 (bays, Hawaii, Guam and other islands) have none, and the site says so. `/?huc=12100204` is the address of a watershed. The full HUC layer is left for later. |
