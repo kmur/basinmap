@@ -5752,7 +5752,8 @@ function setPlaceFilter(codes: string[], mode: string, fit: boolean): void {
   syncMapFiltersAndLayers();
   applyOpacity();
   renderPlaceBar();
-  scheduleUrlSync();
+  titleInWords();
+  writeUrlNow(); scheduleUrlSync();
   const bb = state.placeFilter.bbox;
   const map = state.mapInstance;
   if (fit && !(openedOnHostPoints && !state.viewReady) && map && Array.isArray(bb) && bb.length === 4) {
@@ -5787,6 +5788,7 @@ function clearPlaceFilter(): void {
   syncMapFiltersAndLayers();
   applyOpacity();
   renderPlaceBar();
+  titleInWords();
   scheduleUrlSync();
 }
 
@@ -10468,8 +10470,12 @@ async function copyFrom(id: string, done: string): Promise<void> {
 let urlTimer: any = null;
 let chipFrame = 0;
 /** Keep the address bar on the current view, so copying it from the browser shares the view too. */
-function scheduleUrlSync(): void {
+let urlWritten = 0;
+/** 2027-01-02: a change someone made ("Map Germany alone") is in the address at once, not after the map has come to rest: a page reloaded
+ *  or a link copied in between had lost it. Only the map's own movement (`moving`) waits; a slider writes three times a second at most. */
+function scheduleUrlSync(moving = false): void {
   if (!state.viewReady) return;
+  if (!moving && performance.now() - urlWritten > 300) { urlWritten = performance.now(); setTimeout(writeUrlNow, 0); setTimeout(scheduleUrlSync, 1, true); return; }
   // 2026-12-22: "Reset map" answers the click at once; the address can wait
   if (resetTo && !chipFrame) chipFrame = requestAnimationFrame(() => { chipFrame = 0; renderFilterChips(); });
   if (urlTimer) clearTimeout(urlTimer);
@@ -11786,15 +11792,25 @@ function bindPhotoViewer(box: any, items: any[], title: string): void {
   });
 }
 
-/** A thumbnail GBIF cannot serve becomes a plain link to the photo's source. */
+/** Photos that GBIF or their publisher cannot serve leave the grid; one line under it links them at their sources.
+ *  2027-01-02: each stood as a large empty frame, six of them for Poecilia velifera. */
 function guardPhotoImages(box: any): void {
+  const all = box.querySelectorAll(".photo-item img").length;
+  const gone: string[] = [];
   box.querySelectorAll(".photo-item img").forEach((img: any) => {
-    img.addEventListener("error", () => {
-      const a = img.parentElement;
-      if (!a) return;
-      a.textContent = "Photo (preview unavailable): open at its source";
-      a.classList.add("photo-fallback");
-    }, { once: true });
+    const failed = () => {
+      const item = img.closest(".photo-item"), a = img.closest("a");
+      if (!item || item.hidden) return;
+      item.hidden = true;
+      a?.classList.add("photo-fallback");
+      gone.push(/^https:\/\//.test(String(a?.getAttribute("href"))) ? String(a.getAttribute("href")) : "");
+      const grid = item.closest(".photo-grid");
+      let line = box.querySelector(".photo-gone");
+      if (!line) { grid?.insertAdjacentHTML("afterend", `<p class="muted-note photo-gone" role="status"></p>`); line = box.querySelector(".photo-gone"); }
+      const links = gone.filter(Boolean).map((u, k) => `<a href="${escapeHtml(u)}" target="_blank" rel="noopener noreferrer" aria-label="Photo ${k + 1} at its source">${k + 1}</a>`).join(", ");
+      if (line) line.innerHTML = `${gone.length === all ? "No preview of these photos could be loaded" : `${counted(gone.length, "more photo")} could not be previewed`}. At ${gone.length === 1 ? "its source" : "their sources"}: ${links}.`;
+    };
+    if (img.complete && img.currentSrc && !img.naturalWidth) failed(); else img.addEventListener("error", failed, { once: true });
   });
 }
 
@@ -11952,8 +11968,17 @@ async function renderSimpleMap(container: any): Promise<void> {
   simpleDrawn = sig;
   const layer: any = (state.manifest!.layers as any).species_basins;
   const level = String(layer?.level || "").padStart(2, "0");
+  // 2027-01-02: said when its basins are late or do not come, with a way to ask again; the searches and pages do not wait for this
+  const say = (text: string, again = false) => {
+    const el = getEl("hud-engine");
+    if (!el || sig !== simpleDrawn) return;
+    el.innerHTML = `<strong>Simplified map.</strong> ${text}${again ? ` <button type="button" class="link-btn" data-simple-again>Try again</button>` : ""}`;
+    el.querySelector("[data-simple-again]")?.addEventListener("click", () => { simpleDrawn = ""; renderSvgMapFallback(); });
+  };
+  const slow = setTimeout(() => say("The river basins are still on their way. You can search and open pages meanwhile."), 6000);
   try {
     const [simple, doc, net] = await Promise.all([import("./simplemap.js"), ensureSpeciesBasins().catch(() => null), layer ? loadNetwork(level, "").catch(() => null) : null]);
+    if (layer && !doc) throw new Error("no basins");
     if (sig !== simpleDrawn) return;
     const keys = state.selection ? rows.map((r) => String(r.key)) : Object.keys(doc?.species || {});
     const own: any = state.selection ? (state.selection as any).bbox : null;
@@ -11974,8 +11999,9 @@ async function renderSimpleMap(container: any): Promise<void> {
     const hud = getEl("hud-engine");
     if (hud) hud.innerHTML = `<strong>Simplified map: ${escapeHtml(what)}.</strong> ${basins.length ? `${basins.length.toLocaleString("en-US")} river basin${basins.length === 1 ? "" : "s"}${alone ? ` mostly in ${escapeHtml(placeNames)}` : ""} with records${wet.shores.length ? ", and the shores of the lakes that some of these species never leave" : ""}; choose one to open its page. ${simple.simpleKeyHtml()} <span class="sm-key">${simpleDiffers(String(state.dataset?.id || ""))}</span>` : alone ? `No river basin mostly in ${escapeHtml(placeNames)} has records of it. ` : ""}The full map needs WebGL graphics, which this browser has switched off or lacks.`;
   } catch (_err) {
+    say("Its river basins could not be read. Searches and the pages of rivers, lakes and species still work.", true);
     if (sig === simpleDrawn) simpleDrawn = ""; // tried again at the next change
-  }
+  } finally { clearTimeout(slow); }
 }
 let simpleTimer: any = null;
 let simpleMode = false; // the full map could not start; before that is known nothing is drawn
@@ -12511,7 +12537,7 @@ function initMapLibreIfAvailable(): boolean {
       choroplethTimer = setTimeout(() => updateChoropleth(), 250);
     };
     map.on("moveend", scheduleChoropleth);
-    map.on("moveend", () => scheduleUrlSync());
+    map.on("moveend", () => scheduleUrlSync(true));
     map.on("moveend", () => scheduleKeyInView()); // 2026-12-13: the taxon card's "In view only"
     map.on("moveend", () => scheduleMapKeyView()); // 2026-12-19: the dot key counts what is on screen
     let idleCount = 0;
@@ -15965,8 +15991,9 @@ function titleInWords(): void {
   if (embedMode) return;
   pageTitle ||= document.title;
   const open = !getEl("report-drawer")?.classList.contains("hidden") && state.report ? String(getEl("report-title")?.textContent || "").trim() : "";
+  const place = state.placeFilter?.mode === "only" && !open && !onOpeningView() ? `, only ${placeFilterPlaces()}` : ""; // 2027-01-02
   const what = open || (onOpeningView() ? "All fishes together" : state.selection ? String(state.selection.label) : state.dataset ? state.dataset.title : "");
-  document.title = what ? `${what} · basinmap.org` : pageTitle;
+  document.title = what ? `${what}${place} · basinmap.org` : pageTitle;
 }
 
 function setupMapPicker(): void {
@@ -17050,7 +17077,10 @@ async function bootstrap(): Promise<void> {
     fetch(resolveDataUrl(state.publicDataUrl, named === "default" ? "/releases/manifest.json" : `/releases/datasets/${named}/manifest.json`)).catch(() => undefined);
   }
   // Dataset catalog (optional): several datasets can be offered side by side.
-  const catalog = await fetchJsonWithTimeout(resolveDataUrl(state.publicDataUrl, "/releases/datasets.json"), 4000).catch(() => null);
+  const catalogAt = resolveDataUrl(state.publicDataUrl, "/releases/datasets.json");
+  const catalog = await fetchJsonWithTimeout(catalogAt, 4000).catch(() => fetchJsonWithTimeout(catalogAt, 8000)).catch(() => null);
+  // 2027-01-02: without the list a link to another map opened the killifish map in its place
+  if (!catalog && named && named !== "default") throw new Error("the list of maps did not arrive");
   // 2026-12-24: a test copy of another map (LIFE_SKIP) is not offered; its own address still opens it
   state.datasets = normalizeCatalog(catalog).filter((d) => d.id === named || isPublicMap(d));
   mapsKnown = true;
@@ -17139,7 +17169,7 @@ async function bootstrap(): Promise<void> {
     openMapNames, linkFor: (params) => `${window.location.pathname}?${new URLSearchParams(params).toString().replace(/%2C/g, ",")}` });
 
   const manifestUrl = resolveDataUrl(state.publicDataUrl, state.dataset ? state.dataset.manifest_path : "/releases/manifest.json");
-  const manifest: ReleaseManifest = await fetchJsonWithTimeout(manifestUrl, 5000);
+  const manifest: ReleaseManifest = await fetchJsonWithTimeout(manifestUrl, 5000).catch(() => fetchJsonWithTimeout(manifestUrl, 12000)); // 2027-01-02: asked twice
   state.manifest = manifest;
   applyReleaseYearRange(manifest);
   const taxonomyReady = loadTaxonomy(manifest).then(() => initTaxonSearch()).catch(() => undefined);
@@ -17315,7 +17345,12 @@ if (typeof document !== "undefined") {
     }
     const hud = getEl("hud-engine");
     if (hud) {
-      hud.textContent = `The map could not start: ${err?.message || err}`;
+      // 2027-01-02: it said "signal is aborted without reason" under "Drawing the river basins…", which stayed for good
+      getEl("basins-loading")?.classList.add("hidden");
+      hud.innerHTML = `<strong>The map could not start.</strong> Its data did not arrive. <a href="${escapeHtml(window.location.href)}" data-start-again>Try again</a>, or go to the
+        <a href="/river">rivers</a>, <a href="/lakes">lakes</a> or <a href="/genus">genera</a>, which do not need it.`;
+      hud.title = String(err?.message || err);
+      hud.querySelector("[data-start-again]")?.addEventListener("click", (e: Event) => { e.preventDefault(); window.location.reload(); });
       hud.classList.remove("hidden");
     }
   });

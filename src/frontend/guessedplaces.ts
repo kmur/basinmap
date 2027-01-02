@@ -19,7 +19,7 @@ export function parseGuessed(doc: any): GuessedPlaces | null {
   return doc && doc.schema === "basinmap-guessed-places/1" && Array.isArray(doc.points) ? doc : null;
 }
 /** The file, once; null when it cannot be read (the page then shows the numbers as published). */
-export const guessedPlaces = (): Promise<GuessedPlaces | null> => (load ??= fetchWithin("/guessed-places.json").then((r) => (r.ok ? r.json() : null)).then((d) => (ready = parseGuessed(d))).catch(() => { load = null; return null; }));
+export const guessedPlaces = (): Promise<GuessedPlaces | null> => (load ??= fetchWithin("/guessed-places.json", 8000).then((r) => (r.ok ? r.json() : null)).then((d) => (ready = parseGuessed(d))).catch(() => { load = null; return null; }));
 /** The same, if it is here already. */
 export const guessedNow = (): GuessedPlaces | null => ready;
 
