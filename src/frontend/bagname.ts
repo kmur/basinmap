@@ -63,6 +63,15 @@ export function shortFor(short: string, genus: string): boolean {
 
 // a collector's or a trip's letters, then the year or number and the stop: "LEC 93/29", "TZ 2013-12", "MZCS 222"
 const CODE = /(^|[\s"'“”‘’(,])((?:[A-Z]{2,10}[ -]?\d{1,4}(?:[/-]\d{1,4}){0,2}|[A-Z] ?\d{2}[/-]\d{1,3})[a-z]?)(?=$|[\s"'“”‘’),.;])/g;
+/** 2027-01-02: the letters of a code typed alone or with its numbers, without a fish: "TZL", "MZM 04/10"; "" for anything else. Capitals only, as on a
+ *  label: "tzl" could be the start of a place. */
+export function bareCode(text: string): string {
+  const m = /^\s*([A-Z]{2,10})(?:[ -]?\d{1,4}(?:[/-]\d{1,4}){0,2}[a-z]?)?\s*$/.exec(String(text || ""));
+  return m ? m[1] : "";
+}
+/** Does a place text carry these letters as a code: "MZM 04/10", "MZM-3", or the letters alone in capitals? */
+export const carriesCode = (place: string, letters: string): boolean => new RegExp(`(^|[^A-Za-z])${letters}(?=$|[^A-Za-z])`).test(place);
+
 const NOT_A_PLACE = new Set("sp spec species cf aff var ssp subsp pair pairs trio eggs egg fry wild caught strain aquarium commercial import male males female females new unknown location loc population pop panchax killi killifish lyretail".split(" "));
 /** Words that a label adds and a record often leaves out, or the other way round. */
 const LOOSE = new Set("island islands isle river riv rio village vill town city lake lac creek stream swamp pool road province state district region area north south east west".split(" "));

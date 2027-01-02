@@ -319,6 +319,12 @@ export function nameOnlyLink(search: string): string {
   return name;
 }
 
+/** 2027-01-02: the name in ?species=Cyprinus carpio, where a key belongs; "" for keys, lists and single words. */
+export function speciesNameIn(search: string): string {
+  const p = new URLSearchParams(search || ""), name = String(p.get("species") || "").replace(/\s+/g, " ").trim();
+  return ["", "species"].includes(p.get("report") || "") && /^[A-Z][a-z]+(-[a-z]+)? [a-z][a-z-]+( [a-z][a-z-]+)?$/.test(name) ? name : "";
+}
+
 /** The address with the resolved map and accepted name: dataset=<id> (when given) and taxon=species:<name>. */
 export function withResolvedName(search: string, datasetId: string, name: string): string {
   const p = new URLSearchParams(search || "");

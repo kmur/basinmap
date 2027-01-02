@@ -38,6 +38,7 @@ export interface FullReport {
   kind: string; // "basin" or "country"
   title: string;
   subtitle: string;
+  common?: string; // 2027-01-02: a species' everyday name, for the bar above the report
   generated: string; // YYYY-MM-DD
   release: string;
   doi: string;

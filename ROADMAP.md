@@ -99,6 +99,19 @@ What was found and done: [docs/quality-passes-tracker.md](docs/quality-passes-tr
 - **Whole rivers:** land and climate for a whole river need BasinATLAS values added up over its basins by area. Only some columns may be averaged.
 - **Endemics that are no fishes:** read from the literature for Poso and Pátzcuaro. Towuti, Matano, Tanganyika and Baikal have published lists as well.
 
+## From the second quality round (January 2, 2027), not started
+
+Asked for in the retest, left out on purpose: each is a feature or a data source of its own, not a fault. Findings: `docs/quality-round-2.md`.
+
+- **Lake sampling history**: a chart of records by decade, as on river pages.
+- **Citations inside the river CSV**, not only beside it.
+- **US state filters** and **US customary units** (miles, feet, °F) as a choice.
+- **Regional fisheries links** (state agencies), only where a page for that water exists.
+- **"Same basins" across maps**: species of other animal groups in the same basins.
+- **More outside references for animals that are no fishes**: MUSSELp and NatureServe (their species addresses could not be checked), WoRMS numbers for shrimps, a crayfish source. Only by a verified identifier, never by name.
+- **74 mussels without an AphiaID** in the ChecklistBank copy of MolluscaBase: look again after its next release.
+- **MNHN 0000-3375**: ask the museum in Paris what the specimen is.
+
 ## Release checklist
 
 Each step waits for the one before it. Steps 3 to 8 need the owner.

@@ -3,7 +3,7 @@
 import { basinItems, nameOfBasin, namesRiver, nearNames, riverWords, stemOf, type BasinNames } from "./basinnames.ts";
 import { afterDrawing, fold, type GsItem } from "./globalsearch.ts";
 import { lakePageHits } from "./lakenames.ts"; // 2027-01-01
-import { bearsRiver, fishWord, riverAtTown } from "./searchhelp.ts";
+import { bearsRiver, fishWord, riverAtTown, riversThere } from "./searchhelp.ts";
 import { SCOPE_TEXT } from "./specieslink.ts";
 import type { Found } from "./groupplace.ts"; // the type alone: this file is in the page's first few
 
@@ -20,6 +20,7 @@ export interface AskOptions {
   line?: (q: string) => { said: boolean } | null; // is it such a line? (groupplace.ts mayBeFiltered)
   openMap?: (act: any) => void;
   taxa?: (q: string) => Promise<AskHit[]>; // 2026-12-26: countries, and the species, genera and families of every map (asktaxa.ts)
+  split?: (q: string) => { river: string; code: string } | null; // 2027-01-02: "Guadalupe River Texas" (groupplace.ts riverAndWhere)
   about?: (q: string) => string; // 2026-12-26: "L46", when no map has the fish of that number (fishcodes.ts)
 }
 
@@ -193,6 +194,8 @@ export function bindAsk(root: any, o: AskOptions): void {
     hits = askHits(names, q, o.country, towns, rivers, lakes);
     let asMaps: AskHit[] = []; // "panama tetra": a fish first, then the tetras of Panama
     const atTown = riverAtTown(names, q, o.country).map((h): AskHit => ({ id: String(h.act.id), label: h.label, detail: h.detail })); // 2026-12-31: "Mekong at Pakse" is no Mekongina
+    const there = o.split ? riversThere(names, o.split(q), o.country).map((h): AskHit => ({ id: String(h.act.id), label: h.label, detail: h.detail })) : [];
+    atTown.push(...there.filter((t) => !atTown.some((a) => a.id === t.id)));
     if (atTown.length) hits = [...atTown, ...hits.filter((h) => !atTown.some((t) => t.id === h.id))];
     hits = withLakePages(q, hits);
     const line = o.filtered && o.line && !atTown.length ? o.line(q) : null;

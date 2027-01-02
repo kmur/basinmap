@@ -88,7 +88,7 @@ test("watersheds only on US maps, and only for a code's digits or a name", () =>
 test("watershed results: name, code and states; grouped after places", () => {
   const items = watershedItems([{ code: "17090003", name: "Upper Willamette", states: "OR", bbox: [-123, 43.5, -122, 44.5] },
     { code: "17090004", name: "", states: "", bbox: [] }], 4);
-  assert.deepEqual(items.map((i) => [i.label, i.detail]), [["Upper Willamette", "USGS HUC-8 17090003 · OR"], ["17090004", "USGS HUC-8 17090004"]]);
+  assert.deepEqual(items.map((i) => [i.label, i.detail]), [["Upper Willamette", "US watershed (USGS HUC-8 17090003) · OR"], ["17090004", "US watershed (USGS HUC-8 17090004)"]]);
   assert.equal(items[0].act.type, "huc");
   const order = arrange([...items, { group: "places", label: "Oregon", detail: "", act: {} }, { group: "stories", label: "S", detail: "", act: {} }]).map((g) => g.title);
   assert.deepEqual(order, ["Countries and states", "US watersheds (HUC-8)", "Map stories"]);

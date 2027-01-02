@@ -1,9 +1,9 @@
 // 2026-12-25: /bag, "What's behind the name on the bag?": a killifish label looked up in the GBIF records of the killifish
 // map (bagname.ts reads it), with the river, seasons and neighbours of the place. Draws the page; keeps and sends nothing.
 import { addWorldNames, nameOfBasin, parseBasinNames, type BasinNames } from "./basinnames.ts";
-import { bagIndex, codeText, findBag, foundWords, leftOut, readBag, villageFile, villagesOf, type BagFind, type BagIndex, type BagName, type BagSpecies } from "./bagname.ts";
+import { bagIndex, bareCode, carriesCode, codeText, findBag, foundWords, leftOut, readBag, villageFile, villagesOf, type BagFind, type BagIndex, type BagName, type BagSpecies } from "./bagname.ts";
 import { seasonsText } from "./climate.ts";
-import { locWords, pickShards, shardUrl } from "./locsearch.ts";
+import { locWords, matchPlaces, pickShards, shardUrl } from "./locsearch.ts";
 import { climateChartSvg } from "./report.ts";
 import { basinsWithout, guessedPlaces } from "./guessedplaces.ts";
 import { readJson } from "./riverdata.ts";
@@ -117,6 +117,8 @@ async function look(text: string, push: boolean): Promise<void> {
   try {
     const d = await data();
     const bag = readBag(text, d.idx);
+    const letters = !bag.species && !bag.genus ? bareCode(text) : "";
+    if (letters) { await drawCode(d, text.trim(), letters, mine); return; }
     if (!bag.species && !bag.genus && !bag.maybe.length) {
       if (mine === turn) out.innerHTML = `<section class="rv-sec"><h2>We do not know a killifish by that name</h2><p class="rv-sub">Start with the fish, in full or shortened as on a label: <em>Fundulopanchax gardneri</em>, Fp. gardneri or Aph. australe. Then the place.</p></section>`;
       return;
@@ -135,6 +137,20 @@ async function look(text: string, push: boolean): Promise<void> {
   } catch (_err) {
     if (mine === turn) out.innerHTML = `<p class="banner">The records could not be read just now. Please try again in a moment.</p>`;
   }
+}
+
+/** 2027-01-02: a code without a fish ("TZL"): the places of GBIF records that carry its letters, and what the letters can and cannot say. */
+async function drawCode(d: Data, typed: string, letters: string, mine: number): Promise<void> {
+  const docs = (await Promise.all(pickShards(locWords(letters), d.places).slice(0, MOST_SHARDS).map((k) => once(d.at(shardUrl(d.places, k))).catch(() => null)))).filter(Boolean);
+  if (mine !== turn) return;
+  const places = matchPlaces(docs, letters, 2000).filter((p) => carriesCode(p.text, letters) && !p.species.some((k) => d.sensitive?.species?.[String(k)]));
+  const lands = [...new Set(places.map((p) => p.country).filter(Boolean))].map((c) => countryName(c));
+  $("bag-out").innerHTML = `<section class="rv-sec"><h2>${esc(letters)} looks like the letters of a collecting code</h2>
+    <p class="rv-sub">They stand for a country, for the collectors or for a village, and the numbers after them for the year and the stop of a trip. There is no public list of them, so we do not guess what ${esc(letters)} means. ${codeText(typed)}</p>
+    ${places.length ? `<h3>Places of killifish records that carry ${esc(letters)}</h3><p class="rv-sub">${many(places.length, "place")}${lands.length ? ` in ${esc(lands.slice(0, 4).join(", "))}` : ""}. The same letters can be something else there, such as a road or a museum.</p>
+      <ul class="bag-places">${places.slice(0, 12).map((p) => `<li>${esc(p.text)}${p.gbifID ? ` <a href="https://www.gbif.org/occurrence/${esc(p.gbifID)}" target="_blank" rel="noopener noreferrer">record</a>` : ""}<br /><span class="rv-care">${p.species.slice(0, 4).map((k: any) => d.idx.species.get(String(k))).filter(Boolean).map((x: any) => fishName(x)).join(", ")}</span></li>`).join("")}</ul>`
+      : `<p class="rv-sub">No place of a killifish record on GBIF carries these letters.</p>`}
+    <p class="rv-sub">To look up the fish, type its name with the place or the code, such as <em>Nothobranchius</em> and then the rest of the label. <a href="/stories#hobby-codes">How to read a killifish code</a></p></section>`;
 }
 
 async function draw(d: Data, bag: BagName, f: BagFind & { used: string[] }, mine: number): Promise<void> {

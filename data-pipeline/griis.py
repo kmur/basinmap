@@ -78,7 +78,45 @@ def usage_detail(get_json: GetJson, key: Any) -> Dict[str, Any]:
         if COUNTRY.match(cc):
             places.append({"country": cc, "establishmentMeans": str(d.get("establishmentMeans") or "").lower(),
                            "status": str(d.get("status") or d.get("occurrenceStatus") or "").lower()})
+    if any(not p["establishmentMeans"] for p in places):  # words GBIF has no value for: "native|introduced"
+        said = verbatim_means(get_json, key)
+        for p in places:
+            words = [v["means"] for v in said if v["means"] and v["country"] in (p["country"], "")]
+            p["establishmentMeans"] = p["establishmentMeans"] or ("introduced" if "introduced" in words else words[0] if words else "")
     return {"places": places, "invasive": invasive}
+
+
+# 2027-01-02: checklists of a part of a country that carry the whole country's code
+PARTS = {"hawaii": ("US", "Hawaii"), "alaska": ("US", "Alaska"), "azores": ("PT", "the Azores"), "madeira": ("PT", "Madeira"),
+         "juan fernandez": ("CL", "the Juan Fernández Islands"), "rapa nui": ("CL", "Rapa Nui"), "svalbard": ("NO", "Svalbard")}
+
+
+def part_of(title: str) -> Optional[Tuple[str, str]]:
+    """(country, place) where a checklist covers an island group or a state only."""
+    return next((v for k, v in PARTS.items() if k in title.lower()), None)
+
+
+def means_word(raw: Any) -> str:
+    """The checklist's own words on origin in one of four: GBIF leaves the field empty for the last two."""
+    w = str(raw or "").lower()
+    alien = any(x in w for x in ("introduc", "alien", "invasive", "naturali"))
+    if "native" in w.replace("non-native", "").replace("nonnative", "") and alien and "|" in w:
+        return "native and introduced"
+    if "cryptogenic" in w or "uncert" in w:
+        return "uncertain"
+    return "introduced" if alien else ("native" if w.startswith("native") else "")
+
+
+def verbatim_means(get_json: GetJson, key: Any) -> List[Dict[str, str]]:
+    """Country and origin of one usage as the checklist wrote them."""
+    ext = ((get_json(f"/species/{int(key)}/verbatim") or {}).get("extensions") or {}).get("http://rs.gbif.org/terms/1.0/Distribution") or []
+    out = []
+    for e in ext:
+        e = {k.rsplit("/", 1)[-1]: v for k, v in e.items()}
+        code = str(e.get("countryCode") or "").upper()
+        loc = re.search(r"ISO(?:_?3166)?(?:-\d)?:([A-Z]{2})\b", str(e.get("locationID") or "").upper())
+        out.append({"country": code if COUNTRY.match(code) else loc.group(1) if loc else "", "means": means_word(e.get("establishmentMeans"))})
+    return out
 
 
 def lookup_names(names: Dict[str, Any]) -> List[Tuple[str, Any]]:
@@ -105,6 +143,9 @@ def build_griis(get_json: GetJson, accepted: Dict[str, Any], synonyms: Optional[
     if cache_path and cache_path.exists():
         cache = json.loads(cache_path.read_text("utf-8"))
     cache.pop("usages", None)  # v1 cache kept only usages in the checklists known then
+    if cache.get("words") != 1:  # older caches lack the checklists' own words on origin: ask again where GBIF's field is empty
+        cache["details"] = {k: v for k, v in (cache.get("details") or {}).items() if all(p.get("establishmentMeans") for p in v.get("places") or [])}
+        cache["words"] = 1
     usages_cache: Dict[str, Any] = cache.setdefault("usages_all", {})
     detail_cache: Dict[str, Any] = cache.setdefault("details", {})
 
@@ -154,11 +195,18 @@ def build_griis(get_json: GetJson, accepted: Dict[str, Any], synonyms: Optional[
                 if p["status"] in ("absent", "excluded"):
                     continue
                 entry = species.setdefault(str(sk), {}).setdefault(p["country"], {"em": "", "status": "", "invasive": False, "names": []})
-                entry["em"] = entry["em"] or p["establishmentMeans"]
+                part = part_of(checklists[u["datasetKey"]])
+                entry.setdefault("parts", set()).add(part[1] if part and part[0] == p["country"] else "")
+                # one list that says "introduced" outweighs another that is not sure
+                entry["em"] = "introduced" if "introduced" in (entry["em"], p["establishmentMeans"]) else entry["em"] or p["establishmentMeans"]
                 entry["status"] = entry["status"] or p["status"]
                 entry["invasive"] = entry["invasive"] or det["invasive"]
                 if n not in entry["names"]:
                     entry["names"].append(n)
+    for e in (e for v in species.values() for e in v.values()):
+        parts = e.pop("parts", {""})
+        if "" not in parts:
+            e["only"] = sorted(parts)  # listed for Hawaii, not for the country
     listed = {cc for v in species.values() for cc in v}
     log(f"GRIIS: {len(species)} species listed in {len(listed)} countries")
     return {

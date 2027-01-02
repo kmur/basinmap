@@ -6,7 +6,7 @@ export const TERMS: Record<string, Term> = {
   gbif: { name: "GBIF", text: "The Global Biodiversity Information Facility: a free worldwide collection of records from museums, surveys and people with a camera. Every dot here is one of its records.", url: "https://www.gbif.org" },
   basin: { name: "River basin", text: "All the land whose rain ends up in one stretch of river.", url: "" },
   hydrobasins: { name: "HydroBASINS", text: "A world map that divides the land into river basins, in finer and finer steps. Our outlines come from it.", url: "https://www.hydrosheds.org/products/hydrobasins" },
-  basinatlas: { name: "BasinATLAS", text: "Figures for each of those basins: rain, temperature, forest, farmland, dams and more. They describe the whole basin, not the stream where a fish was found.", url: "https://www.hydrosheds.org/hydroatlas" },
+  basinatlas: { name: "BasinATLAS", text: "Figures for each of those basins: rain, temperature, forest, farmland, dams and more. They describe the whole basin, not the stream where an animal was found.", url: "https://www.hydrosheds.org/hydroatlas" },
   col: { name: "Catalogue of Life", text: "The list of the world's species whose names we follow, old names included.", url: "https://www.catalogueoflife.org" },
   iucn: { name: "Red List", text: "How likely a species is to die out, judged worldwide by the IUCN: CR, EN and VU are threatened; DD means too little is known.", url: "https://www.iucnredlist.org" },
   doi: { name: "DOI", text: "A lasting address for a set of data, so that anyone can cite and find exactly what was used.", url: "https://www.doi.org" },

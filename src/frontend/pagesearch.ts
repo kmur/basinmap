@@ -4,18 +4,19 @@
 // map's data and stay in the map's own search. What bears the very name typed comes first (markBest), as on the map page. The same
 // ranking as there (globalsearch.ts); the box and its styles are added to the page's own <header>.
 import { buildTaxonEntries, searchTaxa } from "./explore.ts";
-import { PER_MAP, otherHits, otherLink, rankHits, withGuesses } from "./crosssearch.ts";
-import { GROUP_TITLES, LIFE_SKIP, afterDrawing, arrange, fold, mapHits, markBest, placeItems, safeUrl, speciesItems, storyHits, withGenusPages } from "./globalsearch.ts";
+import { PER_MAP, otherHits, otherLink, rankHits, searchOfGroup, withGuesses } from "./crosssearch.ts";
+import { GROUP_TITLES, LIFE_SKIP, afterDrawing, arrange, fold, mapHits, markBest, meantBy, placeItems, safeUrl, speciesItems, storyHits, wantsWatersheds, watershedItems, withGenusPages, withoutMentions } from "./globalsearch.ts";
 import { genusNames, type GenusNames } from "./genuslinks.ts";
 import type { GsItem } from "./globalsearch.ts";
 import { codeNote } from "./fishcodes.ts"; // 2026-12-26: "L46"
 import { groupItems } from "./groupwords.ts"; // 2027-01-01: "piraña" is a group
-import { findFiltered, mayBeFiltered, placesReader, type Found } from "./groupplace.ts"; // 2026-12-25: "cichlids in Mexico"
+import { findFiltered, groupTaxa, mayBeFiltered, placesReader, riverAndWhere, type Found } from "./groupplace.ts"; // 2026-12-25: "cichlids in Mexico"
 import { parsePlaceCounts, placeUrl } from "./allplaces.ts";
-import { addSmallRivers, addWorldNames, basinItems, parseBasinNames, type BasinNames } from "./basinnames.ts";
+import { basinsInUnit, hucEntries, searchUnits } from "./huc8.ts";
+import { addHucNames, addSmallRivers, addWorldNames, basinItems, parseBasinNames, type BasinNames } from "./basinnames.ts";
 import { browsePlaces } from "./countrymulti.ts";
 import { countryName } from "./report.ts";
-import { nothingFound, offMap, rankHitsOf, reachesNamed, riverAtTown } from "./searchhelp.ts";
+import { nothingFound, offMap, rankHitsOf, reachesNamed, riverAtTown, riversThere, sameRow } from "./searchhelp.ts";
 import { namedRivers, pageOfHit } from "./riverask.ts";
 import { speciesInMaps } from "./mappicker.ts";
 import { pageHits } from "./sitepages.ts";
@@ -46,7 +47,7 @@ const CSS = `
 `;
 
 const inWords = (cc: string) => countryName(cc, navigator.language || "en");
-const PAGE_ORDER = ["best", "filtered", "stories", "pages", "species", "places", "basins", "maps"]; // stories lead on these pages, after a map asked for by group and place
+const PAGE_ORDER = ["best", "filtered", "stories", "pages", "species", "places", "basins", "watersheds", "maps"]; // stories lead on these pages, after a map asked for by group and place
 const NO_MAP = "\u0000"; // these pages have no current map
 
 function esc(v: any): string {
@@ -65,7 +66,16 @@ export function offeredMaps(doc: any): any[] {
 }
 
 /** The names of rivers, the rivers with a page for all their basins, and how many fishes each country has. */
-export interface PageLand { names: BasinNames | null; rivers: any; places: any; orders?: Record<string, string> }
+export interface PageLand { names: BasinNames | null; rivers: any; places: any; orders?: Record<string, string>; units?: any; crosswalk?: any } // units, crosswalk: US watersheds (huc8.ts)
+
+/** 2027-01-02: US watersheds on a page without a map: each opens the river page of the basin that lies most in it. Before, "Lower San Antonio" found nothing here. */
+function shedItems(land: PageLand | null, q: string, limit: number): GsItem[] {
+  if (!land?.units || !land.crosswalk || !wantsWatersheds(q, true)) return [];
+  return watershedItems(searchUnits(land.units, q, limit), limit).flatMap((it) => {
+    const top = basinsInUnit(land.crosswalk, it.act.hit.code)[0];
+    return top ? [{ ...it, act: { type: "url", url: pageOfHit({ id: top[0], label: it.label, detail: "" }) } }] : [];
+  });
+}
 
 /** The groups in this page's order. "panama tetra" is a fish of that very name before it is the tetras of Panama; a person or
  *  page found only by a word of its description comes after the fishes. */
@@ -81,9 +91,10 @@ function inOrder(items: GsItem[]): GsItem[] {
 export function pageResults(q: string, datasets: any[], groups: any[] | null, onStoriesPage: boolean, origin: string, land: PageLand | null = null, genera: GenusNames | null = null): GsItem[] {
   const qt = String(q || "").trim();
   if (qt.length < 2) return [];
-  const stories = storyHits(STORY_GROUPS, (id: string) => storyById(id)?.title || "", qt, 5)
+  const taxa = groupTaxa(qt, datasets); // 2027-01-02: "darter", "platy": the group's own species first
+  const hits = groups && qt.length >= 3 ? withGuesses(rankHits(otherHits(groups, searchOfGroup(searchTaxa, taxa), qt, PER_MAP, 1200), qt), groups, qt) : [];
+  const stories = storyHits(STORY_GROUPS, (id: string) => storyById(id)?.title || "", qt, 5, (id) => storyById(id)?.view || "", [...meantBy(qt, hits), ...taxa.map((t) => t.label)])
     .map((it) => (onStoriesPage ? { ...it, act: { type: "story", id: decodeURIComponent(String(it.act.url).split("#")[1] || "") } } : it));
-  const hits = groups && qt.length >= 3 ? withGuesses(rankHits(otherHits(groups, searchTaxa, qt, PER_MAP, 1200), qt), groups, qt) : [];
   const linkOf = (id: string, kind: string, label: string) => otherLink({ datasetId: id, datasetTitle: "", kind, label, detail: "" }, `${origin}/`);
   const species = withGenusPages(speciesItems(speciesInMaps(hits, 6), NO_MAP, linkOf, 6), qt, genera, true);
   const maps = mapHits(datasets, qt, NO_MAP, 4).map((m) => ({ ...m, act: { type: "url", url: m.act.id === "default" ? "/" : `/?dataset=${encodeURIComponent(m.act.id)}` } }));
@@ -91,10 +102,11 @@ export function pageResults(q: string, datasets: any[], groups: any[] | null, on
   const river = land ? namedRivers(land.names, qt, inWords, land.rivers, false) : [];
   const page = (h: GsItem): GsItem => ({ ...h, act: { type: "url", url: pageOfHit({ id: String(h.act.id), label: h.label, detail: h.detail, small: h.small }) } });
   const town = land ? riverAtTown(land.names, qt, inWords).map((h) => ({ ...page(h), best: 1 })) : [];
-  const named = [...town, ...(river.length || !land ? river : reachesNamed(land.names, qt, inWords, hits.filter((h) => h.kind === "common").map((h) => h.label)).map(page))];
+  const there = land ? riversThere(land.names, riverAndWhere(qt, inWords), inWords).map(page) : []; // "Guadalupe River Texas"
+  const named = [...town, ...there, ...(river.length || !land ? river : reachesNamed(land.names, qt, inWords, hits.filter((h) => h.kind === "common").map((h) => h.label)).map(page))];
   const ranks = groups ? rankHitsOf(qt, land?.orders || {}, groups) : [];
-  const parts = (land ? basinItems(land.names, qt, "06", 4, inWords).map((h) => ({ ...h, act: { type: "url", url: pageOfHit({ id: String(h.act.id), label: h.label, detail: h.detail, small: h.small }) } })) : []).filter((h) => !named.some((n) => n.label === h.label));
-  return inOrder(markBest([...stories, ...pageHits(qt, 4), ...groupItems(qt, datasets), ...ranks, ...species, ...places, ...named, ...parts, ...maps], qt));
+  const parts = (land ? basinItems(land.names, qt, "06", 4, inWords).map((h) => ({ ...h, act: { type: "url", url: pageOfHit({ id: String(h.act.id), label: h.label, detail: h.detail, small: h.small }) } })) : []).filter((h) => !named.some((n) => sameRow(n, h)));
+  return inOrder(markBest([...stories, ...pageHits(qt, 4), ...groupItems(qt, datasets), ...ranks, ...species, ...places, ...named, ...parts.filter((h) => !there.length || h.small === undefined), ...shedItems(land, there.length ? riverAndWhere(qt, inWords)!.river : qt, 4), ...maps], qt));
 }
 
 /** Add the search box to the page's <header> and wire it. */
@@ -109,7 +121,7 @@ export function initPageSearch(opts: { storiesPage?: boolean } = {}): void {
   wrap.id = "psearch";
   wrap.setAttribute("role", "search");
   wrap.innerHTML = `<input id="psearch-q" type="search" role="combobox" autocomplete="off" spellcheck="false" placeholder="River, species or country…"
-      aria-label="Search basinmap.org: rivers, fishes, maps, countries and stories" aria-autocomplete="list" aria-expanded="false" aria-controls="psearch-results"
+      aria-label="Search basinmap.org: rivers, species, maps, countries and stories" aria-autocomplete="list" aria-expanded="false" aria-controls="psearch-results"
       title="Search (press / to jump here)" />
     <div id="psearch-results" class="psearch-results" role="listbox" aria-label="Search results" hidden></div>`;
   header.insertBefore(wrap, document.getElementById("st-you"));
@@ -131,20 +143,20 @@ export function initPageSearch(opts: { storiesPage?: boolean } = {}): void {
     .catch(() => "/api/r2"));
   const join = (b: string, p: string) => `${b}${p.startsWith("/") ? p : `/${p}`}`;
   // 2026-12-28: with every page's header the box came to pages where it is seldom used: nothing is read before it is
-  let asked = false;
+  let asked = false, failed = false;
   const loadMaps = () => {
     if (asked) return;
     asked = true;
     void base().then((b) => getJson(join(b, "/releases/datasets.json"))).then((doc: any) => {
       datasets = offeredMaps(doc);
       if (input.value.trim()) update();
-    }).catch(() => { asked = false; });
+    }).catch(() => { asked = false; failed = true; if (input.value.trim()) update(); });
   };
   const places = placesReader(async (id) => { const d = datasets.find((x: any) => x.id === id); return d ? getJson(join(await base(), String(d.manifest_path || "/releases/manifest.json"))) : null; },
     async (path) => getJson(join(await base(), path)));
   const loadSpecies = (): Promise<any> => {
     if (loading) return loading;
-    loading = base().then((b) => Promise.all(datasets.map(async (d: any) => {
+    failed = false; loading = base().then((b) => Promise.all(datasets.map(async (d: any) => {
       try {
         const man = await getJson(join(b, String(d.manifest_path || "/releases/manifest.json")));
         const layers = (man && man.layers) || {};
@@ -161,12 +173,13 @@ export function initPageSearch(opts: { storiesPage?: boolean } = {}): void {
   let genera: GenusNames | null = null;
   let land: PageLand | null = null;
   let landRead: Promise<any> | null = null;
-  const loadLand = (): Promise<any> => (landRead ??= Promise.all(["/basin-names.json", "/basin-names-world.json", "/whole-rivers.json", "/place-counts.json", "/family-orders.json", "/small-rivers.json"].map((f) => getJson(f).catch(() => null)))
-    .then(([own, world, rivers, counts, orders, small]) => {
+  const loadLand = (): Promise<any> => (landRead ??= Promise.all(["/basin-names.json", "/basin-names-world.json", "/whole-rivers.json", "/place-counts.json", "/family-orders.json", "/small-rivers.json"].map((f) => getJson(f).catch(() => null)).concat(["l06.json", "units.json"].map((f) => base().then((b) => getJson(join(b, `/releases/huc8/${f}`))).catch(() => null))))
+    .then(([own, world, rivers, counts, orders, small, crosswalk, units]) => {
       const names = parseBasinNames(own);
       addWorldNames(names, world);
       addSmallRivers(names, small);
-      land = { names, rivers, places: parsePlaceCounts(counts), orders: orders || {} };
+      if (crosswalk && units) addHucNames(names, "06", Object.keys(crosswalk.basins || {}), (id) => hucEntries(crosswalk, units, id));
+      land = { names, rivers, places: parsePlaceCounts(counts), orders: orders || {}, units, crosswalk };
     }));
   const close = () => { box.hidden = true; box.innerHTML = ""; input.setAttribute("aria-expanded", "false"); active = -1; };
   let off: { q: string; name: string | null } = { q: "", name: null }; // 2026-12-31: a fish that no map has (fish-names.json)
@@ -192,7 +205,7 @@ export function initPageSearch(opts: { storiesPage?: boolean } = {}): void {
         <span class="ps-label">${it.italic ? `<em>${esc(it.label)}</em>` : esc(it.label)}</span><span class="ps-detail">${esc(it.detail)}</span></button>`;
     }).join("")}</div>`).join("");
     const said = filtered.q === input.value ? filtered.found?.note || "" : groups && !items.some((i) => i.group === "species") ? codeNote(q) : "";
-    box.innerHTML = (said ? `<p class="ps-note" role="status">${esc(said)}</p>` : "") + html + (looking && !pending ? `<p class="ps-note">Counting the records there…</p>` : pending ? `<p class="ps-note">Looking in every map…</p>` : html || said ? "" : `<p class="ps-note" role="status">${esc(nothingFound(q, off.q === q ? off.name : null))}</p>`);
+    box.innerHTML = (said ? `<p class="ps-note" role="status">${esc(said)}</p>` : "") + html + (looking && !pending ? `<p class="ps-note">Counting the records there…</p>` : pending ? `<p class="ps-note">Looking in every map…</p>` : html || said || q.length < 3 ? "" : failed ? `<p class="ps-note" role="status">The list of maps could not be read. Check your connection and type again.</p>` : off.q !== q ? `<p class="ps-note" role="status">Looking further…</p>` : `<p class="ps-note" role="status">${esc(nothingFound(q, off.q === q ? off.name : null))}</p>`);
     box.hidden = false;
     input.setAttribute("aria-expanded", "true");
     box.querySelectorAll("[data-pi]").forEach((el: any) => el.addEventListener("mousedown", (ev: any) => { ev.preventDefault(); choose(Number(el.getAttribute("data-pi"))); }));
@@ -210,9 +223,11 @@ export function initPageSearch(opts: { storiesPage?: boolean } = {}): void {
     if (kept >= 0) active = kept;
     else if (active >= items.length || active < 0) active = items.length ? 0 : -1;
     if (off.q === q.trim() && off.name) items = items.filter((i) => !i.guess); // a chance likeness is no answer for a fish known by name
-    const want = q.trim().length >= 3 && (!groups || !land) && datasets.length > 0;
+    // 2027-01-02: while the list of maps itself is on its way nothing is known yet either: the box said "Nothing here is called ..." for a moment
+    const want = q.trim().length >= 3 && (!groups || !land) && !failed;
+    if (want) items = withoutMentions(items);
     render(want);
-    if (want) void Promise.all([loadSpecies(), loadLand(), genusNames().then((n) => { genera = n; })]).then(() => {
+    if (want && datasets.length) void Promise.all([loadSpecies(), loadLand(), genusNames().then((n) => { genera = n; })]).then(() => {
       if (mine !== seq) return;
       update();
       if (enterFor === q && !looking) { if (items.length && !items[0].guess) choose(active); enterFor = ""; }

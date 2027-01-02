@@ -3,6 +3,7 @@
 // with records) and list the connected basins that have no record of it yet.
 // A network fact, not a prediction: upstream spread and moves between river systems by people
 // are not modelled. Pure helpers (unit-tested in tests/risk.test.mts).
+import { counted } from "./count.ts"; // 2027-01-02
 
 
 export interface RiskBasin {
@@ -145,7 +146,7 @@ export function damsSummary(res: RiskResult, d: RiskDams): string {
   if (!d.dams.length) return "No dam in our list stands on the way.";
   const n = d.behind;
   return `${d.dams.length.toLocaleString("en-US")} dam${d.dams.length === 1 ? " stands" : "s stand"} on these rivers. ` +
-    (n ? `${n.toLocaleString("en-US")} of the ${res.atRisk.length.toLocaleString("en-US")} basins without a record ${n === 1 ? "lies" : "lie"} beyond at least one.`
+    (n ? `${n.toLocaleString("en-US")} of the ${counted(res.atRisk.length, "basin")} without a record ${n === 1 ? "lies" : "lie"} beyond at least one.`
       : "None stands before a basin without a record.");
 }
 

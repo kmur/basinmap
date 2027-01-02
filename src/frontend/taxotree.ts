@@ -3,6 +3,7 @@
 // colour and a letter, so that nobody has to tell them apart by colour alone. Pure; unit-tested in tests/taxotree.test.mts.
 
 import { lakeOf } from "./lakeshore.ts";
+import { sameNameHtml } from "./homonyms.ts";
 import { FAMILY_KIND, ORDER_KIND, kindOf } from "./fishkinds.ts";
 
 /** `n` records on `map`; `off`: on none of our maps; `open`: the Catalogue of Life has not settled the name */
@@ -69,8 +70,8 @@ const chip = (at: number) => `<span class="tx-dot${at >= 0 ? " is-on" : ""}"${at
 
 function speciesRow(s: TreeSpecies, st: TreeState, picks: (Pick | null)[], esc: Esc): string {
   const at = picks.findIndex((p) => p?.id === speciesId(s.key)), here = s.key === st.current;
-  const name = !s.name.includes(" ") ? "Species not known" : `<em title="${esc(s.name)}">${esc(shortName(s.name))}</em>${s.common ? ` <span class="tx-common">${esc(s.common)}</span>` : ""}`;
-  if (!s.n) return `<li class="tx-sp is-off${here ? " is-here" : ""}"><span class="tx-name">${chip(-1)}<span>${name} <span class="tx-n">${s.off ? "not on our maps" : "no records"}</span></span></span></li>`;
+  const name = !s.name.includes(" ") ? "Species not known" : `<em title="${esc(s.name)}">${esc(shortName(s.name))}</em>${sameNameHtml(s.key, esc)}${s.common ? ` <span class="tx-common">${esc(s.common)}</span>` : ""}`;
+  if (!s.n) return `<li class="tx-sp is-off${here ? " is-here" : ""}"><span class="tx-name">${chip(-1)}<span>${name} <span class="tx-n">${s.off ? "not on our maps" : `<abbr title="The Catalogue of Life recognizes this species, and this map has no usable record of it. That does not show that it is absent anywhere.">no records</abbr>`}</span></span>${s.off || !s.map ? "" : `<a class="tx-go" href="${esc(`${st.home}/?dataset=${encodeURIComponent(s.map)}&report=species&species=${encodeURIComponent(s.key)}`)}" aria-label="Why ${esc(s.name)} has no records here">Why?</a>`}</span></li>`;
   return `<li class="tx-sp${here ? " is-here" : ""}"${here ? ` aria-current="true"` : ""}><button type="button" class="tx-name" data-sp="${esc(s.key)}" aria-pressed="${at >= 0}">${chip(at)}<span>${name}${s.open ? ` <span class="tx-n">name not settled</span>` : ""}</span></button>
     <span class="tx-n">${num(s.n)}<span class="sr-only"> records${esc(st.where ? ` ${st.where}` : "")}</span></span>${here || !s.map ? "" : `<a class="tx-go" href="${esc(`${st.home}/?dataset=${encodeURIComponent(s.map)}&report=species&species=${encodeURIComponent(s.key)}`)}" aria-label="Report on ${esc(s.name)}">Report</a>`}</li>`;
 }

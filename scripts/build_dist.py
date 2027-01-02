@@ -535,8 +535,11 @@ def split_genera(data: Path, dist: Path) -> None:
         for name, n in drawn.items():
             if name in genera:
                 genera[name].setdefault("d", []).append([p["id"], p["name"], n])
+    killi: list = []
     if (data / "killi-names.json").exists():
-        for c in json.loads((data / "killi-names.json").read_text(encoding="utf-8"))["chapters"]:
+        told = json.loads((data / "killi-names.json").read_text(encoding="utf-8"))
+        killi = sorted(told["genera"])  # 2027-01-02: for the search: "Chromaphyosemion" leads to its history too
+        for c in told["chapters"]:
             for name in c["genera"]:
                 if name in genera:
                     genera[name]["k"] = 1
@@ -570,7 +573,7 @@ def split_genera(data: Path, dist: Path) -> None:
     for start, part in parts.items():
         (dist / "genera" / f"{start}.json").write_text(json.dumps(part, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     in_use = lambda g: any(not s[6] for s in g.get("s", [])) or bool(g.get("x"))
-    names = {"now": " ".join(n for n, g in genera.items() if in_use(g)), "old": " ".join(n for n, g in genera.items() if not in_use(g))}
+    names = {"now": " ".join(n for n, g in genera.items() if in_use(g)), "old": " ".join(n for n, g in genera.items() if not in_use(g)), "killi": " ".join(killi)}
     (dist / "genus-names.json").write_text(json.dumps(names, separators=(",", ":")), encoding="utf-8")
 
 
@@ -774,7 +777,7 @@ def build_dist() -> Dict[str, Path]:
             if f.is_file() and f.suffix.lower() in (".svg", ".png", ".jpg", ".ico", ".webmanifest"):
                 shutil.copy2(f, DIST_DIR / f.name)
     # 2026-12-24: river names for basins (src/frontend/basinnames.ts) and everyday species names (riverlife.ts)
-    for name in ("basin-names.json", "basin-names-world.json", "species-lite.json", "named-after.json", "small-rivers.json", "label-places.json", "far-basins.json", "guessed-places.json", "basin-maps.json", "map-views.json", "river-towns.json", "basin-classes.json", "basin-richness.json", "basin-study.json", "place-counts.json", "dams.json", "fish-traits.json", "fish-water.json", "fish-names.json", "collectors.json", "basin-collectors.json", "collector-rivers.json", "ichthyologists.json", *sorted(f.name for f in (FRONTEND_DIR / "data").glob("ichthyologist-*.json")), *sorted(f.name for f in (FRONTEND_DIR / "data").glob("illustrator*.json")), *sorted(f.name for f in (FRONTEND_DIR / "data").glob("expedition-*.json")), "killi-names.json", "whole-rivers.json", "lakes.json", "lake-pages.json", *sorted(f.name for f in (FRONTEND_DIR / "data").glob("lake-bl-*.json")), "lake-fishes.json", *sorted(f.name for f in (FRONTEND_DIR / "data").glob("lake-shore-bl-*.json")), *sorted(f.name for f in (FRONTEND_DIR / "data").glob("whole-river-*.json")), *(f"nativity-{x}{r}.json" for x in ("", "other-", "countries-", "far-") for r in range(1, 10)), *(f"basin-env-{r}.json" for r in range(1, 10))):
+    for name in ("basin-names.json", "basin-names-world.json", "species-lite.json", "griis-scope.json", "mollusca-ids.json", "named-after.json", "small-rivers.json", "label-places.json", "far-basins.json", "guessed-places.json", "basin-maps.json", "map-views.json", "river-towns.json", "basin-classes.json", "basin-richness.json", "basin-study.json", "place-counts.json", "dams.json", "fish-traits.json", "fish-water.json", "fish-names.json", "collectors.json", "basin-collectors.json", "collector-rivers.json", "ichthyologists.json", *sorted(f.name for f in (FRONTEND_DIR / "data").glob("ichthyologist-*.json")), *sorted(f.name for f in (FRONTEND_DIR / "data").glob("illustrator*.json")), *sorted(f.name for f in (FRONTEND_DIR / "data").glob("expedition-*.json")), "killi-names.json", "whole-rivers.json", "lakes.json", "lake-pages.json", *sorted(f.name for f in (FRONTEND_DIR / "data").glob("lake-bl-*.json")), "lake-fishes.json", *sorted(f.name for f in (FRONTEND_DIR / "data").glob("lake-shore-bl-*.json")), *sorted(f.name for f in (FRONTEND_DIR / "data").glob("whole-river-*.json")), *(f"nativity-{x}{r}.json" for x in ("", "other-", "countries-", "far-") for r in range(1, 10)), *(f"basin-env-{r}.json" for r in range(1, 10))):
         if (FRONTEND_DIR / "data" / name).exists():
             shutil.copy2(FRONTEND_DIR / "data" / name, DIST_DIR / name)
     protect(FRONTEND_DIR / "data", DIST_DIR)  # before the files are split

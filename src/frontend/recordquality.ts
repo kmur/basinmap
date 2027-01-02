@@ -6,6 +6,7 @@
 //   accepted      everything else, also populations that a publisher or a national list calls introduced
 // No record is dropped: each keeps its count, its reason and a link to it on GBIF.
 // Unit-tested in tests/recordquality.test.mts.
+import { counted } from "./count.ts"; // 2027-01-02
 import { regionsOfCountry } from "./countryregions.ts";
 import { COL_XR_CHECKLIST } from "./gbifrecords.ts";
 
@@ -72,7 +73,7 @@ export function toCheckHtml(uses: Judged[], nameOf: (id: string) => string, coun
   const few = apart.slice(0, 40);
   const line = (u: Judged) => `<li><strong>${esc(nameOf(u.id))}</strong>${u.country ? `, ${esc(countryOf(u.country))}` : ""}: ${u.records.toLocaleString("en-US")} record${u.records === 1 ? "" : "s"}${u.first ? `, the first of ${esc(u.first)}` : ""}. ${esc(u.why)}${link(u.id) ? ` <a href="${esc(link(u.id))}" target="_blank" rel="noopener noreferrer">See them on GBIF ↗</a>` : ""}</li>`;
   return `${!apart.length && !abroad.length ? "" : `<h3>Records to check</h3>${!apart.length ? "" : `
-    <p class="muted-note">${n.toLocaleString("en-US")} of its ${all.toLocaleString("en-US")} records in basins look${n === 1 ? "s" : ""} out of place. ${n === 1 ? "It stays on GBIF and in the tables, but does" : "They stay on GBIF and in the tables, but do"} not count toward its habitat, the species found with it, or the first view of the map.</p>
+    <p class="muted-note">${n.toLocaleString("en-US")} of its ${counted(all, "record")} in basins look${n === 1 ? "s" : ""} out of place. ${n === 1 ? "It stays on GBIF and in the tables, but does" : "They stay on GBIF and in the tables, but do"} not count toward its habitat, the species found with it, or the first view of the map.</p>
     <ul class="to-check">${few.map(line).join("")}</ul>
     ${apart.length > few.length ? `<p class="muted-note">And ${(apart.length - few.length).toLocaleString("en-US")} more basins.</p>` : ""}`}${abroad.length ? `
     <p class="muted-note">Possibly introduced, far from its home rivers. These records count in the lists of those rivers, marked so, but not toward its native habitat.</p>

@@ -65,7 +65,7 @@
           <h1 class="brand-title"><a class="brand-home" href="/" title="basinmap.org home: the default map, no filters">basinmap.org</a></h1>
           <span class="brand-subtitle">A global atlas of freshwater biodiversity</span>
           <!-- 2026-12-15: on phones the release, DOI, Submit Observation and sign-in fold into this menu -->
-          <button id="gsearch-btn" class="gsearch-btn" type="button" aria-expanded="false" aria-controls="gsearch" aria-label="Search fishes, maps, countries and stories">🔍</button>
+          <button id="gsearch-btn" class="gsearch-btn" type="button" aria-expanded="false" aria-controls="gsearch" aria-label="Search rivers, species, maps, countries and stories">🔍</button>
           <button id="header-menu-btn" class="header-menu-btn" type="button" aria-expanded="false" aria-controls="header-menu" aria-label="Menu: rivers, lakes, tools, papers, stories, collectors, citation and sign in">☰</button>
         </div>
         <div id="header-menu" class="header-menu">
@@ -99,7 +99,7 @@
         <!-- 2026-12-15: one search for the whole site (globalsearch.ts); on phones it opens from 🔍 -->
         <div id="gsearch" class="gsearch" role="search">
           <input id="gsearch-q" type="search" autocomplete="off" spellcheck="false" placeholder="River, species or country…"
-                 aria-label="Search basinmap.org: fishes, maps, countries and stories" role="combobox" aria-autocomplete="list"
+                 aria-label="Search basinmap.org: rivers, species, maps, countries and stories" role="combobox" aria-autocomplete="list"
                  aria-expanded="false" aria-controls="gsearch-results" aria-keyshortcuts="/ Control+K Meta+K" title="Search (press / or Ctrl K / ⌘K to jump here)" />
           <kbd id="gsearch-kbd" class="gs-kbd" aria-hidden="true">/</kbd>
           <div id="gsearch-results" class="gsearch-results hidden" role="listbox" aria-label="Search results"></div>
@@ -133,7 +133,7 @@
               <ul id="taxon-results" class="taxon-results hidden" role="listbox"></ul>
               </div>
               <button type="button" class="link-btn checklist-open" id="checklist-open">Check a paper or species list…</button>
-              <a class="ext-line" href="https://chromewebstore.google.com/detail/fish-taxonomy-highlighter/keeaclfhfkembbiknmfgieingaikolkk" target="_blank" rel="noopener noreferrer">Get the Chrome extension ↗</a>
+              <a class="ext-line fish-only" href="https://chromewebstore.google.com/detail/fish-taxonomy-highlighter/keeaclfhfkembbiknmfgieingaikolkk" target="_blank" rel="noopener noreferrer">Get the Chrome extension ↗</a>
             </div>
             <div class="form-row">
               <button id="btn-explore-area" class="btn btn-small" type="button" aria-describedby="explore-note">Explore your area</button>
@@ -144,7 +144,7 @@
               <summary>More ways to search</summary>
             <div class="form-row loc-search hidden" id="loc-search-row">
               <label for="loc-search">Find a locality</label>
-              <p class="muted-note every-map">The place names on the records are searched one group of fishes at a time. <button type="button" class="link-btn" data-choose-map>Choose its map</button> first, or find a river at the top of the page.</p>
+              <p class="muted-note every-map">The place names on the records are searched one group of animals at a time. <button type="button" class="link-btn" data-choose-map>Choose its map</button> first, or find a river at the top of the page.</p>
               <div class="one-map">
               <input id="loc-search" type="search" autocomplete="off" spellcheck="false"
                      placeholder="e.g. Cap Esterias, GHP 98/5" aria-describedby="loc-search-note" />
@@ -206,7 +206,7 @@
                   <option value="auto">Auto to view (all 12 months)</option>
                   <option value="lock">Lock scale</option>
                   <option value="month">This month only (more contrast)</option>
-                  <option value="tropical" id="month-scale-tropical">Fixed, split at 16 °C (tropical fish)</option>
+                  <option value="tropical" id="month-scale-tropical">Fixed, split at 16 °C (tropical species)</option>
                 </select>
               </div>
               <div id="season-controls" class="hidden">
@@ -317,21 +317,22 @@
               <small class="muted-note" id="basin-level-note" aria-live="polite"></small>
             </div>
             </details>
-            <details id="overlay-row" class="overlay-row hidden">
+            <details id="overlay-row" class="overlay-row needs-webgl hidden">
               <summary class="overlay-label">Also show records from other maps</summary>
               <div id="overlay-try"></div>
               <ul id="overlay-list" class="overlay-list"></ul>
               <small class="muted-note" id="overlay-note"></small>
             </details>
-            <label class="layer-toggle">
+            <!-- 2027-01-02: the simplified map draws basins, not records: what only changes the dots steps back there -->
+            <label class="layer-toggle needs-webgl">
               <input id="toggle-occurrences" type="checkbox" checked />
               <span>
                 GBIF records
                 <small class="one-map">Published sightings and museum specimens, as dots</small>
-                <small class="every-map">Dots are shown for one group of fishes at a time: tick to choose its map</small>
+                <small class="every-map">Dots are shown for one group of animals at a time: tick to choose its map</small>
               </span>
             </label>
-            <div class="dot-colour one-map">
+            <div class="dot-colour one-map needs-webgl">
               <label for="dot-mode">Color dots by</label>
               <select id="dot-mode">
                 <option value="auto">Automatic: follows the zoom</option>
@@ -342,14 +343,14 @@
               </select>
               <div id="dot-key" class="dot-key" aria-live="polite"></div>
             </div>
-            <label class="layer-toggle">
+            <label class="layer-toggle needs-webgl">
               <input id="toggle-approved" type="checkbox" checked />
               <span>
                 Observations sent to basinmap.org
                 <small>Approved by a reviewer, shown until GBIF has them</small>
               </span>
             </label>
-            <details class="opacity-panel">
+            <details class="opacity-panel needs-webgl">
               <summary>Layer transparency</summary>
               <div id="opacity-controls"></div>
             </details>
@@ -371,14 +372,15 @@
                 <option value="">All species</option>
               </select>
             </div>
-            <div class="form-row">
+            <p class="simple-only muted-note">Years and the other record filters need the full map: the simplified one counts all records of a basin.</p>
+            <div class="form-row needs-webgl">
               <label>Year Range</label>
               <div class="year-pair">
                 <input id="filter-year-min" type="number" min="1700" max="2100" value="1900" aria-label="Minimum year" />
                 <input id="filter-year-max" type="number" min="1700" max="2100" value="2026" aria-label="Maximum year" />
               </div>
             </div>
-            <details class="record-filters">
+            <details class="record-filters needs-webgl">
               <summary>Record filters<span id="record-filter-summary" class="muted"></span></summary>
               <div id="record-filter-body"></div>
             </details>
@@ -397,7 +399,7 @@
             </div>
             <label class="layer-toggle country-multi-toggle">
               <input id="country-multi" type="checkbox" />
-              <span>Select several countries <small class="one-map">Combine or compare them in one report</small><small class="every-map">See the fishes of all of them on one page</small></span>
+              <span>Select several countries <small class="one-map">Combine or compare them in one report</small><small class="every-map">See the species of all of them on one page</small></span>
             </label>
             <div id="country-multi-bar" class="country-multi-bar hidden">
               <span id="country-multi-count" role="status"></span>
@@ -415,7 +417,7 @@
           <section class="panel-card hidden" id="alerts-card">
             <details class="card-fold" id="fold-alerts">
             <summary><h2>New records</h2></summary>
-            <p class="muted-note every-map">New records are listed for one group of fishes at a time. <button type="button" class="link-btn" data-choose-map>Choose its map</button> to see them.</p>
+            <p class="muted-note every-map">New records are listed for one group of animals at a time. <button type="button" class="link-btn" data-choose-map>Choose its map</button> to see them.</p>
             <p class="muted-note one-map" id="alerts-summary"></p>
             <div id="alerts-body" class="one-map"></div>
             </details>
@@ -438,7 +440,7 @@
             <button id="btn-go-layers" class="btn btn-small map-tool-btn phone-only" type="button" aria-controls="layers-card">Layers</button>
             <button id="btn-go-search" class="btn btn-small map-tool-btn phone-only" type="button" aria-controls="taxon-search-row">🔍 Search</button>
             <button id="btn-localities" class="btn btn-small map-tool-btn hidden" type="button" aria-controls="loc-drawer" aria-expanded="false" title="Paste or open your own locality list and check it. Your points stay in this browser.">Your localities</button>
-            <button id="btn-fit" class="btn btn-small map-tool-btn" type="button" title="Back to the records: of the species shown, or of the whole map">Fit records</button>
+            <button id="btn-fit" class="btn btn-small map-tool-btn needs-webgl" type="button" title="Back to the records: of the species shown, or of the whole map">Fit records</button>
             <button id="btn-species-view" class="btn btn-small map-tool-btn" type="button" title="List the species with records in the basins on screen">Species in view</button>
             <button id="btn-share-view" class="btn btn-small map-tool-btn" type="button" title="A link, or code for another website, that opens this exact view: position, layers, filters, selection and any open report" aria-haspopup="dialog">Share view</button>
             <button id="btn-export" class="btn btn-small map-tool-btn" type="button" aria-haspopup="dialog">Export map</button>

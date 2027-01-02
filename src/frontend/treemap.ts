@@ -9,6 +9,7 @@ import { fillAbout, type Rank } from "./descriptions.ts";
 import { lakeOf, lakeShape, lakeUnits, polygons, type LakeShore } from "./lakeshore.ts";
 import { lakesOf } from "./lakefish.ts";
 import { basinShapes, placeShapes, viewOf, type Ring } from "./minimap.ts";
+import { drawStill } from "./stillmap.ts";
 import { dataAt, lite, names } from "./pagedata.ts";
 import { fillCoverage } from "./coverage.ts";
 import { readJson, readSpeciesBasins } from "./riverdata.ts";
@@ -67,6 +68,7 @@ export interface TreeOptions {
 /** Puts tree and map in the box. */
 export function mountTree(outer: HTMLElement, o: TreeOptions): void {
   const st: TreeState = { families: new Set(o.families.filter((f) => f.genera.some((g) => o.open?.includes(g.name))).map((f) => f.name)), genera: new Set(o.open || []), every: new Set(), picks: [], current: o.current || "", home: o.home || "", where: o.where, orders: Boolean(o.country || o.dots) };
+  let flat = false; // 2027-01-02: no WebGL: a still map (stillmap.ts)
   let picks: (Pick | null)[] = [...(o.picks || [])].slice(0, PICK_COLORS.length), base = o.open?.[0] || "" /* the genus, family or order opened last */, drawn: Drawn = new Map(), map: any = null, ready = false, seq = 0, features: any[] = [], lakes = new Map<string, LakeShore>(), marks: any[] = [], view = "", popup: any = null, spotted: any[] = [];
   const inPlace = o.country?.length ? placeShapes(o.country) : Promise.resolve([] as Ring[][]);
   outer.classList.add("tx-box");
@@ -131,7 +133,13 @@ export function mountTree(outer: HTMLElement, o: TreeOptions): void {
   const place = (dots: Dots, focus: number[], tops: { i: number; at: [number, number] }[]) => {
     if (!dots.spots.length) { $(".tx-map").innerHTML = `<p class="rv-loading">None of the records can be placed on a map.</p>`; return; }
     const el = $(".tx-map"), v = dots.view(focus, Math.max(200, el.clientWidth), Math.max(200, el.clientHeight));
-    if (!map) start([], [], v);
+    if (!map && !flat) start([], [], v);
+    if (flat) {
+      drawStill(el, { what: "Map of the places where these fishes were caught", maxZoom: 7, focus: focus.map((i) => [[[dots.spots[i].lon, dots.spots[i].lat]]]), letters: tops.map(({ i, at }) => ({ at, text: LETTERS[i], color: PICK_COLORS[i] })),
+        dots: [...spotted].sort((a: any, b: any) => a.properties.on - b.properties.on).map(({ properties: p, geometry }: any) => ({ id: String(p.i), at: geometry.coordinates, r: 5 + Math.min(6, (p.n * 6) / 40), color: p.c, opacity: p.o, title: `${num(p.n)} record${p.n === 1 ? "" : "s"}` })) },
+        (id) => { const keys = picks.some(Boolean) ? picks.flatMap((p) => p?.refs || []) : baseRows(); tellFlat(o.dots!.tell(Number(id), keys.map((s) => s.key), esc)); });
+      return;
+    }
     if (!map || !ready) return;
     (map.getSource("spots") as any).setData({ type: "FeatureCollection", features: spotted });
     letters(tops);
@@ -167,18 +175,25 @@ export function mountTree(outer: HTMLElement, o: TreeOptions): void {
     } catch (_err) { if (mine === seq) say("The records could not be read just now. Choose again in a moment."); }
   };
 
+  const middleOf = (rings: Ring[]): [number, number] => { const pts = rings.reduce((a, b) => (b.length > a.length ? b : a)), mid = (k: 0 | 1) => { const v = pts.map((p) => p[k]); return (Math.min(...v) + Math.max(...v)) / 2; }; return [mid(0), mid(1)]; };
+  const tellFlat = (html: string) => { const el = $(".tx-map"); let p = el.querySelector(".still-tell"); if (!p) { p = document.createElement("div"); p.className = "still-tell"; p.setAttribute("role", "status"); el.appendChild(p); } p.innerHTML = html; };
+
   const show = (cells: { id: string; d: { at: number[]; top: number[]; base: boolean }; rings: Ring[] }[], tops: { i: number; rings: Ring[] }[]) => {
     const some = picks.some(Boolean);
     features = cells.map(({ id, d, rings }) => ({ type: "Feature", properties: { id, kind: lakeOf(id) ? (/ (open|edge)$/.exec(id)?.[1] || "shore") : "basin", on: d.at.length ? 1 : 0, c: d.top.length > 1 ? BOTH_COLOR : d.top.length ? PICK_COLORS[d.top[0]] : BASE, o: d.at.length ? 0.62 : some ? 0.18 : 0.5 }, geometry: lakeOf(id) ? (/ open$/.test(id) ? { type: "MultiPolygon", coordinates: polygons(rings) } : { type: "MultiLineString", coordinates: rings }) : { type: "MultiPolygon", coordinates: rings.map((r) => [r]) } }));
     const close = cells.every((c) => lakeOf(c.id)) ? 9 : 6; // a small lake would be a speck
     void (async () => {
       const outline = await inPlace, focus = outline.length ? outline : cells.filter((c) => !some || c.d.at.length).map((c) => c.rings);
-      if (!map) start(outline, focus, "", close);
+      if (!map && !flat) start(outline, focus, "", close);
+      if (flat) {
+        drawStill($(".tx-map"), { what: "Map of the river basins and lakes with records", maxZoom: close, focus, outline, letters: tops.map(({ i, rings }) => ({ at: middleOf(rings), text: LETTERS[i], color: PICK_COLORS[i] })),
+          cells: [...cells].sort((a, b) => a.d.at.length - b.d.at.length).map((c) => { const p = (features.find((f: any) => f.properties.id === c.id) as any).properties; return { id: c.id, rings: c.rings, color: p.c, opacity: p.o, line: p.kind === "shore" }; }) }, (id) => void tell(id, null));
+        return;
+      }
       if (!map || !ready) return;
       (map.getSource("cells") as any).setData({ type: "FeatureCollection", features });
       letters(tops.map(({ i, rings }) => {
-        const pts = rings.reduce((a, b) => (b.length > a.length ? b : a)), mid = (k: 0 | 1) => { const v = pts.map((p) => p[k]); return (Math.min(...v) + Math.max(...v)) / 2; };
-        return { i, at: [mid(0), mid(1)] as [number, number] };
+        return { i, at: middleOf(rings) };
       }));
       if (focus.length) { const v = whereTo(focus); if (v !== view) goTo(v, close); }
     })();
@@ -212,7 +227,7 @@ export function mountTree(outer: HTMLElement, o: TreeOptions): void {
             { id: "shore", type: "line", source: "cells", filter: ["==", ["get", "kind"], "shore"], layout: { "line-cap": "round", "line-join": "round", "line-sort-key": ["get", "on"] }, paint: { "line-color": ["get", "c"], "line-width": ["interpolate", ["linear"], ["zoom"], 3, 2.5, 6, 5, 10, 9], "line-opacity": ["interpolate", ["linear"], ["get", "o"], 0.18, 0.3, 0.5, 0.95] } },
             { id: "place", type: "line", source: "place", paint: { "line-color": "#0b2538", "line-width": 2 } }, { id: "names", type: "raster", source: "names" },
             { id: "spots", type: "circle", source: "spots", layout: { "circle-sort-key": ["get", "on"] }, paint: { "circle-radius": ["interpolate", ["linear"], ["get", "n"], 1, 5, 40, 11], "circle-color": ["get", "c"], "circle-opacity": ["get", "o"], "circle-stroke-color": "#fff", "circle-stroke-width": 1.2, "circle-stroke-opacity": ["get", "o"] } }] } });
-    } catch (_err) { map = null; el.innerHTML = `<p class="rv-loading">This browser cannot draw the map, which needs WebGL graphics. The numbers are below.</p>`; return; }
+    } catch (_err) { map = null; flat = true; return; }
     map.addControl(new lib.NavigationControl({ showCompass: false }));
     map.touchZoomRotate.disableRotation();
     (el as any).map = map;
@@ -241,6 +256,12 @@ export function mountTree(outer: HTMLElement, o: TreeOptions): void {
     }))).filter((x) => x.r).sort((a, b) => b.r![2] - a.r![2]) as { s: TreeSpecies; r: any[] }[];
     const html = (name: string) => `<strong>${esc(name)}</strong><ul class="tx-pop">${found.slice(0, 8).map(({ s, r }) => `<li><em>${esc(s.name)}</em>: ${num(r[2])} record${r[2] === 1 ? "" : "s"}${r[1] ? `, first ${r[1]}` : ""}</li>`).join("")}</ul>${found.length > 8 ? `<p>and ${found.length - 8} more species</p>` : ""}<a href="${esc(st.home)}${lake ? `/lake?id=${lake.id}` : `/river?basin=${id}`}"${o.newTab ? ` target="_blank" rel="noopener"` : ""}>Everything in this ${lake ? "lake" : "river"}</a>`;
     popup?.remove();
+    if (flat) {
+      tellFlat(html(lake ? lake.name : "River basin"));
+      const n = lake ? null : await names(id[0]).catch(() => null), shown = n && nameOfBasin(n, { hybas_id: id, pfaf_id: n.world.get(id)?.pfaf || "" });
+      if (shown) tellFlat(html(shown.name));
+      return;
+    }
     popup = new lib.Popup({ maxWidth: "270px" }).setLngLat(spot).setHTML(html(!lake ? "River basin" : / \d+$/.test(id) ? `Shore of ${lake.name}` : lake.name)).addTo(map);
     if (lake) return;
     const mine = popup, n = await names(id[0]).catch(() => null), shown = n && nameOfBasin(n, { hybas_id: id, pfaf_id: n.world.get(id)?.pfaf || "" });

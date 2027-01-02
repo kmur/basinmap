@@ -7,11 +7,28 @@ export interface GriisPlace {
   invasive: boolean;
   em: string; // establishment means as the checklist states it (usually "introduced")
   names: string[]; // names the checklist used
+  also?: "native" | "uncertain"; // 2027-01-02: the checklist calls it native there too, or says its origin is uncertain
+  only?: string[]; // listed for these islands or states only, not for the whole country ("Hawaii")
 }
 
 export const GRIIS_SOURCE = "GRIIS country checklists (IUCN SSC Invasive Species Specialist Group) via GBIF, CC BY 4.0";
 export const GRIIS_ABOUT =
   "A GRIIS listing means the species is recorded as introduced somewhere in that country. It does not say which basins: a species can be native in one basin and introduced in another within the same country.";
+
+/** 2027-01-02: published releases read a checklist's "native|introduced" and "cryptogenic|uncertain" as plain "introduced", and
+ *  a list of Hawaii as one of the United States. data/griis-scope.json (griis_scope.py) holds what the checklists say; this puts
+ *  it into a release's own file. Releases built later have it already. */
+export function withScope(doc: any, scope: any): any {
+  if (!doc?.species || !scope) return doc;
+  for (const [key, by] of Object.entries<any>(scope.means || {})) for (const [cc, em] of Object.entries(by)) { const e = doc.species[key]?.[cc]; if (e && !e.em) e.em = em; }
+  for (const [key, by] of Object.entries<any>(scope.only || {})) for (const [cc, places] of Object.entries(by)) { const e = doc.species[key]?.[cc]; if (e && !e.only) e.only = places; }
+  return doc;
+}
+
+const whereOf = (p: GriisPlace, name: any) => (p.only?.length ? p.only.join(" and ") : name(p.country));
+const noteOf = (p: GriisPlace, invasive = "invasive") => [p.invasive ? invasive : "", p.also === "native" ? "native there too" : p.also ? "origin uncertain" : ""].filter(Boolean).join(", ");
+const listOf = (places: GriisPlace[], name: any, invasive = "invasive") => places.map((p) => { const n = noteOf(p, invasive); return [Number(p.invasive), whereOf(p, name) + (n ? ` (${n})` : "")] as const; })
+  .sort((a, b) => b[0] - a[0] || a[1].localeCompare(b[1])).map((x) => x[1]).join(", ");
 
 /** Countries whose GRIIS checklist lists this species, invasive ones first, then by code. */
 export function griisPlaces(doc: any, key: any): GriisPlace[] {
@@ -21,7 +38,10 @@ export function griisPlaces(doc: any, key: any): GriisPlace[] {
   for (const cc of Object.keys(entry)) {
     if (!/^[A-Z]{2}$/.test(cc)) continue;
     const e = entry[cc] || {};
-    out.push({ country: cc, invasive: e.invasive === true, em: String(e.em || ""), names: Array.isArray(e.names) ? e.names.map(String) : [] });
+    const em = String(e.em || "");
+    if (em === "native") continue; // on the list only to say that it belongs there
+    out.push({ country: cc, invasive: e.invasive === true, em, names: Array.isArray(e.names) ? e.names.map(String) : [],
+      ...(em === "native and introduced" ? { also: "native" as const } : em === "uncertain" ? { also: "uncertain" as const } : {}), ...(Array.isArray(e.only) && e.only.length ? { only: e.only.map(String) } : {}) });
   }
   return out.sort((a, b) => Number(b.invasive) - Number(a.invasive) || a.country.localeCompare(b.country));
 }
@@ -35,13 +55,18 @@ export function griisForCountries(doc: any, key: any, countries: any): GriisPlac
 /** Short badge for a basin or country list; `name` turns a code into a country name, `esc` escapes HTML. */
 export function griisBadgeHtml(places: GriisPlace[], name: any, esc: any, native = false): string {
   if (!places.length) return "";
-  const shown = places.slice(0, 2).map((p) => name(p.country)).join(", ") + (places.length > 2 ? ` +${places.length - 2}` : "");
+  const shown = places.slice(0, 2).map((p) => whereOf(p, name)).join(", ") + (places.length > 2 ? ` +${places.length - 2}` : "");
   const invasive = places.some((p) => p.invasive);
-  if (native) { // 2026-12-25: "introduced in Germany" beside a fish that is at home in this German river read as a contradiction
-    const all = places.map((p) => name(p.country) + (p.invasive ? " (invasive there)" : "")).join(", ");
-    return `<span class="est-badge est-griis griis-native" title="${esc(`Native in this river, as far as we know. GRIIS lists it as introduced in ${all}: people have moved it to other waters of the country. Country-level listing, not a statement about this basin.`)}">GRIIS: introduced or moved in parts of ${esc(shown)}</span>`;
+  const moved = places.every((p) => p.also === "native"), unsure = places.every((p) => p.also === "uncertain");
+  if (moved || unsure) {
+    const said = moved ? `GRIIS lists it as both native and introduced in ${listOf(places.map((p) => ({ ...p, also: undefined })), name)}: native to parts of the country, and brought to other waters there.` : `GRIIS lists it in ${listOf(places.map((p) => ({ ...p, also: undefined })), name)} with an uncertain origin: native or introduced is not settled.`;
+    return `<span class="est-badge est-griis griis-native" title="${esc(`${said} Country-level listing, not a statement about this basin.`)}">GRIIS: ${moved ? "native and introduced in" : "origin uncertain in"} ${esc(shown)}</span>`;
   }
-  const title = `Listed in GRIIS as ${invasive ? "invasive / " : ""}introduced in ${places.map((p) => name(p.country) + (p.invasive ? " (invasive)" : "")).join(", ")}. Country-level listing, not a statement about this basin.`;
+  if (native) { // 2026-12-25: "introduced in Germany" beside a fish that is at home in this German river read as a contradiction
+    const all = listOf(places, name, "invasive there"), islands = places.every((p) => p.only);
+    return `<span class="est-badge est-griis griis-native" title="${esc(`Native in this river, as far as we know. GRIIS lists it as introduced in ${all}${islands ? "" : ": people have moved it to other waters of the country"}. Country-level listing, not a statement about this basin.`)}">GRIIS: ${islands ? "introduced in" : "introduced or moved in parts of"} ${esc(shown)}</span>`;
+  }
+  const title = `Listed in GRIIS as ${invasive ? "invasive / " : ""}introduced in ${listOf(places, name)}. Country-level listing, not a statement about this basin.`;
   return `<span class="est-badge est-griis" title="${esc(title)}">GRIIS: ${invasive ? "invasive" : "introduced"} in ${esc(shown)}</span>`;
 }
 
@@ -49,15 +74,26 @@ export function griisBadgeHtml(places: GriisPlace[], name: any, esc: any, native
 export function griisSummary(doc: any, key: any, name: any): string {
   const places = griisPlaces(doc, key);
   if (!places.length) return "";
-  const list = places.map((p) => name(p.country) + (p.invasive ? " (invasive)" : "")).join(", ");
+  const list = listOf(places, name);
   return `Listed as introduced in ${places.length} ${places.length === 1 ? "country" : "countries"} by GRIIS: ${list}. A country can be on this list and still have native populations: the species was then moved to other waters there.`;
+}
+
+const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" } as Record<string, string>)[c]);
+/** 2027-01-02: the same as HTML. A long list (the guppy: 81 countries) is folded, with the number before it. */
+export function griisSummaryHtml(doc: any, key: any, name: any): string {
+  const places = griisPlaces(doc, key), said = griisSummary(doc, key, name);
+  if (!said) return "";
+  const end = `<span class="muted">Country-level only.</span>`;
+  if (places.length <= 12) return `${esc(said)} ${end}`;
+  const [, list, rest] = /^[^:]+: (.*?)\. (A country can .*)$/.exec(said) || [];
+  return list ? `<details><summary>Listed as introduced in ${places.length} countries by GRIIS</summary><p>${esc(list)}.</p></details>${esc(rest)} ${end}` : `${esc(said)} ${end}`;
 }
 
 /** Plain text for reports and CSV. */
 export function griisText(places: GriisPlace[], name: any, native = false): string {
   if (!places.length) return "";
-  if (native) return `GRIIS: introduced or moved in parts of ${places.map((p) => name(p.country) + (p.invasive ? " (invasive there)" : "")).join(", ")}; native or presumed native in this basin`;
-  return `GRIIS (country-level): ${places.map((p) => name(p.country) + (p.invasive ? " (invasive)" : "")).join(", ")}`;
+  if (native) return `GRIIS: introduced or moved in parts of ${listOf(places, name, "invasive there")}; native or presumed native in this basin`;
+  return `GRIIS (country-level): ${listOf(places, name)}`;
 }
 
 // 2026-12-13: a species GRIIS does not list for this basin's country but lists as introduced elsewhere on the same
@@ -87,16 +123,16 @@ export function griisSameContinent(doc: any, key: any, countries: any): { contin
   const all = griisPlaces(doc, key);
   if (!all.length || all.some((p) => codes.has(p.country))) return [];
   const conts = [...new Set([...codes].map(continentOf).filter(Boolean))];
-  return conts.map((k) => ({ continent: k, places: all.filter((p) => continentOf(p.country) === k) })).filter((g) => g.places.length);
+  return conts.map((k) => ({ continent: k, places: all.filter((p) => p.also !== "uncertain" && continentOf(p.country) === k) })).filter((g) => g.places.length);
 }
 
 export function griisElsewhereText(groups: { continent: string; places: GriisPlace[] }[], name: any): string {
-  return groups.map((g) => `Introduced elsewhere in ${CONTINENT_NAME[g.continent] || g.continent} (GRIIS): ${g.places.slice(0, 3).map((p) => name(p.country)).join(", ")}${g.places.length > 3 ? ` +${g.places.length - 3}` : ""}`).join("; ");
+  return groups.map((g) => `Introduced elsewhere in ${CONTINENT_NAME[g.continent] || g.continent} (GRIIS): ${g.places.slice(0, 3).map((p) => whereOf(p, name)).join(", ")}${g.places.length > 3 ? ` +${g.places.length - 3}` : ""}`).join("; ");
 }
 
 export function griisElsewhereBadgeHtml(groups: { continent: string; places: GriisPlace[] }[], name: any, esc: any): string {
   if (!groups.length) return "";
   const g = groups[0];
-  const title = `Not on this country's GRIIS checklist, but listed as introduced in ${g.places.map((p) => name(p.country)).join(", ")}. A hint about the region, not a statement about this basin.`;
+  const title = `Not on this country's GRIIS checklist, but listed as introduced in ${g.places.map((p) => whereOf(p, name)).join(", ")}. A hint about the region, not a statement about this basin.`;
   return `<span class="est-badge est-griis griis-elsewhere" title="${esc(title)}">Introduced elsewhere in ${esc(CONTINENT_NAME[g.continent] || g.continent)}</span>`;
 }

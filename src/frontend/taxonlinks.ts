@@ -24,6 +24,10 @@ export const fishbaseUrl = (name: string): string => { const p = pairOf(name); r
  *  hold a species under another genus than the Catalogue of Life, and its own number of a name is not in our data. */
 export const catalogOfFishesUrl = (genus: string): string => `https://researcharchive.calacademy.org/research/ichthyology/catalog/fishcatget.asp?tbl=species&genus=${enc(genus)}`;
 
+/** 2027-01-02: a mussel's own page at MolluscaBase, and the same at WoRMS, by its AphiaID (mollusca-ids.json); nothing without one. */
+export const molluscaLinks = (id: unknown): { label: string; url: string }[] => (/^[1-9][0-9]{2,8}$/.test(String(id ?? ""))
+  ? [["MolluscaBase", "https://www.molluscabase.org"], ["WoRMS", "https://www.marinespecies.org"]].map(([label, at]) => ({ label, url: `${at}/aphia.php?p=taxdetails&id=${id}` })) : []);
+
 /** A few links out for a species in a list that someone opened: the same everywhere, by the kind of animal. */
 export function referencesHtml(s: { key: string; name: string; iucn?: string }, fish: boolean, esc: (x: any) => string): string {
   const p = pairOf(s.name), out: [string, string][] = [["Catalogue of Life", colUrl(s.key)], ["GBIF", gbifTaxonUrl(s.key)]];

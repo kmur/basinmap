@@ -4,11 +4,13 @@
 // only ever adds protection. Public GBIF records are not affected (they stay mapped).
 
 const CACHE_MS = 10 * 60 * 1000;
-const SENSITIVE_IUCN = new Set(["CR", "EN", "VU"]);
+const SENSITIVE_IUCN = new Set(["EW", "CR", "EN", "VU"]);
 
 /** Species whose authors keep the exact site back: `withheld` in data-pipeline/sensitive_taxa.json (tests/sensitive.test.mts holds the
  *  two together). They count although no map has them yet, and their public position is far coarser: about a province. */
 export const WITHHELD = ["betta mulyadii", "betta iaspis"];
+/** 2027-01-02: extinct in the wild, missing in the lists of releases built before (src/frontend/sensitive.ts holds the same names, by key). */
+export const EXTINCT_IN_WILD = ["esmaeilius persicus", "cyprinodon alvarezi", "cyprinodon longidorsalis", "cyprinodon veronicae", "allotoca goslinei", "skiffia francesae", "xiphophorus couchianus", "xiphophorus meyeri", "acipenser dabryanus", "notropis amecae", "scardinius racovitzai", "oncorhynchus kawamurae"];
 const SITE_WITHHELD = "site withheld by its authors";
 
 /** Genus and epithet, lower case: the key names are matched on (authorship and subspecies ignored). */
@@ -38,7 +40,7 @@ async function readJson(bucket: R2Bucket, key: string): Promise<any> {
  */
 export async function sensitiveSpeciesNames(bucket: R2Bucket | undefined, now = Date.now()): Promise<Map<string, string>> {
   if (cache && now - cache.at < CACHE_MS) return cache.names;
-  const names = new Map<string, string>(WITHHELD.map((n) => [n, SITE_WITHHELD]));
+  const names = new Map<string, string>([...WITHHELD.map((n) => [n, SITE_WITHHELD] as [string, string]), ...EXTINCT_IN_WILD.map((n) => [n, "IUCN EW"] as [string, string])]);
   if (bucket) {
     const catalog = await readJson(bucket, "releases/datasets.json");
     const manifestKeys: string[] = [];

@@ -2,6 +2,7 @@
 // other maps), maps, countries and states, map stories, and the record localities of this map. Pure helpers
 // (unit-tested in tests/globalsearch.test.mts); app.ts wires the box, loads the other maps' species lists once three
 // letters are typed, and carries out the chosen result.
+import { unitDetail } from "./huc8.ts";
 
 export interface GsItem {
   group: "filtered" | "species" | "pages" | "maps" | "places" | "basins" | "watersheds" | "stories" | "localities";
@@ -21,6 +22,8 @@ export interface GsItem {
   best?: number;
   /** 2027-01-01: the name this row stands for, where its label says more ("Aphyosemion: genus page") */
   named?: string;
+  /** 2027-01-02: the countries (ISO 3166) and US states ("US-TX") of a river basin, for "Guadalupe River Texas" */
+  at?: string[];
   /** a genus that the row puts on the map */
   genus?: boolean;
 }
@@ -84,7 +87,7 @@ export function wantsWatersheds(query: string, mapReachesUS: boolean): boolean {
 /** HUC-8 hits (huc8.ts searchUnits) as search results: name, then code and states. */
 export function watershedItems(hits: { code: string; name: string; states: string; bbox: number[] }[], limit: number): GsItem[] {
   return (hits || []).slice(0, limit).map((h) => ({ group: "watersheds" as const, label: h.name || h.code,
-    detail: `USGS HUC-8 ${h.code}${h.states ? ` · ${h.states}` : ""}`, act: { type: "huc", hit: h } }));
+    detail: unitDetail(h), act: { type: "huc", hit: h } }));
 }
 
 /** The keyboard hint for the search box: ⌘K on Apple devices, Ctrl K elsewhere. */
@@ -106,14 +109,32 @@ export function mapHits(datasets: any[], query: string, currentId: string, limit
     detail: d.id === currentId ? "this map" : String(d.theme || ""), act: { type: "map", id: String(d.id) } }));
 }
 
-/** Stories by headline or title (best), then by their one-line lede. `titleOf(id)` gives a story's plain title. */
-export function storyHits(groups: any[], titleOf: (id: string) => string, query: string, limit: number): GsItem[] {
+/** The species, genera and families a story's map shows, from its address (taxon=species:…,genus:…). */
+export function taxaOfStory(view: string): string[] {
+  try { return String(new URLSearchParams(String(view || "").split("?")[1] || "").get("taxon") || "").split(",").map((t) => t.split(":")[1] || "").filter(Boolean); } catch (_err) { return []; }
+}
+
+/** The names that a line stands for: itself, and the fishes whose everyday name or synonym it is ("guppy": Poecilia reticulata), from the rows found. */
+export function meantBy(query: string, rows: { label: string; kind: string; detail?: string }[]): string[] {
+  const q = fold(query);
+  return [query, ...(rows || []).filter((r) => fold(r.label) === q).flatMap((r) => {
+    const m = /^(?:common name|synonym) of (.+)$|^trade\/common name → (.+)$/.exec(String(r.detail || ""));
+    return m ? (m[1] || m[2]).split(", ") : [];
+  })];
+}
+
+/** Stories by headline or title (best), then by the species their map shows (`meant`: meantBy), then by their one-line lede. `titleOf(id)` gives a
+ *  story's plain title, `viewOf(id)` the address of its map. */
+export function storyHits(groups: any[], titleOf: (id: string) => string, query: string, limit: number, viewOf: (id: string) => string = () => "", meant: string[] = [query]): GsItem[] {
+  const names = new Set(meant.map(fold).filter((n) => n.length > 2));
   const scored: [number, GsItem][] = [];
   for (const g of groups || []) {
     for (const s of (g && g.stories) || []) {
       const title = String(s.headline || titleOf(String(s.id)) || s.id);
-      const sc = Math.max(matchLevel(title, query) * 2, matchLevel(s.lede, query) >= 2 ? 1 : 0);
-      if (sc > 0) scored.push([sc, { group: "stories", label: title, detail: String(g.question || ""), act: { type: "url", url: `${s.full ? "/how-to.html" : "/stories.html"}#${encodeURIComponent(String(s.id))}` } }]);
+      // a genus typed also finds the stories of its species, not the other way round
+      const shown = taxaOfStory(viewOf(String(s.id))).find((t) => names.has(fold(t)) || names.has(fold(t.split(" ")[0])));
+      const sc = Math.max(matchLevel(title, query) * 2, shown ? 3 : 0, matchLevel(s.lede, query) >= 2 ? 1 : 0);
+      if (sc > 0) scored.push([sc, { group: "stories", label: title, detail: [String(g.question || ""), shown ? `shows ${shown}` : ""].filter(Boolean).join(" · "), act: { type: "url", url: `${s.full ? "/how-to.html" : "/stories.html"}#${encodeURIComponent(String(s.id))}` } }]);
     }
   }
   scored.sort((a, b) => b[0] - a[0] || a[1].label.localeCompare(b[1].label));
@@ -130,11 +151,13 @@ const GENUS_PAGES = 2; // "aph" begins several genera
 
 /** 2027-01-01: adds the page of each genus found beside the row that puts it on the map: after it, or before it where no map is open
  *  (`first`). `names`: every genus, also old ones and those on no map (genuslinks.ts), for a name typed in full. */
-export function withGenusPages(items: GsItem[], query: string, names: { now: Set<string>; old: Set<string> } | null, first: boolean): GsItem[] {
+export function withGenusPages(items: GsItem[], query: string, names: { now: Set<string>; old: Set<string>; killi?: Set<string> } | null, first: boolean): GsItem[] {
   const q = fold(query), found = items.filter((i) => i.genus && fold(i.label).startsWith(q)).slice(0, GENUS_PAGES);
   const out = items.flatMap((i) => (!found.includes(i) ? [i] : first ? [genusPageItem(i.label), i] : [i, genusPageItem(i.label)]));
   const typed = q.charAt(0).toUpperCase() + q.slice(1);
   if (!found.some((i) => i.label === typed) && (names?.now.has(typed) || names?.old.has(typed))) out.unshift({ ...genusPageItem(typed, !names!.now.has(typed)), named: undefined }); // not the best match: "Argentina" and "Columbia" were genera too
+  // 2027-01-02: an old genus of killifish: what became of it
+  if (names?.killi?.has(typed) && !names.now.has(typed)) out.splice(1, 0, { group: "species", label: `${typed} in the history of killifish names`, detail: "what its species are called today, and how specialists differ", act: { type: "url", url: `/killi-names?q=${encodeURIComponent(typed)}` } });
   return out;
 }
 
@@ -182,9 +205,14 @@ export function markBest(items: GsItem[], query: string): GsItem[] {
     if (it.group === "species") return { ...it, best: 0 };
     if (it.small) return { ...it, best: 3 }; // 2027-01-01: after species, great rivers and countries of that name, before mere likenesses
     if (it.group === "places" && places++ < BEST_PLACES) return { ...it, best: 2 };
+    if (it.group === "watersheds") return { ...it, best: 3 }; // 2027-01-02: "Middle Guadalupe" stood below the Guadalupe of Mexico
     return it;
   });
 }
+
+/** 2027-01-02: people found only by a word about them, not by their name, wait until every map has answered: for a moment Daniel Poliak was the only
+ *  answer to "Chromaphyosemion". */
+export const withoutMentions = (items: GsItem[]): GsItem[] => items.filter((i) => i.group !== "pages" || i.lead || i.best !== undefined);
 
 /** Results in display order: what bears the very name typed (markBest), then each group under its title (a collector or page asked for by name goes first); the flat list is what the arrow keys walk. */
 export function arrange(all: GsItem[]): { key: string; title: string; items: GsItem[] }[] {

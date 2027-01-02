@@ -99,5 +99,5 @@ export function groupItems(query: string, datasets: any[], limit = 2): GsItem[] 
   const found = own.length ? own : groupsNamed(words[0]?.english || "", src, limit);
   const languages = [...new Set(words.filter((w) => w.english === words[0].english).map((w) => w.language))];
   return found.map((g): GsItem => ({ group: "species", label: g.label, best: 0, act: { type: "url", url: filteredUrl(g, []) },
-    detail: `${words.length ? `“${words[0].as}” in ${languages.slice(0, 2).join(" and ")} · ` : ""}group of species · ${g.taxa.length ? `on ${g.mapTitle}` : "a whole map"}` }));
+    detail: `${words.length ? `“${words[0].as}” in ${languages.slice(0, 2).join(" and ")} · ` : ""}${g.taxa.length ? `${g.taxa.slice(0, 3).map((t) => t.label).join(", ")}${g.taxa.length > 3 ? ` and ${g.taxa.length - 3} more ${g.taxa[3].kind === "family" ? "families" : "genera"}` : ""} · on ${g.mapTitle}` : "group of species · a whole map"}` }));
 }

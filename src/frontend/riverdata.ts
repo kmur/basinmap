@@ -1,5 +1,7 @@
 // 2026-12-24: one basin's files from every map, for the river page and the basin card. Every map keeps a basin's species
 // list at the same address inside its release, so no map's manifest is needed to find it.
+import { withExtinctInWild } from "./sensitive.ts";
+import { trueYears } from "./falseyears.ts";
 import { shardEntry } from "./report.ts";
 import { basinsWithout, entryWithout, guessedPlaces } from "./guessedplaces.ts";
 import { withFar } from "./recordquality.ts";
@@ -46,7 +48,7 @@ export async function readJson(url: string, ms = 12000): Promise<any> {
     const r = await fetch(url, { signal: stop.signal });
     if (r.status === 404) return null;
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
-    return await r.json();
+    return withExtinctInWild(url, trueYears(url, await r.json()));
   } finally {
     clearTimeout(timer);
   }

@@ -2,6 +2,7 @@
 // stretch, every species recorded in it with the evidence, and apart from them those of the rivers around it only. One template for
 // every lake: nothing here knows a lake by name. The sums are done by data-pipeline/lake_life.py (rules there and on the page).
 // Strings in, HTML out; unit-tested in tests/lakepage.test.mts.
+import { counted } from "./count.ts"; // 2027-01-02
 import { isBlurred } from "./sensitive.ts";
 import { NOT_FISH_GROUPS, NOT_FISH_MAPS, otherAnimal, othersCounted } from "./animals.ts";
 import { kindHtml } from "./fishkinds.ts";
@@ -318,7 +319,7 @@ export function damHtml(l: Lake, dam: Dam, doc: LakeDoc, pages: { sources: Sourc
     <table class="lk-facts"><tbody>${row("River dammed", esc(dam.river))}${dam.height ? row("Height of the dam", `${num(dam.height)} m`, src(pages, dam.heightSource)) : ""}${dam.purpose ? row("Built for", esc(dam.purpose), src(pages, dam.purposeSource)) : ""}${dam.passage ? row("Can fishes get past?", esc(dam.passage), src(pages, dam.passageSource)) : ""}</tbody></table>
     <h3>Who was recorded, and when</h3><p>${esc(dam.periods.why)} So we call a record “river” up to ${dam.periods.before} and “lake” from ${dam.periods.after}. All were made where the lake is now, or within ${doc.rules.shoreKm * 1000} m of its shore.</p>
     <dl class="lk-times">${box("River", `to ${dam.periods.before}`, p.before)}${box("Lake filling", `${dam.periods.before + 1} to ${dam.periods.after - 1}`, p.filling)}${box("Lake", `since ${dam.periods.after}`, p.after)}${p.undated[0] ? box("No year given", "not counted", p.undated) : ""}</dl>${rows.length ? whyTwoNumbers(h, rows, dam.periods.after) : ""}
-    <p>${h.even ? `With ${num(h.even[0])} records drawn from each time, one would expect about ${num(Math.round(h.even[1]))} species from the river and ${num(Math.round(h.even[2]))} from the lake.` : `These numbers can’t be set against each other. ${dam.periods.unlike ? esc(dam.periods.unlike) : !p.before[0] ? "GBIF has no record of a named species here from before the dam." : p.before[2] < doc.rules.compareTrips ? `The river was sampled on only ${many(p.before[2], "day and place", "days and places")} here before the dam.` : "Too few records come from one of the two times."} The lists below say who was found, not how life changed.`}</p>
+    <p>${h.even ? `With ${counted(h.even[0], "record")} drawn from each time, one would expect about ${num(Math.round(h.even[1]))} species from the river and ${num(Math.round(h.even[2]))} from the lake.` : `These numbers can’t be set against each other. ${dam.periods.unlike ? esc(dam.periods.unlike) : !p.before[0] ? "GBIF has no record of a named species here from before the dam." : p.before[2] < doc.rules.compareTrips ? `The river was sampled on only ${many(p.before[2], "day and place", "days and places")} here before the dam.` : "Too few records come from one of the two times."} The lists below say who was found, not how life changed.`}</p>
     <p>${claim("records")} <span class="rv-care">${CLAIMS.records[1]}</span></p>
     ${p.before[0] || p.filling[0] ? list(p.before[0] ? "In the river before, and in the lake since" : "While the lake filled, and in the lake since", "Recorded in both times. Names here are as GBIF gives them.", lives.both, (s) => `${s.was} then, ${s.now} since`) : ""}
     ${p.before[0] || p.filling[0] ? list(p.before[0] ? "Before the lake only, not recorded in it since" : "Only while the lake filled, not recorded since", `That does not mean they are gone from here. ${inStreams ? `${inStreams} of them ${inStreams === 1 ? "is" : "are"} recorded in the rivers around the lake.` : ""}`, lives.only, (s) => `${many(s.was, "record")}${s.filling ? ", while the lake filled" : ""}${s.undated ? `, and ${s.undated} without a year` : ""}${near.has(s.k) ? ", also in the rivers around" : ""}`) : ""}
@@ -340,10 +341,10 @@ export function rulesHtml(l: Lake, doc: LakeDoc, pages: LakePages): string {
     ${z.river || z.undated ? `<li><strong>Before the lake was full, or without a year: ${num((z.river || 0) + (z.undated || 0))}.</strong> Not counted as the lake. <a href="#dam">They are listed by time above</a>.</li>` : ""}
     <li><strong>Elsewhere in the drainage: ${num(z.catchment || 0)}.</strong> Listed apart, never in the lake's numbers.</li>
     <li><strong>Left out: ${num((z.vague || 0) + (z.out || 0))}.</strong> The middle of a country, an error of more than ${r.tooVagueKm} km without the lake's name, an aquarium, or land that drains elsewhere.</li>${Object.entries(doc.added || {}).map(([map, n]) => { const all = Object.values(n).reduce((a, b) => a + b, 0), many_ = otherAnimal(map)?.many || "species"; return `
-    <li><strong>${esc(many_[0].toUpperCase() + many_.slice(1))}: ${num(all)} records in and around the lake,</strong> not in the numbers above. ${num(n.vague || 0)} ${n.vague === 1 ? "is" : "are"} too vague to place${n.before ? `, ${num(n.before)} are from before the lake or undated` : ""}, and ${num((n.inflow || 0) + (n.catchment || 0))} ${(n.inflow || 0) + (n.catchment || 0) === 1 ? "stands" : "stand"} elsewhere on the land that drains into it.</li>`; }).join("")}</ol>
+    <li><strong>${esc(many_[0].toUpperCase() + many_.slice(1))}: ${counted(all, "record")} in and around the lake,</strong> not in the numbers above. ${num(n.vague || 0)} ${n.vague === 1 ? "is" : "are"} too vague to place${n.before ? `, ${num(n.before)} are from before the lake or undated` : ""}, and ${num((n.inflow || 0) + (n.catchment || 0))} ${(n.inflow || 0) + (n.catchment || 0) === 1 ? "stands" : "stand"} elsewhere on the land that drains into it.</li>`; }).join("")}</ol>
     <p>${list ? `The list of this lake's species: ${list}.${l.listAbout ? ` ${esc(l.listAbout)}` : ""} ` : ""}${(l.others || []).map((o) => `For its ${esc(o.what)}: ${src(pages, o.source)}.${o.about ? ` ${esc(o.about)}` : ""} `).join("")}We say “only in this lake” when a list does, never because GBIF has no record elsewhere.</p>
     ${doc.shore ? `<p><strong>Shaded shores.</strong> A record within ${r.besideShoreKm} km of the shore counts for the nearest stretch, unless its stated error is more than ${r.tooVagueKm} km. Records farther out are shown as dots only. Reefs and islets too small for the outline may be missing.</p>` : ""}
-    <p>${num((doc.unnamed.at || 0))} records here are not named to species.${doc.givenBack ? ` ${num(doc.givenBack)} fishes of the Academy of Natural Sciences in Philadelphia lost their species names on GBIF in December 2026; we read them from the museum's own entries.` : ""}</p>
+    <p>${num((doc.unnamed.at || 0))} records here are not named to species.${doc.givenBack ? ` ${counted(doc.givenBack, "fish", "fishes")} of the Academy of Natural Sciences in Philadelphia lost their species names on GBIF in December 2026; we read them from the museum's own entries.` : ""}</p>
     <p>${esc(NATIVE_SHORT)}</p>`;
 }
 
@@ -390,7 +391,7 @@ async function start(): Promise<void> {
   const filter: LifeFilter = { group: "", standing: "", query: "" };
   let only = false, all = false, open = "", evidence: Evidence | "" = "", allAround = false;
   const state: MapState = { mode: doc.shore ? "shore" : "dots", one: index.get(ask.get("species") || "") ?? -1, shoals: Boolean(doc.shoals) };
-  document.title = `${lake.name}: its fishes, shores and facts · basinmap.org`;
+  document.title = `${lake.name}: its animals, shores and facts · basinmap.org`;
   const groups = groupsOf(pages, lake.id), before = doc.history ? livesOf(doc.history).only.length : 0;
   $("lk-title").textContent = lake.name;
   const other = lake.names.filter((n) => !lake.name.includes(n));

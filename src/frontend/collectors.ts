@@ -23,6 +23,7 @@ import { repairsCsv, repairsOf, saveCsv, type Gap, type Repairs } from "./repair
 import { kindsOn } from "./fishkinds.ts";
 import { MUSEUMS } from "./museums.ts";
 import { mountTree } from "./treemap.ts";
+import { drawStill } from "./stillmap.ts";
 
 export interface Rec { s: string; k?: string; c: string; m: string; y?: number; t?: string; a?: 1; x?: 1; f?: 1; g?: number; n?: string; p?: string; xy?: [number, number]; w?: string[];
   o?: string; b?: string; e?: number; d?: 1; v?: 1; q?: [number, number] } // for `all`: group of fishes, river as written, year the museum entered it, known only as its giver, placed at the village it names; q: the museum’s point, which lies in another country (build_dist.py), so not on the map
@@ -221,9 +222,12 @@ function drawAll(caught: Front[], drawers: Drawer[], authors: NamedFront[], pick
     $("col-lead").textContent = pick.role === "illustrators" ? "They drew the fishes of rivers and lakes, and a few poison frogs, on expeditions and for the first books. Choose a person, or look through the drawings by species." : heading[1];
     $("before").hidden = $("col-sort").hidden = pick.role === "illustrators"; // the pictures sooner
     const what = group ? esc(group[1].toLowerCase()) : "";
-    const trips = sorted(shown.filter((p) => p.trip), "dates"), people = shown.filter((p) => !p.trip), kind = ROLES.find((r) => r[0] === pick.role)?.[1] || "Collectors, authors and illustrators", title = what ? `${kind} of ${what}` : kind;
-    $("col-sort").querySelectorAll("button").forEach((b: any) => b.setAttribute("aria-pressed", String(b.dataset.sort === order)));
-    $("col-everyone").innerHTML = `<p class="rv-care" aria-live="polite">${many(people.length, "person", "people")}${trips.length ? ` and ${many(trips.length, "expedition")}` : ""}. ${ORDERS.find(([id]) => id === order)![2]}${pick.decade ? " A decade counts if somebody collected or named fishes in it." : ""}${pick.nation ? " Nationalities are from published sources; nobody without one is listed here." : ""}</p>${part("Expeditions", trips)}${order === "dates" ? periods(people).map(([when, rows]) => part(when, rows)).join("") : part(title, people)}${pick.role === "illustrators" ? `<section class="rv-sec" id="drawn"><h2>Species with drawings</h2><div class="col-order" id="col-where" role="group" aria-label="Where they were drawn"></div>${kindLists}<div class="col-find"><input id="col-fish" type="search" autocomplete="off" spellcheck="false" placeholder="A species or an illustrator" aria-label="Find a fish with drawings" /></div><p class="rv-care" id="col-fish-n" aria-live="polite"></p><div class="ills-small" id="col-fishes"></div><button type="button" class="btn" id="col-fish-all" hidden></button></section>` : ""}`;
+    const trips = sorted(shown.filter((p) => p.trip), pick.role === "expeditions" ? order : "dates"), people = shown.filter((p) => !p.trip), kind = ROLES.find((r) => r[0] === pick.role)?.[1] || "Collectors, authors and illustrators", title = what ? `${kind} of ${what}` : kind;
+    $("col-sort").querySelectorAll("button").forEach((b: any) => { b.setAttribute("aria-pressed", String(b.dataset.sort === order)); if (!b.dataset.sort) b.textContent = pick.role === "expeditions" ? "By name" : ORDERS[0][1]; });
+    // 2027-01-02: counted are the kinds that are shown: "6 expeditions", not "0 people and 6 expeditions"
+    const counted = [people.length || !trips.length ? many(people.length, "person", "people") : "", trips.length ? many(trips.length, "expedition") : ""].filter(Boolean).join(" and ");
+    const told = pick.role === "expeditions" ? { dates: "The year is the first in which the expedition collected.", records: "Records on GBIF from the expedition.", species: "Species among its records. Only animals that basinmap covers are counted." }[order] || "" : ORDERS.find(([id]) => id === order)![2];
+    $("col-everyone").innerHTML = `<p class="rv-care" aria-live="polite">${counted}. ${told}${pick.decade ? " A decade counts if somebody collected or named fishes in it." : ""}${pick.nation ? " Nationalities are from published sources; nobody without one is listed here." : ""}</p>${part("Expeditions", trips)}${order === "dates" ? periods(people).map(([when, rows]) => part(when, rows)).join("") : part(title, people)}${pick.role === "illustrators" ? `<section class="rv-sec" id="drawn"><h2>Species with drawings</h2><div class="col-order" id="col-where" role="group" aria-label="Where they were drawn"></div>${kindLists}<div class="col-find"><input id="col-fish" type="search" autocomplete="off" spellcheck="false" placeholder="A species or an illustrator" aria-label="Find a fish with drawings" /></div><p class="rv-care" id="col-fish-n" aria-live="polite"></p><div class="ills-small" id="col-fishes"></div><button type="button" class="btn" id="col-fish-all" hidden></button></section>` : ""}`;
     if (pick.role === "illustrators") fishes(drawers.filter((p) => shown.some((o) => o.drew && o.id === p.id)), group?.[2] || null);
   };
   const kin = askedKind(), kinOf = (f: Drawer["fishes"][number]): Drawn => ({ s: f[0], f: f[7] });
@@ -314,13 +318,23 @@ function pageMap(el: any, v: { lon: number; lat: number; zoom: number }, dots: a
   return map;
 }
 
+/** 2027-01-02: the same stops on a still map, for a browser without WebGL; it answers what the full map is asked (expedition.ts). */
+function stillTrip(el: any, spots: [number, number][], first: any): any {
+  let clicked: (e: any) => void = () => undefined;
+  const draw = (dots: any) => drawStill(el, { what: "Map of the stops", maxZoom: 8, focus: spots.map((at) => [[at]]),
+    dots: [...dots.features].sort((a: any, b: any) => a.properties.on - b.properties.on).map(({ properties: p, geometry }: any) => ({ id: String(p.i), at: geometry.coordinates, r: p.on ? 11 : p.no === "" ? 5 : 7, color: p.on ? "#c2410c" : p.no === "" ? "#94a3b8" : "#0b2c42", opacity: 0.9, title: p.no === "" ? "A stop without a date" : `Stop ${p.no}` })) },
+    (id) => clicked({ features: [{ properties: { i: id } }] }));
+  draw(first);
+  return { getSource: () => ({ setData: draw }), getZoom: () => 5, easeTo: () => undefined, on: (_event: string, layer: any, answer?: any) => { if (layer === "dots") clicked = answer; } };
+}
+
 /** The stops of an expedition: dated ones dark, the others pale, the open one ringed. */
 function tripMap(el: any, spots: [number, number][], dots: any): any {
   const v = viewOf(spots.map((xy) => ({ s: "", c: "", m: "", xy })), Math.min(560, window.innerWidth - 32), 384);
   try {
     if (!v) throw new Error("no place");
     return pageMap(el, v, dots, [{ id: "dots", type: "circle", source: "dots", layout: { "circle-sort-key": ["get", "on"] }, paint: { "circle-radius": ["case", ["==", ["get", "on"], 1], 11, ["==", ["get", "no"], ""], 5, 7], "circle-color": ["case", ["==", ["get", "on"], 1], "#c2410c", ["==", ["get", "no"], ""], "#94a3b8", "#0b2c42"], "circle-opacity": 0.9, "circle-stroke-color": "#fff", "circle-stroke-width": 1.5 } }]);
-  } catch (_err) { el.innerHTML = `<p class="rv-loading">This browser cannot draw the map, which needs WebGL graphics. The stops are in the list.</p>`; return null; }
+  } catch (_err) { return spots.length ? stillTrip(el, spots, dots) : null; }
 }
 
 const GAPS: Record<Gap, [string, string]> = { point: ["Without coordinates", "without coordinates"], year: ["Without a year", "without a year of collecting"], place: ["Without a place name", "without a place name"],

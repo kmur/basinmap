@@ -1,5 +1,6 @@
 // 2026-12-26: what the opening page says of the whole site: its figures and the four ways in, each with a picture. Pure
 // functions, unit-tested in tests/frontcards.test.mts. front.ts draws them before the map's own code is here.
+import { counted } from "./count.ts"; // 2027-01-02
 import { ATLAS } from "./atlasnumbers.ts";
 
 export const TAGLINE = "A global atlas of freshwater biodiversity";
@@ -75,5 +76,5 @@ export function atlasHtml(a: typeof ATLAS = ATLAS): string {
       <div><dt>published records</dt><dd>${roughly(a.records)}</dd></div>
       <div><dt>river basins with records</dt><dd>${num(a.basins)}</dd></div>
       <div><dt>maps, one for each group</dt><dd>${num(a.maps)}</dd></div></dl>
-    <p class="atlas-note">${num(a.fishes)} fishes; ${num(others)} crayfishes, mussels, shrimp, poison frogs, crocodilians and mammals. Records from GBIF, downloaded up to ${esc(dayInWords(a.newest))}, each species counted once over all maps. River basins from HydroSHEDS.</p>`;
+    <p class="atlas-note">${counted(a.fishes, "fish", "fishes")}; ${num(others)} crayfishes, mussels, shrimp, poison frogs, crocodilians and mammals. Records from GBIF, downloaded up to ${esc(dayInWords(a.newest))}, each species counted once over all maps. River basins from HydroSHEDS.</p>`;
 }

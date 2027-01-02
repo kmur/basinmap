@@ -2,6 +2,7 @@
 // theme with their record and species counts, a search over titles and descriptions, and (from the cross-map
 // species search) the maps that have a species typed. Pure helpers, unit-tested in tests/mappicker.test.mts.
 
+import { counted } from "./count.ts"; // 2027-01-02
 import { THEME_ORDER } from "./explore.ts";
 
 export interface MapStats { records: number; species: number; version: string; doi: string }
@@ -46,23 +47,28 @@ export function pickerGroups(datasets: any[], query: string): [string, any[]][] 
 /** "514,749 records · 1,337 species", or "" until the counts are known. */
 export function statsLine(s: MapStats | null | undefined): string {
   if (!s || !s.records) return "";
-  return `${s.records.toLocaleString("en-US")} records · ${s.species.toLocaleString("en-US")} species`;
+  return `${counted(s.records, "record")} · ${s.species.toLocaleString("en-US")} species`;
 }
 
+/** Do two hits of one name mean the same fish? "Molly" is a Poecilia on one map and the warmouth on another (Gemini: "molly" was said to be on
+ *  the sunfish map). A genus or family is the same by its name; hits without keys cannot be told apart. */
+const sameMeaning = (kind: string, a?: string[], b?: string[]): boolean => kind === "genus" || kind === "family" || !a || !b || a.some((k) => b.includes(k));
+
 /** Species hits from other maps, one line per taxon: [{label, kind, maps: [{id, title}]}], at most ``limit``. */
-export function speciesInMaps(hits: any[], limit: number): { label: string; kind: string; detail: string; hint?: string; maps: { id: string; title: string }[] }[] {
-  const by = new Map<string, { label: string; kind: string; detail: string; hint?: string; maps: { id: string; title: string }[] }>();
+export interface MapsRow { label: string; kind: string; detail: string; hint?: string; maps: { id: string; title: string }[] }
+export function speciesInMaps(hits: any[], limit: number): MapsRow[] {
+  const rows: { row: MapsRow; key: string; keys?: string[] }[] = [];
   for (const h of hits || []) {
-    const key = `${h.kind}|${norm(h.label)}`;
-    let row = by.get(key);
-    if (!row) {
-      if (by.size >= limit) continue;
-      row = { label: String(h.label), kind: String(h.kind), detail: String(h.detail || ""), ...(h.hint ? { hint: String(h.hint) } : {}), maps: [] };
-      by.set(key, row);
-    }
-    if (!row.maps.some((m) => m.id === h.datasetId)) row.maps.push({ id: String(h.datasetId), title: String(h.datasetTitle) });
+    const key = `${h.kind}|${norm(h.label)}`, keys: string[] | undefined = h.keys;
+    let at = rows.find((r) => r.key === key && sameMeaning(String(h.kind), r.keys, keys));
+    if (!at) {
+      if (rows.length >= limit) continue;
+      at = { key, ...(keys ? { keys: [...keys] } : {}), row: { label: String(h.label), kind: String(h.kind), detail: String(h.detail || ""), ...(h.hint ? { hint: String(h.hint) } : {}), maps: [] } };
+      rows.push(at);
+    } else if (keys && at.keys) at.keys.push(...keys);
+    if (!at.row.maps.some((m) => m.id === h.datasetId)) at.row.maps.push({ id: String(h.datasetId), title: String(h.datasetTitle) });
   }
-  return [...by.values()];
+  return rows.map((r) => r.row);
 }
 
 // --- 2026-12-12: the same basin in the other maps ------------------------------------------------------

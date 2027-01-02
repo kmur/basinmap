@@ -132,8 +132,29 @@ function stopOthers(frame: HTMLElement | null): void {
   });
 }
 
+let webgl: boolean | null = null;
+/** Whether this browser can draw the map at all; asked once. */
+function canDrawMaps(): boolean {
+  if (webgl === null) {
+    try { const c = document.createElement("canvas"); const gl = c.getContext("webgl2") || c.getContext("webgl"); webgl = Boolean(gl); (gl as any)?.getExtension("WEBGL_lose_context")?.loseContext(); }
+    catch (_err) { webgl = false; }
+  }
+  return webgl;
+}
+
+/** 2027-01-02: without WebGL a story's moving map cannot play: its picture stays, the whole text opens below, and the map's address
+ *  leads to the simple map, which works there. A How do I…? tour is the whole site and opens in its own page. */
+function withoutMap(frame: HTMLElement): void {
+  const art = frame.closest("article"), link = art?.querySelector<HTMLAnchorElement>(".story-links a[href]")?.getAttribute("href") || "/";
+  frame.classList.add("still");
+  frame.innerHTML = `<p class="story-nomap" role="status"><strong>This browser cannot play the moving map.</strong> It needs WebGL graphics. The story is written out below; <a href="${esc(link)}">a simple map of the same place</a> opens without it.</p>`;
+  const text = art?.querySelector("details");
+  if (text) text.open = true;
+}
+
 function play(frame: HTMLElement): void {
   stopOthers(frame); // one map at a time
+  if (!canDrawMaps()) { withoutMap(frame); return; }
   const src = frame.getAttribute("data-src") || "";
   frame.classList.add("playing", "loading");
   frame.innerHTML = `<span class="story-loading" role="status">Loading the map…</span><iframe src="${esc(src)}" title="${esc(frame.getAttribute("data-title") || "basinmap.org story")}" loading="eager" allow="fullscreen" allowfullscreen></iframe>`;
@@ -362,10 +383,13 @@ function loadCard(card: HTMLElement): void {
   const map = () => void previews().then((p) => {
     const url = previewFor(p, card.getAttribute("data-story") || "", pic.getAttribute("data-src") || "");
     if (url) pic.style.backgroundImage = `url("${url}")`;
+    else pic.classList.add("none"); // 2027-01-02: no picture at all: words, not a gray field
   });
   const key = pic.getAttribute("data-occ");
   if (!key) { map(); return; }
+  const late = setTimeout(map, 3000); // 2027-01-02: GBIF is slow: the story's map stands there until the photo comes
   void record(key).then((occ) => {
+    clearTimeout(late);
     const got = cardPhotoHtml(occ, Number(pic.getAttribute("data-media") || 0));
     if (!got) { map(); return; }
     pic.innerHTML = got.img;

@@ -43,6 +43,21 @@ export const FILMS: Record<string, Film> = {
   },
 };
 
+/** 2027-01-02: the buttons of a question after an answer: the chosen one stays pressed, and both it and the right one say in words
+ *  and by a sign what they are, so that no one has to tell two colors apart. */
+export function guessLabel(label: string, chosen: boolean, right: boolean): string {
+  return right ? `✓ ${label}${chosen ? " (your answer, right)" : " (right answer)"}` : chosen ? `✗ ${label} (your answer)` : label;
+}
+export function markGuesses(buttons: HTMLElement[], chosen: HTMLElement, isRight: (b: HTMLElement) => boolean): void {
+  for (const b of buttons) {
+    const label = (b.dataset.label ??= b.textContent || "");
+    b.textContent = guessLabel(label, b === chosen, isRight(b));
+    b.setAttribute("aria-pressed", String(b === chosen));
+    b.classList.toggle("right", isRight(b));
+    b.classList.toggle("wrong", b === chosen && !isRight(b));
+  }
+}
+
 /** The picture, controls and chart; the article around it (title, links, share) is the Stories page's. */
 export function filmHtml(id = "club-lagoon"): string {
   const film = FILMS[id] || FILMS["club-lagoon"];
@@ -193,6 +208,7 @@ export function initFilm(root: HTMLElement): (() => void) | null {
     const guess = b.getAttribute("data-film-guess");
     if (guess !== null) {
       q("[data-film-answer]").textContent = spec.guesses[Number(guess)]?.[1] || "";
+      markGuesses([...film.querySelectorAll<HTMLElement>("[data-film-guess]")], b, (x) => /^Yes\b/.test(spec.guesses[Number(x.dataset.filmGuess)]?.[1] || ""));
       return;
     }
     const what = b.getAttribute("data-film-do");

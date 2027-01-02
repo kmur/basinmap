@@ -36,3 +36,12 @@ test("fish references are for fishes only", () => {
   const s = referencesHtml({ key: "8VK59", name: "Caridina caerulea", iucn: "VU" }, false, esc);
   assert.doesNotMatch(s, /FishBase|Catalog of Fishes/); assert.match(s, /gbif\.org\/taxon\/8VK59/);
 });
+
+import { molluscaLinks } from "../src/frontend/taxonlinks.ts";
+test("mussels link to MolluscaBase and WoRMS by AphiaID only, never by name (2027-01-02)", () => {
+  assert.deepEqual(molluscaLinks(857305).map((l) => l.url), ["https://www.molluscabase.org/aphia.php?p=taxdetails&id=857305", "https://www.marinespecies.org/aphia.php?p=taxdetails&id=857305"]);
+  for (const bad of [undefined, null, "", 0, "Epioblasma", "6CMPX", "12 34"]) assert.deepEqual(molluscaLinks(bad), [], String(bad));
+  const ids = JSON.parse(readFileSync(new URL("../src/frontend/data/mollusca-ids.json", import.meta.url), "utf8")), map = ids.ids || ids.species || ids;
+  const nums = Object.values(map).filter((v) => typeof v === "number" || /^\d+$/.test(String(v)));
+  assert.ok(nums.length > 2000 && nums.every((n) => molluscaLinks(n).length === 2));
+});

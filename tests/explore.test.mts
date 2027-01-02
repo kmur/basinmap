@@ -350,3 +350,19 @@ test("the dots of a family can be colored by genus or by species, as asked", asy
   assert.ok(k.slice(2).every((e: any) => e.color === X.OTHER_SPECIES_COLOR));
   assert.deepEqual(X.assignSpeciesKeyHere(rows, new Map(), new Map()), X.assignSpeciesKey(rows, new Map()), "nothing counted yet: by the whole map");
 });
+
+import { searchExample } from "../src/frontend/explore.ts";
+import { guessLabel } from "../src/frontend/storyfilm.ts";
+test("the search example comes from the map that is open (2027-01-02)", () => {
+  const ix = { vernacular_order: "ranked", species: [
+    { key: "A", name: "Dreissena polymorpha", family: "Dreissenidae", occurrence_count: 5, vernacular: ["Zebra mussel"] },
+    { key: "B", name: "Unio pictorum", family: "Unionidae", occurrence_count: 9, vernacular: [] }, { key: "C", name: "Unio crassus", family: "Unionidae", occurrence_count: 1, vernacular: [] }] };
+  assert.match(searchExample(ix), /Unionidae$/);
+  assert.equal(searchExample(null), "");
+});
+test("an answer is told in words and signs, not by color alone (2027-01-02)", () => {
+  assert.equal(guessLabel("In the clay", false, true), "✓ In the clay (right answer)");
+  assert.equal(guessLabel("In the clay", true, true), "✓ In the clay (your answer, right)");
+  assert.equal(guessLabel("In a pool", true, false), "✗ In a pool (your answer)");
+  assert.equal(guessLabel("In a pool", false, false), "In a pool");
+});

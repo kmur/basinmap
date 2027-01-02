@@ -285,7 +285,8 @@
 /* 2026-12-26: /papers */
 #pp-form label { display: block; font-weight: 600; margin: 0.3rem 0; }
 #pp-text { width: 100%; box-sizing: border-box; font: inherit; padding: 0.6rem 0.8rem; border: 1px solid var(--border-color); border-radius: 10px; background: #fff; color: var(--text-main); }
-.pp-steps { list-style: none; counter-reset: pp; margin: 0.8rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(11.5rem, 1fr)); gap: 0.8rem; }
+.pp-steps { list-style: none; counter-reset: pp; margin: 0.8rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.8rem; }
+@media (max-width: 760px) { .pp-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); } } @media (max-width: 480px) { .pp-steps { grid-template-columns: 1fr; } }
 .pp-steps li { counter-increment: pp; background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 12px; padding: 0.8rem 0.9rem; }
 .pp-steps h3::before { content: counter(pp) ". "; color: var(--accent); }
 .pp-steps p { margin: 0; font-size: 0.93rem; line-height: 1.45; color: var(--text-muted); }
@@ -448,7 +449,7 @@
 .cp-strip { min-width: 0; }
 .cp-strip h4 { margin: 0 0 0.2rem; font-size: 0.95rem; }
 .cp-line { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr) 4.6rem; gap: 0.6rem; align-items: center; min-height: 1.5rem; font-size: 0.86rem; }
-.cp-who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-muted); }
+.cp-who { overflow-wrap: break-word; color: var(--text-muted); }
 .cp-val { white-space: nowrap; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
 .cp-track { position: relative; height: 1.1rem; border-radius: 4px; background: #f3f6f8; }
 .cp-track i { position: absolute; top: 50%; transform: translateY(-50%); }

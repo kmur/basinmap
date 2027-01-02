@@ -37,7 +37,7 @@ def read(path: Path) -> list[dict]:
             source = line[1:].strip()
             continue
         fish, kind, place, codes, *word = line.split("|")
-        rows.append({"fish": fish, "kind": kind, "place": place.rstrip("*"), "bare": place.endswith("*"), "codes": codes.split(","), "word": word[0] if word else "", "source": source})
+        rows.append({"fish": fish, "kind": kind, "place": place.rstrip("*"), "bare": place.endswith("*"), "codes": codes.split(","), "word": word[0] if word else "", "note": word[1] if len(word) > 1 else "", "source": source})
     return rows
 
 
@@ -45,6 +45,17 @@ def word_of(row: dict) -> str:
     if row["word"]:
         return row["word"]
     return re.sub(r"^(the )?(upper )?(Lake |Laguna de )?|( River| Creek| Lake| Lakes|, .*)+$", "", row["place"]).strip()
+
+
+def steps(a: str, b: str) -> int:
+    """Letters to change, add or drop to get from one word to the other."""
+    row = list(range(len(b) + 1))
+    for i, x in enumerate(a, 1):
+        new = [i]
+        for j, y in enumerate(b, 1):
+            new.append(min(row[j] + 1, new[-1] + 1, row[j - 1] + (x != y)))
+        row = new
+    return row[-1]
 
 
 class Names:
@@ -74,6 +85,16 @@ class Names:
                         return names[0], str(s[0])
         return None
 
+    def lookalikes(self, r: dict) -> list[str]:
+        """2027-01-02: other rivers of the same country that the species name fits as well as the one given: Macrognathus
+        meklongensis stood under the Mekong, as its source has it, and is from the Mae Klong. Only a hint to look again."""
+        tail = lambda s: re.sub(r"(iensis|iense|ensis|ense|anus|ae|i|icus)$", "", s)
+        stem = tail(fold(r["fish"].split()[-1]))
+        own = {fold(x).replace(" ", "") for x in [*re.split(r"[ ,-]+", r["place"] + " " + r["word"]), re.sub(r"^the | River$", "", r["place"])]}
+        best = min(steps(stem, x) for x in own if x)
+        found = {fold(p).replace(" ", "") for _, _, n, c in self.basins if c in {x[:2] for x in r["codes"]} for p in re.split(r", | and | with |: ", n)}
+        return sorted(x for x in found - own if best and len(x) > 4 and steps(stem, x) <= min(best, 1))
+
     def town(self, word: str, codes: list[str]):
         w = fold(word)
         return next((str(t[3]) for t in self.towns if t[2] in codes and w in [fold(t[0]), *map(fold, t[1].split("|"))]), None)
@@ -83,7 +104,7 @@ def main() -> None:
     names, rows = Names(), read(Path(__file__).with_name("named_after.tsv"))
     genera = json.loads((DATA / "genera.json").read_text(encoding="utf-8"))["genera"]
     species = {s[1]: (s[0], s[5]) for g in genera.values() for s in g.get("s", [])}
-    out, sources, places, lost, unknown = [], [], [], [], []
+    out, sources, places, lost, unknown, doubt = [], [], [], [], [], []
     index: dict[str, int] = {}
     for r in rows:
         genus = " " not in r["fish"]
@@ -127,7 +148,9 @@ def main() -> None:
         if r["source"] not in sources:
             sources.append(r["source"])
         k, m = ("", "") if genus else species[r["fish"]]
-        out.append([r["fish"], k, m, index[key], sources.index(r["source"])])
+        out.append([r["fish"], k, m, index[key], sources.index(r["source"]), *(["", r["note"]] if r["note"] else [])])
+        if not genus and r["kind"] == "R" and not r["note"] and (near := names.lookalikes(r)):
+            doubt.append(f"{r['fish']}: {r['place']}, or {', '.join(near)}?")
     # the fishes told of on the river pages under a former name (basin-names.json): the same link from their own pages
     done = {f[0] for f in out}
     for row in json.loads((DATA / "basin-names.json").read_text(encoding="utf-8"))["former"]:
@@ -147,7 +170,7 @@ def main() -> None:
             if "-v" in sys.argv:
                 print("  former:", name, "|", place, "->", basin[2], basin[3], "|", row["said"])
     out.sort()
-    doc = {"schema": "basinmap-named-after/1", "about": "Made by data-pipeline/named_after.py from named_after.tsv; correct it there. places: [the place, its kind, a country to add in words, its page, countries and states, basin, a river's name in our names, its parts (first digits of their Pfafstetter numbers)]; fish: [name, key, map, place, source, what the place is called today].",
+    doc = {"schema": "basinmap-named-after/1", "about": "Made by data-pipeline/named_after.py from named_after.tsv; correct it there. places: [the place, its kind, a country to add in words, its page, countries and states, basin, a river's name in our names, its parts (first digits of their Pfafstetter numbers)]; fish: [name, key, map, place, source, what the place is called today, a note].",
            "sources": sources, "places": places, "fish": out}
     text = json.dumps(doc, ensure_ascii=False, separators=(",", ":")).replace('],["', '],\n["')
     (DATA / "named-after.json").write_text(text + "\n", encoding="utf-8")
@@ -156,6 +179,7 @@ def main() -> None:
         for f, _, _, p, *_ in out:
             print(f"  {f}: {places[p][0]} [{places[p][2]}] -> {places[p][3]} {said.get(places[p][5], '')} {places[p][6:]}")
     print(len(out), "fishes,", len(places), "places")
+    print("the species name is as near to another river of the country, check the type locality:", *doubt, sep="\n  ")
     print("not among our names:", unknown)
     print("only a country or state:", *lost, sep="\n  ")
 

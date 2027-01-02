@@ -114,6 +114,7 @@
         <h3>Our members' fish: make a map from your list</h3>
         <p class="tags">Up to 200 species · species=… · works in any embed size</p>
         <p>Paste scientific names, one per line (or separated by commas), from a fish-room list, a show entry list or a breeding-program list. Synonyms are recognized. The map opens with every species on it; species that are on another basinmap.org map are listed there with a link.</p>
+        <p class="tags" id="club-lists">The names below are an example, a list of killifishes. Others: <button type="button" class="btn btn-small btn-ghost" data-club="0">Killifishes</button> <button type="button" class="btn btn-small btn-ghost" data-club="1">Cichlids</button> <button type="button" class="btn btn-small btn-ghost" data-club="2">Tetras</button> <button type="button" class="btn btn-small btn-ghost" data-club="3">Livebearers</button></p>
         <textarea id="club-names" aria-label="Scientific names, one per line" rows="7" style="width:100%;font:inherit;padding:0.5rem;border:1px solid var(--border);border-radius:6px">Aphyosemion australe
 Fundulopanchax gardneri
 Nothobranchius rachovii
@@ -222,7 +223,7 @@ Jordanella floridae</textarea>
           <tr><th><code>title</code></th><td>A title for the credit line and for screen readers.</td></tr>
           <tr><th>Layers button</th><td>Put <code>controls=layers</code> in the <code>view</code> link, for example <code>[basinmap view="https://basinmap.org/?controls=layers" genus="Tropheus"]</code>: visitors can change the basin coloring and the background map.</td></tr>
           <tr><th><code>species</code>, <code>genus</code>, <code>family</code></th><td>Show only that group, for example <code>[basinmap genus="Fundulopanchax"]</code> or <code>[basinmap species="Aphyosemion australe"]</code>. The map zooms to its records unless <code>view</code> sets a position.</td></tr>
-          <tr><th><code>dataset</code></th><td>Which map: <code>default</code> (killifishes), <code>cichlidae</code>, <code>invasive-watch</code>, <code>dendrobatidae</code> or <code>melanotaeniidae</code>.</td></tr>
+          <tr><th><code>dataset</code></th><td>Which map, by its name in our addresses, for example <code>default</code> (killifishes), <code>cichlidae</code>, <code>unionida</code> (freshwater mussels) or <code>freshwater-mammals</code>.<div id="sc-datasets"></div></td></tr>
           <tr><th><code>color</code></th><td>(<code>colour</code> works too.) How record dots are colored: <code>family</code>, <code>genus</code> (the 10 most recorded genera in view) or <code>one</code>. Left out, the map's own default is used.</td></tr>
         </tbody>
       </table>
@@ -254,7 +255,7 @@ Jordanella floridae</textarea>
 
       <h2 id="oembed">Other platforms (oEmbed)</h2>
       <p>Editors that read <a href="https://oembed.com/">oEmbed</a> can turn a basinmap.org link into a map by themselves. The endpoint is
-        <code>https://basinmap.org/api/oembed?url=&lt;map link&gt;</code> (JSON; optional <code>maxwidth</code> and <code>maxheight</code>).</p>
+        <code>https://basinmap.org/api/oembed?url=&lt;map link&gt;</code> (JSON; optional <code>maxwidth</code> and <code>maxheight</code>).<span id="oembed-here"></span></p>
 
       <h2 id="api">Steering the map from your page</h2>
       <p>An embedded map sends messages to the page around it with <code>window.postMessage</code>, so a page can react, for example by showing its own text about the basin a visitor clicked. Messages carry public map data only.</p>
@@ -584,6 +585,25 @@ window.addEventListener("message", (e) =&gt; {
           }
           return "";
         }
+        // 2027-01-02: a list for each kind of club, not for killifish keepers only
+        var CLUB_LISTS = [["Aphyosemion australe", "Fundulopanchax gardneri", "Nothobranchius rachovii", "Aplocheilus lineatus", "Epiplatys dageti", "Pachypanchax playfairii", "Jordanella floridae"],
+          ["Apistogramma cacatuoides", "Pterophyllum scalare", "Symphysodon aequifasciatus", "Amatitlania nigrofasciata", "Tropheus moorii", "Neolamprologus brichardi"],
+          ["Paracheirodon axelrodi", "Paracheirodon innesi", "Hemigrammus erythrozonus", "Hyphessobrycon megalopterus", "Gymnocorymbus ternetzi"],
+          ["Poecilia reticulata", "Poecilia velifera", "Xiphophorus maculatus", "Xiphophorus hellerii", "Ameca splendens", "Heterandria formosa"]];
+        if (!/^(www\.)?basinmap\.org$/.test(location.hostname)) document.getElementById("oembed-here").textContent = " All addresses on this page are those of the public site, basinmap.org, because code pasted into other sites should point there. You are reading a test copy; it answers at its own address as well.";
+        document.getElementById("club-lists").addEventListener("click", function (e) {
+          var b = e.target.closest("[data-club]");
+          if (b) document.getElementById("club-names").value = CLUB_LISTS[Number(b.getAttribute("data-club"))].join("\n");
+        });
+        // the maps a shortcode can name, from the list the site itself reads
+        fetch("/api/config").then(function (r) { return r.ok ? r.json() : {}; }).then(function (cfg) {
+          return fetch(String((cfg && cfg.public_data_url) || "").replace(/\/+$/, "") + "/releases/datasets.json");
+        }).then(function (r) { return r.json(); }).then(function (d) {
+          var all = (d.datasets || []).slice().sort(function (a, b) { return String(a.title).localeCompare(String(b.title)); });
+          if (all.length < 6) return;
+          document.getElementById("sc-datasets").innerHTML = "<details><summary>All " + all.length + " maps and their names for the shortcode</summary><ul>"
+            + all.map(function (x) { return "<li><code>" + esc(x.id) + "</code> " + esc(x.title) + "</li>"; }).join("") + "</ul></details>";
+        }).catch(function () { /* the examples in the text stay */ });
         document.getElementById("club-make").addEventListener("click", function () {
           var status = document.getElementById("club-status");
           var lines = document.getElementById("club-names").value.split(/[\n;,]+/).map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 200);

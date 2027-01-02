@@ -22,13 +22,27 @@ function safeUrl(url: string | undefined): string {
   return /^https?:\/\//i.test(u) ? u : "";
 }
 
+/** 2027-01-02: a DOI written into a citation, also with the spaces some sources put round its signs ("https: // doi. org /
+ *  10.1080 / 00222931408693488"). `text` is the citation without it. Nothing is guessed: what is no DOI stays as it was. */
+export function doiInText(text: string): { doi: string; text: string } {
+  const m = /(?:https?\s*:\s*\/\s*\/\s*(?:dx\s*\.\s*)?doi\s*\.\s*org\s*\/|\bdoi\s*:)\s*(10\s*\.\s*\d{4,9}\s*\/\s*(?:[^\s,;]|;(?=\S))+(?:(?:\s*[\/_-]\s*|\s+\.\s*|(?<=\.)\s+(?=[\da-z]))(?:[^\s,;]|;(?=\S))+)*)/i.exec(text);
+  const doi = tidyDoi(m?.[1]);
+  return m && doi ? { doi, text: `${text.slice(0, m.index)}${text.slice(m.index + m[0].length)}`.replace(/\s+/g, " ").replace(/\s+([.,;])/g, "$1").trim() } : { doi: "", text };
+}
+
+/** "10.1234/abc" or "": without prefix, spaces and the full stop of the sentence. */
+export function tidyDoi(raw: string | undefined): string {
+  const doi = String(raw || "").trim().replace(/^https?:\/\/(dx\.)?doi\.org\//i, "").replace(/^doi:/i, "").replace(/\s+/g, "").replace(/[.,;)\]]+$/, (end) => (end.startsWith(")") && /\(/.test(String(raw)) ? ")" : ""));
+  return /^10\.\d{4,9}\/\S+$/.test(doi) ? doi : "";
+}
+
 /** The best link to the description: the page itself, then the DOI, then the reference's own link. */
 export function publishedInUrl(p: PublishedIn | null | undefined): string {
   if (!p) return "";
   const page = safeUrl(p.pageLink);
   if (page) return page;
-  const doi = String(p.doi || "").trim().replace(/^https?:\/\/(dx\.)?doi\.org\//i, "").replace(/^doi:/i, "");
-  if (/^10\.\S+\/\S+$/.test(doi)) return `https://doi.org/${doi}`;
+  const doi = tidyDoi(p.doi) || doiInText(String(p.citation || "")).doi;
+  if (doi) return `https://doi.org/${doi}`;
   return safeUrl(p.link);
 }
 
@@ -43,7 +57,8 @@ export function publishedInLinkLabel(url: string): string {
 /** The citation as plain text, with the page when COL gives one. Empty when there is nothing to show. */
 export function publishedInText(p: PublishedIn | null | undefined): string {
   if (!p) return "";
-  let text = String(p.citation || "").replace(/\s+/g, " ").trim();
+  const all = String(p.citation || "").replace(/\s+/g, " ").trim(), own = doiInText(all);
+  let text = own.doi ? own.text || all : all; // the DOI is the link beside it
   if (!text && p.year) text = `Published ${String(p.year).trim()}`;
   if (!text) return "";
   const page = String(p.page || "").trim();
@@ -57,7 +72,8 @@ export function publishedInHtml(p: PublishedIn | null | undefined, esc: (s: stri
   const url = publishedInUrl(p);
   if (!text && !url) return "";
   const link = url ? ` <a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(publishedInLinkLabel(url))} ↗</a>` : "";
-  return `<span class="orig-desc-label">Original description:</span> ${text ? citedHtml(text, esc, key) : "see the link"}${link}`;
+  const doi = doiInText(String(p?.citation || "")).doi, more = doi && url !== `https://doi.org/${doi}` ? ` <a href="https://doi.org/${esc(doi)}" target="_blank" rel="noopener noreferrer">DOI ↗</a>` : "";
+  return `<span class="orig-desc-label">Original description:</span> ${text ? citedHtml(text, esc, key) : "see the link"}${link}${more}`;
 }
 
 /** The entry for a species key in a ``species_refs.json`` document, or null. */

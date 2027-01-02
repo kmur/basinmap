@@ -28,7 +28,7 @@ export const foldState = (t: any): string => { const p = plain(t); return p.repl
 /** The units a name stands for; a former province is the regions it was cut into. */
 export const statesOf = (names: StateNames | null | undefined, text: any): string[] => { const hit = names && s(text) ? names[foldState(text)] : ""; return typeof hit === "string" && hit ? hit.split(" ") : []; };
 
-const CAPTIVE = /\baquari(um|a|o|en)\b|\bcaptiv|\bhatcher(y|ies)\b|\bfish farm\b|\bpet (shop|store|trade)\b|\bimported\b|\bzoo\b|\bbred in\b|\bcultured\b/i;
+const CAPTIVE = /\baquari(um|ums|a|o|en|enfische)\b|\b(akvari(um|et)|aquariumvis|acuario|akwarium|nachzucht)\b|^\s*imports?\s*$|\b(exporter|importer|dealer)s?\b|\bornamental fish\b|\bpetshop\b|\buniversity collection\b|\bcaptiv|\bhatcher(y|ies)\b|\bfish farm\b|\bpet (shop|store|trade)\b|\bimported\b|\bzoo\b|\bbred in\b|\bcultured\b/i;
 const NOWHERE = /^(unknown|unspecified|not (recorded|stated|given|known|available|specified)|no (data|locality|precise|specific|exact|info)|none|n a|na|(sin|sem) |sans |inconnu|desconocid|ohne|unbekannt|see |locality|without)/;
 
 /** The Brussels museum writes "region;country;;colony;place": the place is the last part. "env. de Léopoldville" is Léopoldville. */
@@ -374,6 +374,9 @@ async function closestArea(p: NoPoint, look: Lookups, o: { careful: Care; countr
   const on = { p: p.locality, c: p.code, g: Number(p.key) || undefined }, code = countryOf(on);
   const border = o.careful === "country" || p.held ? null : borderArea(p, o.country);
   if (!code) return border;
+  // 2027-01-02: "Monterey, USA" under Mexico: the label ends with another country than the record. Which is right is not for us to say
+  const last = p.locality.split(/[,;]/), ends = last.length > 1 && code === p.code ? [...new Set(countriesIn(last[last.length - 1].replace(/\bU\.?S\.?A?\.?(?=\W|$)/, "United States")))] : [];
+  if (ends.length === 1 && ends[0] !== code && !p.held && o.careful !== "country") return { tier: "country", ids: [code], code, label: o.country(code), how: `The label ends with ${o.country(ends[0])}, the record says ${o.country(code)}. Which is right is not settled, so no closer place is shown.`, quote: o.careful === "basin" ? "" : p.locality };
   const country: Area = { tier: "country", ids: [code], code, label: o.country(code), how: code === p.code ? "The record names only the country." : "The country where the place on the label lies today." };
   if (o.careful === "country") return { ...country, how: "", placed: Boolean(p.words) };
   const known = placeOn(on);
@@ -436,7 +439,14 @@ const FAR_AWAY = 1500; // km
  *  at least four times as many. They are told, not shaded. `mapped`: records with coordinates by country; `apart`: km between countries. */
 export async function strayCountries(groups: AreaGroup[], mapped: Record<string, number>, apart: (a: string[], b: string[]) => Promise<number>): Promise<AreaGroup[]> {
   const out: AreaGroup[] = [];
+  const total = groups.reduce((a, g) => a + g.records, 0) + Object.values(mapped).reduce((a, b) => a + b, 0);
   for (const g of groups) {
+    // 2027-01-02: a certain place can be far from the animal's home too: discus "from" Durban. A country with a tenth of the records at most, none mapped there
+    const there = groups.filter((x) => x.area.code === g.area.code).reduce((a, x) => a + x.records, 0);
+    if (g.placed && !mapped[g.area.code] && total >= 30 && there <= total * 0.1) {
+      const main = [...new Set([...groups.map((x) => x.area.code), ...Object.keys(mapped)])].filter((c) => (mapped[c] || 0) + groups.filter((x) => x.area.code === c).reduce((a, x) => a + x.records, 0) > total * 0.1);
+      if (main.length && (await apart([g.area.code], main).catch(() => 0)) > FAR_AWAY) { out.push(g); continue; }
+    }
     if (g.placed || g.records > 2 || (g.area.tier === "country" && g.area.ids.length > 1) || mapped[g.area.code]) continue;
     const rest = groups.filter((x) => x !== g && x.area.code !== g.area.code), n = rest.reduce((a, x) => a + x.records, 0) + Object.values(mapped).reduce((a, b) => a + b, 0);
     if (groups.some((x) => x !== g && x.area.code === g.area.code) || n < 4 * g.records) continue;
@@ -483,7 +493,7 @@ export function otherFishHtml(key: string, list: NoPoint[], country: (code: stri
 }
 
 /** What is told of the stray ones instead of a shade. */
-export const strayHtml = (stray: AreaGroup[], esc: (v: any) => string): string => stray.map((g) => `<p class="muted-note">Not shaded: ${esc(many(g.records, "record"))} from ${esc(g.area.label)}, with no closer place and far from all the others. Probably a mistake in the record. ${g.keys.filter((k) => /^\d+$/.test(k)).map((k) => `<a href="https://www.gbif.org/occurrence/${k}" target="_blank" rel="noopener">GBIF record ↗</a>`).join(" ")}</p>`).join("");
+export const strayHtml = (stray: AreaGroup[], esc: (v: any) => string): string => stray.map((g) => `<p class="muted-note">Not shaded: ${esc(many(g.records, "record"))} from ${esc(g.area.label)}${g.quotes.length ? ` (${g.quotes.slice(0, 3).map((q) => `“${esc(q)}”`).join(", ")})` : ""}, ${g.placed ? "far from where nearly all the others are. A kept, sold or released animal, a collection's address or a mistake is as likely as a wild one." : "with no closer place and far from all the others. Probably a mistake in the record."} ${g.keys.filter((k) => /^\d+$/.test(k)).map((k) => `<a href="https://www.gbif.org/occurrence/${k}" target="_blank" rel="noopener">GBIF record ↗</a>`).join(" ")}</p>`).join("");
 
 /** Owner, 2027-01-01: "something like chloropleth shading to reflect more records". The shade is the number of records; how exact an area
  *  is shows in its outline. A country has an outline alone (owner: "a country level highlight doesn't make sense compared with regions"). */
@@ -505,7 +515,7 @@ export function basinRecords(rows: [any, any, any, any?][], groups: AreaGroup[])
 
 /** "4 more records: 3 from aquariums, 1 without a country." */
 export function leftOutLine(list: NoPoint[], homeless: number): string {
-  const captive = list.filter((p) => p.skip === "captive").length, fossil = list.filter((p) => p.skip === "fossil").length, kept = list.filter((p) => p.skip === "kept").length;
-  const parts = [captive ? `${captive} from an aquarium or a hatchery` : "", fossil ? many(fossil, "fossil") : "", kept ? `${kept} from a Brazilian series of 2019 with killifishes of several continents, most likely kept fish` : "", homeless ? `${homeless} without a country` : ""].filter(Boolean);
+  const inCare = list.filter((p) => p.skip === "captive"), captive = inCare.length, words = [...new Set(inCare.map((p) => p.locality).filter(Boolean))].slice(0, 4), fossil = list.filter((p) => p.skip === "fossil").length, kept = list.filter((p) => p.skip === "kept").length;
+  const parts = [captive ? `${captive} from an aquarium, a hatchery, a dealer or a collection${words.length ? ` (${words.map((w) => `“${w}”`).join(", ")})` : ""}` : "", fossil ? many(fossil, "fossil") : "", kept ? `${kept} from a Brazilian series of 2019 with killifishes of several continents, most likely kept fish` : "", homeless ? `${homeless} without a country` : ""].filter(Boolean);
   return parts.length ? `Not shown: ${parts.join(", ")}.` : "";
 }

@@ -1,6 +1,6 @@
 // 2026-12-31: what the search boxes share when a name is a river and a fish at once, or nothing of ours: the reaches of a river
 // of the very name typed, orders and families that authors split, and fishes that have no map. Pure; tested in tests/searchhelp.test.mts.
-import { basinItems, type BasinNames } from "./basinnames.ts";
+import { basinItems, riverWords, type BasinNames } from "./basinnames.ts";
 import { fold, type GsItem } from "./globalsearch.ts";
 import { outside } from "./outside.ts";
 import { SCOPE_TEXT } from "./specieslink.ts";
@@ -13,21 +13,39 @@ export const riverOf = (label: string): string => fold(String(label).replace(/: 
 
 /** Does a row of the river search bear the name typed: in its own name, or in the river a US watershed lies on ("Upper Suwannee and Alapaha",
  *  "Suwannee · FL, GA") or the region a reach is known by ("Pantanal · …")? */
-export const bearsRiver = (h: { label: string; detail: string }, q: string): boolean => { const w = fold(q); return Boolean(w) && (riverOf(h.label) === w || riverOf(String(h.detail).split(" · ")[0]) === w); };
+export const bearsRiver = (h: { label: string; detail: string }, q: string): boolean => riverWords(q).some((w) => riverOf(h.label) === w || riverOf(String(h.detail).split(" · ")[0]) === w);
 
 /** "sturgeon", "trout": what kinds of fishes are called, in the last word of their everyday names. Rivers are called so too, but the reader means the fish. */
 export const fishWord = (q: string, names: string[]): boolean => { const w = fold(q); return Boolean(w) && names.some((n) => { const f = fold(n); return f.endsWith(` ${w}`) && !/ (d[aeo]s?|del|of|the|rio|river) \S+$/.test(f); }); };
 
+/** 2027-01-02: a US basin has its watershed's name; found by its river, it says the river first: "Guadalupe (Middle Guadalupe and Lower San Antonio)". */
+const byRiver = (h: GsItem, words: string[]): GsItem => {
+  const [river, ...rest] = String(h.detail).split(" · ");
+  return !words.includes(riverOf(h.label)) && words.includes(riverOf(river)) && !fold(h.label).startsWith(`${fold(river)} `) ? { ...h, label: `${river} (${h.label})`, detail: rest.join(" · ") } : h;
+};
+
+/** Is it one basin under two labels? */
+export const sameRow = (a: GsItem, b: GsItem): boolean => (a.act.id && b.act.id ? String(a.act.id) === String(b.act.id) && a.small === b.small : a.act.url && b.act.url ? a.act.url === b.act.url : a.label === b.label);
+
 /** Rivers whose reaches bear the name typed, one reach of each river, to stand above fishes named after them ("Suwannee bass"). */
 export function reachesNamed(names: BasinNames | null, q: string, country: (cc: string) => string, fishes: string[], most = 3): GsItem[] {
-  const want = fold(q);
-  if (want.length < 3 || fishWord(q, fishes)) return [];
+  const words = riverWords(q).filter((w) => w.length >= 3); // 2027-01-02: "Guadalupe River" is the Guadalupe
+  if (!words.length || fishWord(q, fishes)) return [];
   const seen = new Set<string>();
   return basinItems(names, q, "06", 12, country).filter((h) => {
     if (h.small || !bearsRiver(h, q)) return false;
-    const river = riverOf(h.label) === want ? String(h.detail).split(" · ")[0] : want;
+    const river = words.includes(riverOf(h.label)) ? String(h.detail).split(" · ")[0] : `${words[0]} ${h.at?.[0] || ""}`;
     return !seen.has(river) && Boolean(seen.add(river));
-  }).slice(0, most).map((h) => ({ ...h, best: 1 }));
+  }).slice(0, most).map((h) => ({ ...byRiver(h, words), best: 1 }));
+}
+
+/** 2027-01-02: "Guadalupe River Texas", "Rio Negro, Argentina": the rivers of that name in that state or country, the nearest in name first. `said`:
+ *  groupplace.ts riverAndWhere, which reads the place at the end of the line. */
+export function riversThere(names: BasinNames | null, said: { river: string; code: string } | null, country: (cc: string) => string, limit = 3): GsItem[] {
+  if (!names || !said) return [];
+  const all = basinItems(names, said.river, "06", 60, country).filter((h) => h.at?.includes(said.code));
+  const named = all.filter((h) => bearsRiver(h, said.river));
+  return (named.length ? named : all).slice(0, limit).map((h) => ({ ...byRiver(h, riverWords(said.river)), best: 1 }));
 }
 
 /** "Mekong at Pakse": the river and the town of a line that could also be read as a group of fishes in a place. */

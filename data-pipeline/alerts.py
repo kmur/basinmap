@@ -85,7 +85,7 @@ def find_new_pairs(previous: Optional[Dict[str, Any]], version: str, level: int,
             if not key or key in had:
                 continue
             est = sp.get("est") or {}
-            griis_cc = sorted(cc for cc in countries if cc in (griis_species.get(key) or {}))
+            griis_cc = sorted(cc for cc in countries if (e := (griis_species.get(key) or {}).get(cc)) is not None and not e.get("only") and e.get("em") not in ("native", "native and introduced", "uncertain"))
             alerts.append({
                 "hybas_id": str(hid),
                 "basin_name": (p.get("basin") or {}).get("basin_name", ""),

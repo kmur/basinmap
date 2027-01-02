@@ -13,6 +13,7 @@
 // The words follow the coverage, not Chao1: tried on real basins, Chao1 called the Potomac (10,064 records, 18 species
 // from one record and 4 from two) less complete than the Nyong in Cameroon (1,224; 24 and 24), because it hangs on a
 // handful of rare species. It is given as a range of what may be missing. The bands (99%, 95%) are ours.
+import { counted } from "./count.ts"; // 2027-01-02
 
 export const LEAST_RECORDS = 50;
 export const LEAST_SPECIES = 5;
@@ -74,12 +75,12 @@ export function completenessText(c: Completeness | null): string {
 /** For those who want to know how; "" when there is no estimate. */
 export function completenessMethod(c: Completeness | null): string {
   if (!c) return "";
-  return `Estimated from how many species have been recorded only once (${num(c.once)}) or twice (${num(c.twice)}) among ${num(c.records)} records: many such species mean that more are still unseen. `
+  return `Estimated from how many species have been recorded only once (${num(c.once)}) or twice (${num(c.twice)}) among ${counted(c.records, "record")}: many such species mean that more are still unseen. `
     + `Sample coverage ${c.coverage >= 1 ? "100" : Math.min(99.9, c.coverage * 100).toFixed(1)}% (Chao and Jost 2012); Chao1 estimate at least ${num(Math.round(c.likely))} species, 95% interval ${num(Math.round(c.low))} to ${num(Math.round(c.high))} (Chao 1984, 1987). `
     + "It treats every record as a separate find, but one survey can give many, and a wrong identification looks like a rare species. Read it as a guide. It covers only the groups on our maps, at any time since records began.";
 }
 
-export function completenessHtml(c: Completeness | null, esc: (s: any) => string): string {
-  const how = completenessMethod(c);
+export function completenessHtml(c: Completeness | null, esc: (s: any) => string, leftOut = ""): string {
+  const how = [completenessMethod(c), c && leftOut].filter(Boolean).join(" ");
   return `<div class="complete"><p>${esc(completenessText(c))}</p>${how ? `<details><summary>How this is estimated</summary><p>${esc(how)}</p></details>` : ""}</div>`;
 }
