@@ -79,7 +79,7 @@ export function completenessMethod(c: Completeness | null): string {
     + "It treats every record as a separate find, but one survey can give many, and a wrong identification looks like a rare species. Read it as a guide. It covers only the groups on our maps, at any time since records began.";
 }
 
-export function completenessHtml(c: Completeness | null, esc: (s: any) => string): string {
-  const how = completenessMethod(c);
+export function completenessHtml(c: Completeness | null, esc: (s: any) => string, leftOut = ""): string {
+  const how = [completenessMethod(c), c && leftOut].filter(Boolean).join(" ");
   return `<div class="complete"><p>${esc(completenessText(c))}</p>${how ? `<details><summary>How this is estimated</summary><p>${esc(how)}</p></details>` : ""}</div>`;
 }

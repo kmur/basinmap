@@ -584,6 +584,19 @@ def not_its_own(listed: list, countries: Counter) -> list:
     return [c for c in listed if c in LARGE or not n or countries[c] < OWN_SHARE * n]
 
 
+# 2027-01-02: what the checklists say beyond "listed" (griis_scope.py): "~" native and introduced, "?" origin uncertain,
+# "@199" listed for islands only (their basins' numbers start with 199), "@8" for Alaska only
+SCOPE = json.loads((Path(__file__).parents[1] / "src/frontend/data/griis-scope.json").read_text(encoding="utf-8"))
+
+
+def national_code(key: str, cc: str, entry: dict) -> str:
+    only = entry.get("only") or SCOPE["only"].get(key, {}).get(cc)
+    if only:
+        return cc + ("@8" if only == ["Alaska"] else "@199")
+    em = entry.get("em") or SCOPE["means"].get(key, {}).get(cc, "")
+    return cc + ("~" if em == "native and introduced" else "?" if em == "uncertain" else "!" if entry.get("invasive") else "")
+
+
 # the Catalogue of Life gives these no fresh water, yet they live in rivers
 FRESH = {"Eucyclogobius newberryi", "Gobiosoma bosc", "Mugilogobius abei", "Leptocottus armatus", "Hypseleotris leuciscus", "Notarius neogranatensis", "Pungitius polyakovi", "Giuris laglaizei", "Kyataphisa nenga", "Eleotris belizianus"}
 
@@ -628,7 +641,7 @@ def main() -> None:
                 if not s.get("occurrence_count") and not listed:
                     continue
                 name = USUAL.get(s["name"]) or common_name(s.get("vernacular"), s["name"])
-                places = " ".join(sorted(cc + ("!" if (listed[cc] or {}).get("invasive") else "") for cc in not_its_own(list(listed), Counter((info.get(str(r[0])) or ["", ""])[1] for r in basins["species"].get(s["key"], [])))))
+                places = " ".join(sorted(national_code(s["key"], cc, listed[cc] or {}) for cc in not_its_own(list(listed), Counter((info.get(str(r[0])) or ["", ""])[1] for r in basins["species"].get(s["key"], [])))))
                 if (name or places) and (s["key"] not in out or len(places) > len((out[s["key"]] + ["", ""])[1])):
                     out[s["key"]] = [name, places] if places else [name]
     for k, where in strays({k: p for k, p in basins_of.items() if p and k in names}, names).items():
@@ -640,7 +653,7 @@ def main() -> None:
     for k in names:
         if names[k] in COAST:
             out[k] = (out.get(k, [""]) + ["", ""])[:3] + [1]
-    doc = {"schema": "basinmap-species-lite/1", "about": "key: [everyday name, GRIIS countries (! = invasive), parts of the world where it is a stray, by HydroBASINS region (! = in five basins or more), 1 = lives only in the sea (environments.py)]. Made by data-pipeline/species_lite.py.",
+    doc = {"schema": "basinmap-species-lite/1", "about": "key: [everyday name, GRIIS countries (! = invasive, ~ = native and introduced, ? = origin uncertain, @199 = islands only, @8 = Alaska only), parts of the world where it is a stray, by HydroBASINS region (! = in five basins or more), 1 = lives only in the sea (environments.py)]. Made by data-pipeline/species_lite.py.",
            "species": dict(sorted(out.items()))}
     a.out.write_text(json.dumps(doc, ensure_ascii=False, separators=(",", ":")).replace('],"', '],\n"') + "\n", encoding="utf-8")
     print(len(out), "species", a.out.stat().st_size // 1024, "KB")

@@ -37,6 +37,24 @@ export function typeWords(t: string, jars = 1): string {
   return "Type specimen";
 }
 
+const bare = (s: string) => s.normalize("NFD").replace(/[^A-Za-z]/g, "").toLowerCase();
+/** 2027-01-02: an undated type specimen that may belong to another name. Museums list types under today's name of the species,
+ *  also those of later names that are counted as it now: Paris has the "holotype" of Linnaeus's carp of 1758 from Nordmann, who
+ *  was born in 1803 and is honored in Cyprinus nordmannii Valenciennes, 1842. Two signs, both from the data alone: the collector
+ *  is honored in such a later name (and is no author of this one), or the name is older than 1800, when nobody chose type
+ *  specimens. Neither proves it, and the page says so. */
+export function doubtOf(b: Beginning, s: { authorship: string }): { other: [string, string] | null; early: boolean } | null {
+  const named = yearOf(s.authorship);
+  if (!b.t || !named || b.y || b.e || b.found) return null;
+  const by = new Set(s.authorship.split(/[^\p{L}'’-]+/u).map(bare));
+  const who = b.d ? [] : String(b.w || "").split(/[,&;.\s]+/).map(bare).filter((w) => w.length >= 5 && !by.has(w));
+  const other = (b.in || []).find(([name, a]) => {
+    const last = bare(name.split(" ").pop() || "");
+    return yearOf(a) > named && who.some((w) => last.startsWith(w.slice(0, -1)) && last.length - w.length <= 3 && last.length > w.length - 1);
+  });
+  return other ? { other: [other[0], other[1]], early: named < 1800 } : named < 1800 ? { other: null, early: true } : null;
+}
+
 /** The sentence over the strip. */
 export function leadOf(b: Beginning, named: number): string {
   if (b.found && named > b.found.y) return `Found by ${b.found.y} and named ${WORDS[named - b.found.y] || `${named - b.found.y} years`} later.`;
@@ -90,29 +108,37 @@ export function stripHtml(b: Beginning, s: Today, x: Extras, esc: Esc): string {
   const named = yearOf(s.authorship), home = x.home || "", out: string[] = [];
   const known = x.people ? inAuthority(s.authorship, x.people, s.key, s.name).length > 0 : false;
   if (!b.t && !b.found && !known && !b.after?.length && !b.genus?.length) return "";
+  let aside: string[] = [];
   const gaps: string[] = [], find = b.found, sent = find?.sent;
   if (find) out.push(step(String(find.y), `Found by <strong>${esc(find.by)}</strong>`, [esc(find.place), esc(find.note), sourced(find.sources, esc)]));
   if (b.t) {
-    const year = b.y ? String(b.y) : b.e ? `By ${b.e}` : named ? `By ${named}` : "";
+    const year = b.y ? String(b.y) : b.e ? `By ${b.e}` : "Undated"; // 2027-01-02: it said "By 1758", our conclusion from the year of the name, as if the museum knew
     const page = b.who ? `${home}/collector?who=${encodeURIComponent(b.who[0])}` : "";
     const slip = MISSPELLED.find(([wrong]) => b.w?.includes(wrong)), right = slip ? b.w!.replace(slip[0], slip[1]) : b.w || "";
     const alone = b.w && !/[,&;]| and /.test(b.w), told = Boolean(page && b.by?.some(([, , url]) => home + url === page));
     const one = b.by?.length ? told : b.who && alone;
     const who = !b.w ? "" : b.by?.length ? labeled(b.w, b.by, home, esc) : one ? `<a href="${esc(page)}">${esc(b.who![1])}</a>` : esc(right);
     const place = [b.x ? "" : b.p || "", b.land && x.country ? x.country(b.land) : ""].filter(Boolean).join(", ");
+    const at = out.length;
     if (!sent) out.push(step(year, who ? `${b.d ? "Given by" : "Collected by"} <strong>${who}</strong>` : "Collected", [slip ? `The museum’s record spells it “${esc(b.w)}”.` : "", attributedTo(b.at, home, esc), esc(place), b.now && !b.x ? `${b.now[2] === "documented" ? "Today" : "Probably"} ${esc(b.now[0])}${!b.now[1].includes(b.land || "") && x.country ? `, ${esc(b.now[1].map(x.country).join(" or "))}` : ""}. ${esc(b.now[3])} Source: <a href="${esc((b.now[5].startsWith("/") ? home : "") + b.now[5])}"${b.now[5].startsWith("/") ? "" : ` target="_blank" rel="noopener noreferrer"`}>${esc(b.now[4])}</a>.` : "", b.x ? `We leave the place out here, because the species is threatened or sought after. The map shows the points that GBIF publishes.` : "", page && !one ? `<a href="${esc(page)}">${esc(b.who![1])}</a>` : "", !b.y && b.e ? "The year is when the museum entered it." : ""]));
     if (sent) { /* told with the museum */ } else if (b.d) gaps.push("The museum’s record names who gave these specimens, not who collected them.");
     else if (!b.w) gaps.push("The museum’s record on GBIF does not say who collected it.");
     const code = b.m && b.m.length < 36 ? b.m : "", museum = b.m ? MUSEUMS[b.m] || x.museums?.[b.m] || code : "";
     const number = b.n ? (code && !b.n.toUpperCase().includes(code.toUpperCase()) && code !== "PUC-RS" ? `${code} ${b.n}` : b.n) : "";
-    out.push(step(sent ? esc(sent.when) : "", museum ? `Kept in <strong>${b.mu ? `<a href="${esc(home)}/museum?id=${esc(b.mu[0])}">${esc(museum)}</a>` : esc(museum)}</strong>` : "Kept in a museum", [`${esc(typeWords(b.t, b.l))}.${b.c && b.c > 1 ? ` ${many(b.c, "specimen")} under this number.` : ""}`,
+    out.push(step(sent ? esc(sent.when) : "", museum ? `Kept in <strong>${b.mu ? `<a href="${esc(home)}/museum?id=${esc(b.mu[0])}">${esc(museum)}</a>` : esc(museum)}</strong>` : "Kept in a museum", [`${doubtOf(b, s) ? `Listed by the museum as ${esc(b.t.toLowerCase())}, not confirmed` : esc(typeWords(b.t, b.l))}.${b.c && b.c > 1 ? ` ${many(b.c, "specimen")} under this number.` : ""}`,
       sent ? `Sent by <a href="${esc(home + sent.by[1])}">${esc(sent.by[0])}</a>. ${esc(sent.note)} ${sourced(sent.sources, esc)}` : "", sent && place ? `Place on the label: ${esc(b.p && x.country && b.p.includes(x.country(b.land || "")) ? b.p : place)}` : "",
       b.g && !b.x ? `<a href="https://www.gbif.org/occurrence/${Number(b.g)}" target="_blank" rel="noopener noreferrer">${esc(number || "The record on GBIF")} ↗</a>` : ""]));
+    const doubt = doubtOf(b, s);
+    if (doubt) {
+      aside = out.splice(at); // told after the name, and as what the museum's record says
+      gaps.push(`Not confirmed: the museum’s record lists this specimen as a type under today’s name of the species, without a date and without saying for which name.${doubt.early ? ` In ${named} nobody chose type specimens yet.` : ""}${doubt.other ? ` Its collector is honored in ${doubt.other[0]} (${doubt.other[1].replace(/[()]/g, "")}), a later name that is counted as this species today, so it may be a type of that one.` : ""}`);
+    }
   } else gaps.push("We found no type specimen of it on GBIF, so the story starts with the name.");
   const by = authors(s, x, esc);
   const moved = s.authorship.trim().startsWith("(");
   out.push(step(named ? String(named) : "", by ? `Named by <strong>${by}</strong>` : "Named", [b.o && b.o !== s.name ? `as <em>${esc(b.o)}</em>` : moved ? "in another genus than today’s" : "",
     b.after?.length ? `after ${listed(b.after.map(([n, url]) => `<a href="${esc(home + url)}">${esc(n)}</a>`))}` : "", b.pub ? `in <a href="${esc(home)}/publication?id=${esc(b.pub[0])}">${esc(b.pub[1])}</a>, ${Number(b.pub[2])}` : "", x.paper ? `<a href="${esc(x.paper)}" target="_blank" rel="noopener noreferrer">First description ↗</a>` : ""]));
+  if (aside.length) out.push(...aside);
   const honors = (b.genus || []).map(([n, url, g, who]) => `The genus <em>${esc(g)}</em> (${authorHtml(who, esc, { name: g })}) honors <a href="${esc(home + url)}">${esc(n)}</a>.`).join(" "); // the genus, not this species
   out.push(step("Today", `Known as <strong><em>${esc(s.name)}</em></strong>`, [honors, `${many(s.records, "record")} in ${many(s.basins, "basin")} on this map`, b.was?.length ? `Also placed in ${listed(b.was.map((g) => `<em>${esc(g)}</em>`))} at one time` : ""]));
   const lead = leadOf(b, named);

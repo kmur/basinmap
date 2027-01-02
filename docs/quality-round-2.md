@@ -34,3 +34,39 @@ A note on the tests: many of the reports come from a browser without WebGL graph
 Checked: killifishes, cichlids, sunfishes, silversides, gobies, mammals, mussels, crocodilians, shrimp and crayfishes, each on a desktop and as an
 embedded map, with and without WebGL, five of them on a phone: no script errors, nothing wider than the screen.
 New tests: `tests/round2.test.mts`.
+
+## Pass 2: science, classification, reports
+
+| No. | Finding | State | What was found and done |
+| --- | --- | --- | --- |
+| 9 | Platypus "possibly introduced" in the Murray | Confirmed, fixed | The Australian checklist of GRIIS says "native\|introduced". GBIF has no such value, leaves the field empty, and we read empty as introduced. `griis_scope.py` reads the checklist's own words: 70 species and country pairs say "native and introduced", 30 "uncertain" (`griis-scope.json`). The first no longer make a river's animal "possibly introduced"; the page says that people also brought it to other waters of the country and that the list does not say which. Now "presumed native", 967 records. |
+| 9 | Lists of a part of a country | Confirmed, fixed | GRIIS has own checklists for Hawaii, Alaska, the Azores, Madeira and others, all with the code of the country. 38 species (bluegill, largemouth bass, channel catfish) stood as introduced to the United States or Portugal because of these lists alone. They count there only. |
+| 9 | *Poecilia wingei* in Spain | Intended | On no GRIIS list. Four records of 2022 in the Canary Islands; no publisher states an origin, so "Stated introduced" is empty there, while the river page calls it an uncertain record by our own rule (few records, far from home). Two statements of two sources. |
+| 10 | Carp, "holotype by 1758" of Nordmann | Confirmed, fixed | "By 1758" was our conclusion from the year of the name. Undated types now say "Undated" (2,483 species). Where the collector is honored in a later merged name, or the name is older than 1800, the specimen is shown after the name as "listed by the museum as holotype, not confirmed". Museum data and link are unchanged. Dated later types, such as neotypes, stay as they were. |
+| 10 | What MNHN 0000-3375 is | Uncertain | Most likely a type of *Cyprinus nordmannii* Valenciennes, 1842. Only the museum can settle it. |
+| 11 | GBIF addresses with 33HLW, KTXGM, 33HRJ, 3S5Z9 | Intended | gbif.org/taxon/ with Catalogue of Life keys is GBIF's own address since 2026 (399 of 400 tried were known in the first round). |
+| 11 | IUCN search links | Limitation | We hold no assessment numbers and do not guess them. The search by name works. |
+| 12 | CN for Canada; numbers in place of names | Confirmed, fixed in pass 1 | Translated where the USGS file is read (`areaWords` in `huc8.ts`), nowhere else. |
+| 13 | *Macrognathus meklongensis* and the Mekong | Confirmed, fixed | Our source (ETYFish) itself writes Mekong. The first specimens are from the Khwae Noi, a river of the Mae Klong. Corrected with a note. `named_after.py` now lists every name that fits another river of the same country as well; the other 14 were looked at and stand. |
+| 14 | *Skiffia francesae* open to the climate tool | Confirmed, fixed | The list of sensitive species held CR, EN and VU only. EW is added for all maps and for submissions (12 species). The tool is also kept back by the species' own category and while the list has not loaded; before, a list that failed to load opened it. |
+| 14 | Extinct species (EX) | Intended | No living population to protect. They are not marked sensitive. |
+| 14 | Two names of one tool | Confirmed, fixed | "Similar climates" everywhere. |
+| 15 | Platypus from 1599 | Confirmed, fixed | A placeholder: 46,616 records of the Tasmanian Natural Values Atlas carry December 31, 1599, and 26 of a Japanese museum December 31, 1598. `PLACEHOLDER_DATES` drops them in new builds, `falseyears.ts` corrects the 19 species and 3 basins in the present ones. Other records from before 1700 (Spain's surveys of 1575 to 1581, the fisheries off Newfoundland) are real and stay. |
+| 16 | Potomac without mammals | Not reproduced | The list holds four mammals, all nine basins. |
+| 16 | 33 or 32 mammals | Intended | The baiji is on the map's list and has no usable record. Explained in pass 3. |
+| 17 | *Cyprinus acutidorsalis* twice | Confirmed, fixed | Two entries of the Catalogue of Life by different authors. Not merged, since they are not proved to be one species; their authors now stand beside them (six pairs, `homonyms.ts`). |
+| 17 | 1,632 / 116 or 1,634 / 117 | Confirmed, fixed | Two records whose place is only a country had been taken out on one page. Now on all (`mapsWithout`). |
+| 17 | *Symphysodon* 31 / 30, *Austrolebias* 51 / 50, *Xiphophorus* 29 / 27 / 28, pupfish, *Ameca*, *P. wingei* | Intended, explained | One mapped record outside any river basin; provisional names of the Catalogue, counted on the map and listed apart on the genus page (now said there); records known only by country; strays, which the family tree leaves out and counts under the map. |
+| 17 | *Tropheus moorii* twice at Lake Tanganyika | Not reproduced | One row, in the lake's list and in the search. |
+| 18 | Timeline sentence ignores the filter | Confirmed, fixed | It counts the chosen species and says what the bars show. |
+| 18 | 18,771 and 18,245 records | Intended, explained | 524 not named to a species, 1 of an uncertain species, 1 of a sea fish. Shown with every estimate. |
+| 19 | Aquarium, import, university collection | Confirmed, fixed | Recognized in several languages, listed as not wild with their own words. Certain places far from home (Durban) are told, not shaded. |
+| 19 | "Monterey, USA" under Mexico | Confirmed, fixed | A label that ends with another country than its record gets no place; both are named. |
+| 20 | "livebearer or lampeye" | Intended | In the Catalogue of Life the African lampeyes belong to Poeciliidae. It describes the family, not *Xiphophorus*. |
+| 20 | *P. wingei* freshwater, genus also brackish | Intended | The species' badge is its own; the text is headed "About the genus". |
+| 20 | Desert pupfish endangered or Vulnerable | Confirmed, fixed | The story names United States law and the IUCN Red List apart. |
+| 20 | Gunther in the citation | Intended | The citation is given as its source writes it; the author's name is Günther everywhere else. |
+| 20 | *nigrofascaitus*, "Endlers guppy" | Confirmed, fixed | The first is marked as misspelled in its source; names with brackets are no scientific synonyms. |
+| 20 | *Garcialebias* "is now" *Austrolebias* | Confirmed, fixed | The page tells of the split of 2023 and that the Catalogue of Life does not follow it. |
+
+New tests: `tests/round2science.test.mts`. No map was rebuilt; `species-lite.json`, `named-after.json` and `griis-scope.json` were made anew from the published releases.

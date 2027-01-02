@@ -53,7 +53,7 @@ export function placeLife(maps: MapDoc[], codes: string[], lite: any): PlaceLife
     for (const key of list.keys()) {
       if (doubt.has(key)) why.set(key, doubt.get(key)!);
       else wild.add(key);
-      if (codes.length === 1 && liteOf(lite, key).griis.some((g) => g.replace("!", "") === country)) all.get(key)!.listed = true;
+      if (codes.length === 1 && liteOf(lite, key).griis.some((g) => g.replace("!", "") === country || (g.startsWith(`${country}@`) && code === (g.endsWith("@8") ? "US-AK" : "US-HI")))) all.get(key)!.listed = true;
     }
   }
   const rows = [...all.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));

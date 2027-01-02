@@ -6,7 +6,7 @@
 /** the place, its kind, a country to add in words, its page, countries and states, basin, a river's name in our names, first digits of its parts */
 export type NamedPlace = [string, string, string, string, string[], string, string?, string[]?];
 /** name, key, map, place, source, what the place is called today */
-export type NamedFish = [string, string, string, number, number, string?];
+export type NamedFish = [string, string, string, number, number, string?, string?];
 export interface NamedAfter { sources: string[]; places: NamedPlace[]; fish: NamedFish[] }
 
 type Esc = (s: any) => string;
@@ -26,7 +26,7 @@ export function namedAfterHtml(doc: NamedAfter | null, who: string, country: (co
   if (!doc || !f) return "";
   const [place, , code, url] = doc.places[f[3]];
   const where = code ? ` in <a href="/place?in=${esc(code)}">${esc(country(code))}</a>` : "";
-  return `Named after <a href="${esc(url)}">${esc(bare(place))}</a>${where ? `${place.endsWith(",") ? "," : ""}${where}` : ""}.${f[5] ? ` ${esc(f[5])}` : ""} ${source(doc.sources[f[4]], esc)}`;
+  return `Named after <a href="${esc(url)}">${esc(bare(place))}</a>${where ? `${place.endsWith(",") ? "," : ""}${where}` : ""}.${f[5] ? ` ${esc(f[5])}` : ""}${f[6] ? ` ${esc(f[6])}` : ""} ${source(doc.sources[f[4]], esc)}`;
 }
 
 /** The fishes by the place they are named after, places with the most fishes first. */

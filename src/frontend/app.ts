@@ -52,7 +52,7 @@ import {
   speciesLinks,
   bhlNameUrl,
   isHybrid,
-  bestSynonyms,
+  bestSynonyms, misspelled,
 } from "./explore.js";
 import { publishedInFor, publishedInHtml, publishedInText, publishedInUrl } from "./speciesrefs.js";
 import {
@@ -114,7 +114,7 @@ import { apartHtml, doubtfulInBasin, doubtfulInPlace, againIn, introducedShare, 
 import { PER_MAP, otherHits, otherLink, rankHits, searchOfGroup, shouldSearchOthers, sureHit, withGuesses } from "./crosssearch.js";
 import { guessSpecies } from "./oldpairs.js"; // 2026-12-26
 import { codeNote, codesOf } from "./fishcodes.js"; // 2026-12-26: "L46"
-import { SENSITIVE_ABOUT, sensitiveBadgeHtml, sensitiveByName, sensitiveInfo, sensitiveText, nearestZoom, NEAREST, isBlurred, placesAbout, BLURRED_ABOUT } from "./sensitive.js";
+import { KEPT_BACK, withExtinctInWild, SENSITIVE_ABOUT, sensitiveBadgeHtml, sensitiveByName, sensitiveInfo, sensitiveText, nearestZoom, NEAREST, isBlurred, placesAbout, BLURRED_ABOUT } from "./sensitive.js";
 import { animalOf } from "./terms.js";
 import { citesBadgeHtml, citesLineHtml, citesOf } from "./cites.js";
 import { companions, gbifAround, strayInCountry, toCheckHtml, withFar } from "./recordquality.js";
@@ -189,7 +189,9 @@ import { followsRiver, tiesHtml, toolUse, type Use } from "./ties.js";
 import { ONSET_BASINS, MATCH_ABOUT, MATCH_WARNING, CLIMATE_PATH, DEFAULT_BASE, RECORDED_COLOR, SCORE_COLORS, SOURCE_COLOR, climateMatch, matchCsv, matchLayer, matchRows, matchSummary, parseClimate, regionCounts, regionOf, sourceBasins, REGION_DEFAULT_NOTE, defaultRegions, regionStats } from "./climatematch.js";
 import { SPREAD_ABOUT, SPREAD_BANDS, SPREAD_UNDATED, SpreadBasin, spreadBasins, spreadByDecade, spreadColor, spreadExpression, spreadOutline, SPREAD_DOT_RADIUS, spreadRange, spreadStats } from "./spread.js";
 import { ALERTS_ABOUT, alertRowHtml, alertsSummary, filterAlerts } from "./alertsview.js";
-import { GRIIS_ABOUT, GRIIS_SOURCE, griisBadgeHtml, griisElsewhereBadgeHtml, griisElsewhereText, griisForCountries, griisPlaces, griisSameContinent, griisSummary, griisText } from "./griis.js";
+import { trueFirst, trueYears } from "./falseyears.js";
+import { sameNameHtml } from "./homonyms.js";
+import { GRIIS_ABOUT, GRIIS_SOURCE, griisBadgeHtml, griisElsewhereBadgeHtml, griisElsewhereText, griisForCountries, griisPlaces, griisSameContinent, griisSummary, griisText, withScope } from "./griis.js";
 import { statusOf, ESTABLISHMENT_ABOUT, ESTABLISHMENT_SOURCE, INTRODUCED_VALUES, introducedRecords, introducedSpecies, statusBadgeHtml, statusText } from "./establishment.js";
 import {
   BASIS_OPTIONS,
@@ -214,7 +216,7 @@ import { fillCoverage, reasonOf, unmapped } from "./coverage.js"; // 2026-12-31
 import { AREAS_NOTE, CAREFUL_NOTE, basinRecords, heartOf, largestRing, SHADES, WITHHELD, WITHHELD_NOTE, otherFish, otherFishHtml, shadeOf, areaOf, areasHtml, gap, groupAreas, leftOutLine, meet, noPoint, riversOf, placesOf, strayCountries, strayHtml, townKey, townsOf, withoutPoint, type Area, type AreaGroup, type Care, type Lookups, type NoPoint, type Rivers } from "./unmapped.js"; // 2027-01-01
 import { placeShapes, shapesById, viewOf as viewOfShapes, type Ring } from "./minimap.js";
 import { usePlaces } from "./labelplaces.js";
-import { basinsWithout, colorsWithout, entryWithout, guessedBinsClause, guessedClause, guessedNoteHtml, guessedNow, guessedPlaces, isGuessedPlace, propsWithout, rowsWithout, GUESSED_FROM } from "./guessedplaces.js"; // 2026-12-31
+import { mapsWithout, basinsWithout, colorsWithout, entryWithout, guessedBinsClause, guessedClause, guessedNoteHtml, guessedNow, guessedPlaces, isGuessedPlace, propsWithout, rowsWithout, GUESSED_FROM } from "./guessedplaces.js"; // 2026-12-31
 import { farBadgeHtml, farClause, farNoteHtml, farProvenanceHtml } from "./farrecords.js";
 import { type ListBasin, checklistOpen, closeChecklist, initChecklist, openChecklist } from "./checklistpanel.js";
 import { foldRenamed, mergeChecklists, mergedCounts, shortTitle, watchBadgeHtml, watchListKeys } from "./basinmerge.js";
@@ -763,7 +765,7 @@ async function fetchJsonWithTimeout(url: string, timeoutMs: number): Promise<any
     if (!resp.ok) {
       throw new Error(`HTTP ${resp.status} for ${url}`);
     }
-    return await resp.json();
+    return withExtinctInWild(url, trueYears(url, await resp.json()));
   } finally {
     clearTimeout(timer);
   }
@@ -865,6 +867,7 @@ function renderBasinScalars(props: BasinScalarProperties, levelKey: string): voi
   const p: any = props;
   const temp = p.env_air_temp_c;
   const precip = p.env_precip_mm;
+  const firstYear = trueFirst(props.hybas_id, String(state.dataset?.id || ""), props.min_year); // 2027-01-02: no placeholder dates (falseyears.ts)
   const climate = temp !== undefined && temp !== null && temp !== ""
     ? `<div class="metric-tile"><div class="metric-label">Climate (annual)</div><div class="metric-value">${escapeHtml(formatNumber(Number(temp)))} °C${precip !== undefined && precip !== null && precip !== "" ? ` · ${escapeHtml(formatNumber(Number(precip)))} mm` : ""}</div></div>`
     : "";
@@ -884,7 +887,7 @@ function renderBasinScalars(props: BasinScalarProperties, levelKey: string): voi
       <div class="one-map">
       ${embedMode ? "" : `<h3 class="this-map-head">On this map: ${escapeHtml(state.dataset ? state.dataset.title : "its species")}</h3>`}
       <p class="basin-summary">${escapeHtml(basinSummary({ records: props.occurrence_count, species: props.species_count, threatened: props.threatened_count,
-    introduced: p.introduced_species, minYear: props.min_year, maxYear: props.max_year }))}</p>
+    introduced: p.introduced_species, minYear: firstYear, maxYear: props.max_year }))}</p>
       <p id="card-without" class="basin-summary"></p>
       </div>
       ${ecoregionLineHtml((props as any).env_ecoregion)}
@@ -911,7 +914,7 @@ function renderBasinScalars(props: BasinScalarProperties, levelKey: string): voi
       </div>` : ""}
       <div class="metric-tile one-map">
         <div class="metric-label">Year span</div>
-        <div class="metric-value">${props.min_year ? `${escapeHtml(props.min_year)}&ndash;${escapeHtml(props.max_year)}` : "undated"}</div>
+        <div class="metric-value">${firstYear ? `${escapeHtml(firstYear)}&ndash;${escapeHtml(props.max_year)}` : "undated"}</div>
       </div>
       <div class="metric-tile every-map">
         <div class="metric-label">Records, all fishes</div>
@@ -6344,7 +6347,9 @@ function coRecordedTables(doc: any, row: any): any[] {
 }
 
 function griisWord(g: any): string {
-  return g ? (g.invasive ? "invasive" : "introduced") : "";
+  if (!g) return "";
+  const word = g.also === "native" ? "native and introduced" : g.also ? "origin uncertain" : g.invasive ? "invasive" : "introduced";
+  return g.only ? `${word} (${g.only.join(", ")} only)` : word;
 }
 
 /** 2026-12-13: the species report's extras, loaded before the report is built: the climate of the basin with
@@ -6397,7 +6402,7 @@ function speciesReportUrl(key: any, map: string = ""): string | undefined {
 
 function speciesNameLink(key: any, name: string): string {
   if (key !== undefined && key !== null && state.rowByKey.has(String(key))) {
-    return `<button type="button" class="link-btn sp-link" data-sp-page="${escapeHtml(String(key))}" title="Species page"><em>${escapeHtml(name)}</em></button>`;
+    return `<button type="button" class="link-btn sp-link" data-sp-page="${escapeHtml(String(key))}" title="Species page"><em>${escapeHtml(name)}</em></button>${sameNameHtml(key, escapeHtml)}`;
   }
   return `<em>${escapeHtml(name)}</em>`;
 }
@@ -6698,7 +6703,7 @@ function loadSpeciesMaps(): Promise<any> {
     speciesMapsLoading = fetchJsonWithTimeout(resolveDataUrl(state.publicDataUrl, "/releases/species-maps.json"), 6000)
       .then((doc: any) => (doc && doc.schema === "basinmap-species-maps/1" ? doc : null))
       .catch(() => null)
-      .then((doc: any) => { speciesMapsDoc = doc; return doc; });
+      .then(async (doc: any) => { speciesMapsDoc = mapsWithout(doc, await guessedPlaces()); return speciesMapsDoc; }); // 2027-01-02: the same numbers as the species' own report
   }
   return speciesMapsLoading;
 }
@@ -14134,7 +14139,7 @@ function speciesInfoHtml(row: any, withPageButton = true): string {
       ${commonNamesHtml(row)}
       ${splitNameNote(String(row.name)) ? `<div class="muted-note">${escapeHtml(splitNameNote(String(row.name)))}</div>` : ""}
       ${codesHtml(row)}
-      ${syn.length ? `<div class="muted-note">Also known as: ${syn.map((n: string) => synonymHtml(n)).join(", ")}${everySyn.length > syn.length ? ` and ${everySyn.length - syn.length} more` : ""}${syn.some((n: string) => bhlNameUrl(n)) ? ` <span class="syn-note">(each links to old literature in the Biodiversity Heritage Library)</span>` : ""}</div>` : ""}
+      ${syn.length ? `<div class="muted-note">Also known as: ${syn.map((n: string) => `${synonymHtml(n)}${misspelled(n, [...everySyn.slice(0, everySyn.indexOf(n)), String(row.name)]) ? " (misspelled in its source)" : ""}`).join(", ")}${everySyn.length > syn.length ? ` and ${everySyn.length - syn.length} more` : ""}${syn.some((n: string) => bhlNameUrl(n)) ? ` <span class="syn-note">(each links to old literature in the Biodiversity Heritage Library)</span>` : ""}</div>` : ""}
       ${state.griis && griisSummary(state.griis, row.key, ccName) ? `<div class="muted-note griis-line" title="${escapeHtml(GRIIS_ABOUT)}">${escapeHtml(griisSummary(state.griis, row.key, ccName))} <span class="muted">Country-level only.</span></div>` : ""}
       ${links.length || inatSlot ? `<div class="species-links">${links.map((l: any) => `<a href="${escapeHtml(l.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(l.label)} ↗</a>`).join("")}${inatSlot}</div>` : ""}
       <div class="muted-note species-source">${escapeHtml(taxonomySource())}</div>
@@ -15212,15 +15217,16 @@ async function ensureClimateTable(): Promise<any> {
 
 /** Sensitive species: the list of unrecorded basins with a suitable climate is for signed-in reviewers only (AGENTS.md). */
 function climateHidden(key: any): boolean {
-  if (!sensitiveInfo(state.sensitive, key)) return false;
+  // 2027-01-02: also by the species' own category, and while the list is still on its way or could not be read
+  const iucn = String((state.speciesRows || []).find((r: any) => String(r.key) === String(key))?.iucn || "");
+  const waiting = Boolean((state.manifest as any)?.layers?.sensitive && !state.sensitive);
+  if (!sensitiveInfo(state.sensitive, key) && !KEPT_BACK.has(iucn) && !waiting) return false;
   const role = signedInRole();
   return role !== "reviewer" && role !== "admin";
 }
 
-function climateTitle(key: any): string {
-  const intro = (state.spread.doc && state.spread.doc.species ? state.spread.doc.species[String(key)] || [] : []).some((r: any) => Number(r[3]) > 0);
-  const griis = state.griis && state.griis.species && state.griis.species[String(key)];
-  return intro || griis || /invasive/i.test(String((state.dataset as any)?.theme || "")) ? "Climate screening (exploratory)" : "Similar climates (exploratory)";
+function climateTitle(): string {
+  return "Similar climates (exploratory)"; // 2027-01-02: one name; it changed to "Climate screening" with the species or the map
 }
 
 function renderClimateBox(single: any): void {
@@ -15229,15 +15235,15 @@ function renderClimateBox(single: any): void {
   if (!box || !single) return;
   if (!climateAvailable() || !(Number(single.occurrence_count) > 0)) { box.innerHTML = ""; return; }
   if (climateHidden(single.key)) {
-    box.innerHTML = `<div class="risk-box cm-box"><strong>${escapeHtml(climateTitle(single.key))}</strong>
+    box.innerHTML = `<div class="risk-box cm-box"><strong>${escapeHtml(climateTitle())}</strong>
       <p class="muted-note">Not shown for sensitive species: a list of places with the right climate could point collectors to new sites. Signed-in reviewers can see it.</p></div>`;
     return;
   }
   const on = state.trace.kind === "climate" && cm.res && cm.key === String(single.key);
   const use = toolUse("climate", single.name);
-  if (use.use === "no") { box.innerHTML = `<div class="risk-box cm-box"><strong>${escapeHtml(climateTitle(single.key))}</strong><p class="muted-note">${escapeHtml(use.why)}</p></div>`; return; }
+  if (use.use === "no") { box.innerHTML = `<div class="risk-box cm-box"><strong>${escapeHtml(climateTitle())}</strong><p class="muted-note">${escapeHtml(use.why)}</p></div>`; return; }
   box.innerHTML = `<div class="risk-box cm-box">${use.why ? `<p class="muted-note">${escapeHtml(use.why)}</p>` : ""}
-      <div class="btn-row"><button type="button" class="btn btn-small" id="cm-run">${on ? "Update" : escapeHtml(climateTitle(single.key))}</button>${on ? `<button type="button" class="btn btn-small btn-ghost" id="cm-clear-top">Clear</button>` : ""}
+      <div class="btn-row"><button type="button" class="btn btn-small" id="cm-run">${on ? "Update" : escapeHtml(climateTitle())}</button>${on ? `<button type="button" class="btn btn-small btn-ghost" id="cm-clear-top">Clear</button>` : ""}
         <select id="cm-basis" aria-label="Climate from">
           <option value="native"${cm.basis === "native" ? " selected" : ""}>from documented or presumed native basins</option>
           <option value="checked"${cm.basis === "checked" ? " selected" : ""}>from basins whose records pass the checks</option>
@@ -15288,6 +15294,7 @@ function renderClimateBox(single: any): void {
 }
 
 async function runClimateMatch(single: any): Promise<void> {
+  if (climateHidden(single.key)) return;
   const av = climateAvailable();
   const box = getEl("cm-box");
   if (!av || !single) return;
@@ -16168,9 +16175,9 @@ async function loadTaxonomy(manifest: ReleaseManifest): Promise<void> {
   state.useSpeciesKey = Array.isArray(layers.occurrence_point_fields) && layers.occurrence_point_fields.includes("speciesKey");
   state.griis = null;
   if (layers.griis && layers.griis.path) {
-    fetchJsonWithTimeout(resolveDataUrl(state.publicDataUrl, layers.griis.path), 15000)
-      .then((doc: any) => {
-        state.griis = doc && doc.species ? doc : null;
+    Promise.all([fetchJsonWithTimeout(resolveDataUrl(state.publicDataUrl, layers.griis.path), 15000), fetchJsonWithTimeout("/griis-scope.json", 15000).catch(() => null)])
+      .then(([doc, scope]: any[]) => {
+        state.griis = doc && doc.species ? withScope(doc, scope) : null;
         // A species opened from a link is drawn before this file arrives: draw its card again.
         if (state.griis && state.selection) renderSpeciesKey();
       })

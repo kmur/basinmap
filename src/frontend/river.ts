@@ -27,7 +27,7 @@ import { basinShapes, drawMini } from "./minimap.ts"; // 2026-12-25
 import { dataAt, lite, maps, names, nativity, which } from "./pagedata.ts"; // 2026-12-26
 import { LISTS } from "./nativity.ts";
 import { collectorsIn, samplingHtml, samplingOf } from "./sampling.ts";
-import { checkedOf, countLabels, labelName, NATIVE_LABELS, labelAbout, groupAbout, LIFE_GROUPS, EXTINCT, LIFE_SKIP, atRisk, unsure, NATIVE_LONG, NATIVE_SHORT, NEW, QUIET, STANDINGS, THREATENED, countStandings, counts, groupName, groupsHere, knownIn, lifeSaid, maybeRenamed, mergeLife, perDecade, timeStory, yearsText, type LifeSpecies, type MapList, type RiverLife } from "./riverlife.ts";
+import { recordsLeftOut, checkedOf, countLabels, labelName, NATIVE_LABELS, labelAbout, groupAbout, LIFE_GROUPS, EXTINCT, LIFE_SKIP, atRisk, unsure, NATIVE_LONG, NATIVE_SHORT, NEW, QUIET, STANDINGS, THREATENED, countStandings, counts, groupName, groupsHere, knownIn, lifeSaid, maybeRenamed, mergeLife, perDecade, timeStory, yearsText, type LifeSpecies, type MapList, type RiverLife } from "./riverlife.ts";
 
 const esc = (s: any) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" } as any)[c]);
 const num = (n: number) => Number(n || 0).toLocaleString("en-US");
@@ -254,7 +254,11 @@ function yearSaid(life: RiverLife, y: number): string {
   const inDecade = Object.entries(life.years).reduce((a, [k, n]) => a + (Math.floor(Number(k) / 10) * 10 === decade ? n : 0), 0);
   if (!known.length) return `Nothing had been recorded here yet. That says who had looked, not what lived here.`;
   const news = that.length ? ` New that year: ${that.slice(0, 3).map((s) => `${s.common || s.name}${s.standing === "introduced" ? " (introduced)" : ""}`).join(", ")}${that.length > 3 ? ` and ${that.length - 3} more` : ""}.` : "";
-  if (y >= axis.to) return `<strong>${num(known.length)}</strong> species recorded with a date${filter.group || filter.standing || traitsChosen(filter.traits) ? ", all groups together" : ""}, ${num(c.introduced)} of them introduced. Drag the year back, or press play, to see how that came about.`;
+  if (y >= axis.to && (filter.group || filter.standing || traitsChosen(filter.traits))) { // 2027-01-02: of the species chosen, as the list under it
+    const mine = filterLife(life.species, filter), dated = mine.filter((s) => s.first), brought = mine.filter((s) => s.standing === "introduced").length;
+    return `<strong>${num(mine.length)}</strong> species chosen${dated.length < mine.length ? `, ${num(dated.length)} of them recorded with a date` : ""}${brought && brought < mine.length ? `, ${num(brought)} of them introduced` : ""}. The bars per decade and the counts while the years play are of all ${num(real.length)} species here.`;
+  }
+  if (y >= axis.to) return `<strong>${num(known.length)}</strong> species recorded with a date, ${num(c.introduced)} of them introduced. Drag the year back, or press play, to see how that came about.`;
   return `<strong>${num(known.length)}</strong> of today's ${num(real.length)} species had been recorded, ${num(c.introduced)} of them introduced.${esc(news)} <span class="muted-note">${num(inDecade)} record${inDecade === 1 ? "" : "s"} from the ${decade}s.</span>`;
 }
 
@@ -690,7 +694,7 @@ function drawRiver(r: River): void {
     <p class="rv-where" id="rv-whole"></p></div><div class="mini-box" id="rv-mini"></div><div>
     <p class="rv-lead">${esc(lifeSaid(life)[0])}</p>
     <p class="rv-more">${esc(lifeSaid(life)[1])}${life.records ? ` ${esc(`${num(life.records)} records${life.minYear ? `, ${life.minYear} to ${life.maxYear}` : ""}.`)}` : ""}</p>
-    ${life.species.length ? completenessHtml(known, esc) : ""}${known && known.coverage >= FAIRLY ? "" : emptyNoteHtml()}
+    ${life.species.length ? completenessHtml(known, esc, recordsLeftOut(life, known?.records || 0)) : ""}${known && known.coverage >= FAIRLY ? "" : emptyNoteHtml()}
     ${guessedNoteHtml(life.guessed || [], countryName, (s) => `<a href="${esc(pageOfSpecies(s as any))}"><em>${esc(s.name)}</em></a>`, esc)}
     <div class="rv-actions">${life.species.length && !r.whole ? `<button type="button" class="btn btn-primary" id="rv-follow"></button>` : ""}
       <a class="btn" href="${esc(bigMapOf(r))}">See it on the map</a>

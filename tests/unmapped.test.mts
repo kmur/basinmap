@@ -33,7 +33,7 @@ test("what counts as no coordinates, and what is left out", () => {
   assert.equal(rec({ basisOfRecord: "FOSSIL_SPECIMEN" }).skip, "fossil");
   assert.equal(rec({ locality: "Sem informação" }).words, "");
   assert.equal(rec({ locality: "Congo, Democratic Republic of the;;Congo Belge;env. de Léopoldville" }).locality, "Léopoldville");
-  assert.equal(leftOutLine([rec({ locality: "aquarium" })], 2), "Not shown: 1 from an aquarium or a hatchery, 2 without a country.");
+  assert.equal(leftOutLine([rec({ locality: "aquarium" })], 2), "Not shown: 1 from an aquarium, a hatchery, a dealer or a collection (“aquarium”), 2 without a country.");
 });
 
 test("a place counts where other records of its name agree", () => {

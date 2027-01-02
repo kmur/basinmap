@@ -1,5 +1,6 @@
 # What fishes on our maps are named after: rivers, lakes, towns, regions and countries. Read by named_after.py.
 # fish (our name) | kind: C country, R river, L lake, T town, A region | the place, as in "named after ..." | countries, today | the word to look for among our names, if it is not the place itself; @state for a region that has its own page; =basin[:Word] for a basin found by hand, with the name of the river there where our names spell it so
+# an optional sixth field: what our readers should know where the source and the facts differ, shown beside the name
 # Every line was read in the source named above it. Where a source gives a wrong or an old country, today's one stands here.
 > https://etyfish.org/wp-content/uploads/2026/07/ETYFish_Cyprinodontiformes1.pdf
 Aphyosemion cameronense|C|Cameroon|CM
@@ -1440,7 +1441,9 @@ Clarias ngamensis|L|Lake Ngami|BW|=1061515780
 > https://etyfish.org/synbranchiformes/
 Monopterus dienbienensis|A|Điện Biên Province|VN|@Điện Biên
 Ophisternon bengalense|A|Bengal*|IN,BD
-Macrognathus meklongensis|R|the Mekong|TH
+> https://researcharchive.calacademy.org/research/ichthyology/catalog/fishcatget.asp?spid=7774
+Macrognathus meklongensis|R|the Mae Klong River|TH||ETYFish writes Mekong, but the first specimens came from the Khwae Noi, a river of the Mae Klong.
+> https://etyfish.org/synbranchiformes/
 Macrognathus morehensis|T|Moreh|IN,IN-MN|=4060976980
 Macrognathus siamensis|C|Siam, the old name of Thailand|TH
 Mastacembelus binhluensis|T|Bình Lư|VN|@Lai Châu

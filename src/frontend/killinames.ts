@@ -114,6 +114,14 @@ function chapter(doc: Doc, c: Chapter): string {
 const OTHER_FISHES = new Set(["Cobitis", "Crenichthys", "Esox", "Gambusia", "Heterandria", "Limia", "Oryzias", "Poecilia", "Semotilus", "Zoogoneticus"]);
 
 /** What became of a genus that was typed alone. */
+/** 2027-01-02: genera that recent work uses and the Catalogue of Life, whose names we use, does not (yet): "is now Austrolebias" said
+ *  the newer name was the old one. */
+const REVISIONS: { from: string; names: Set<string>; html: string }[] = [
+  { from: "Austrolebias", names: new Set(["Acantholebias", "Acrolebias", "Amatolebias", "Argolebias", "Cypholebias", "Garcialebias", "Gymnolebias", "Matilebias", "Megalebias", "Titanolebias"]),
+    html: `In 2023 Alonso and others split <em>Austrolebias</em> into several genera, this one among them (<a href="https://doi.org/10.5281/zenodo.8326350" target="_blank" rel="noopener">From the mud to the tree</a>). The Catalogue of Life, whose names we use, keeps these fishes in <em>Austrolebias</em>, so here they stand under that name. Other sources use the newer one. Both mean the same fish.` },
+];
+const revisionOf = (name: string, today: string) => REVISIONS.find((r) => r.from === today.split(" ")[0] && r.names.has(name.split(" ")[0]));
+
 function genusCard(doc: Doc, typed: string): string {
   const g = genusLook(doc, typed);
   if (!g) return "";
@@ -128,12 +136,13 @@ function found(doc: Doc, typed: string): string {
   if (plain(typed).replace(/ /g, "").length < 3) return "";
   const hits = lookUp(doc.species, typed), SHOWN = 20;
   if (!hits.length) return `<p class="rv-panel">No killifish here carries or carried that name. Check the spelling, or type only the last word. Goodeids and livebearers, such as guppies and platies, are not covered.</p>`;
-  return `${genusCard(doc, typed)}<p class="rv-care">${many(hits.length, "species", "species")}${hits.length > SHOWN ? `, the first ${SHOWN} shown` : ""}</p>${hits.slice(0, SHOWN).map(({ row, as }) => {
+  const revised = hits.map((h) => revisionOf(h.as, h.row.s)).find(Boolean);
+  return `${genusCard(doc, typed)}${revised ? `<p class="rv-panel">${revised.html}</p>` : ""}<p class="rv-care">${many(hits.length, "species", "species")}${hits.length > SHOWN ? `, the first ${SHOWN} shown` : ""}</p>${hits.slice(0, SHOWN).map(({ row, as }) => {
     const chain = row.g.map((g) => `<li><em>${esc(g)}</em></li>`).join("");
     const last = (n: string) => stem(plain(n).split(" ").pop() || "");
     const given = row.o.find((o) => o[0] === as) || (last(as) === last(row.s) ? undefined : row.o.find((o) => last(o[0]) === last(as)));
     const others = row.o.filter((o) => o !== given), older = others.filter((o) => whyNot(doc, row, o));
-    return `<div class="rv-panel kn-hit"><p style="margin:0">${as === row.s ? "" : `<em>${esc(as)}</em> is now `}<strong>${link(row)}</strong> <span class="rv-care">${authorHtml(row.a, esc, { key: row.k, name: row.s })}</span></p>
+    return `<div class="rv-panel kn-hit"><p style="margin:0">${as === row.s ? "" : `<em>${esc(as)}</em> ${revisionOf(as, row.s) ? "stands here as" : "is now"} `}<strong>${link(row)}</strong> <span class="rv-care">${authorHtml(row.a, esc, { key: row.k, name: row.s })}</span></p>
       ${given ? `<p class="rv-care">${prose(doc, givenText(doc, row, given))}</p>` : ""}
       ${row.g.length > 1 ? `<ol class="kn-chain" aria-label="Genera it has been in">${chain}</ol>` : `<p class="rv-care">No other genus known here.</p>`}
       ${row.f && row.f !== row.s ? `<p class="rv-care">First described in ${row.y} as ${called(row.f)}.</p>` : ""}

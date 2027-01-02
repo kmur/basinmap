@@ -587,6 +587,15 @@ def _establishment(raw: str) -> str:
     return v if v in ESTABLISHMENT_VALUES else ""
 
 
+# 2027-01-02: dates a database writes where the date is missing: one day for thousands of unrelated records. The record keeps its
+# eventDate and counts as undated. Only dates checked one by one stand here; an early date alone is no reason (Spain's 1575 is real).
+PLACEHOLDER_DATES = {
+    ("2985efd1-45b1-46de-b6db-0465d2834a5a", "1599-12-31"),  # Tasmanian Natural Values Atlas, 46,616 records
+    ("2985efd1-45b1-46de-b6db-0465d2834a5a", "1599-11-23"),
+    ("8129ab94-f762-11e1-a439-00145eb45e9a", "1598-12-31"),  # Japanese museum specimens, 26 records
+}
+
+
 def _issue_codes(raw: str, year: Optional[int]) -> str:
     codes = {ISSUE_CODES[t.strip()] for t in (raw or "").replace(",", ";").split(";") if t.strip() in ISSUE_CODES}
     if year and 0 < year <= PLACEHOLDER_YEAR_MAX:
@@ -640,7 +649,7 @@ def normalize_row(row: Dict[str, str], string_keys: bool = False) -> Optional[Di
         "lat": lat,
         "lon": lon,
         "eventDate": row.get("eventDate", ""),
-        "year": _to_int(row.get("year")),
+        "year": None if (row.get("datasetKey", ""), str(row.get("eventDate") or "")[:10]) in PLACEHOLDER_DATES else _to_int(row.get("year")),
         "basisOfRecord": row.get("basisOfRecord", ""),
         "institutionCode": row.get("institutionCode", ""),
         "datasetKey": row.get("datasetKey", ""),

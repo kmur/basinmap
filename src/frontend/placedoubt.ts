@@ -34,7 +34,7 @@ export function doubtfulInPlace(species: PlaceSpecies[], country: string, lite: 
   if (!regions || !lite) return out;
   for (const s of species || []) {
     const { away, griis } = liteOf(lite, String(s.key));
-    if (out.has(String(s.key)) || !away || Number(s.count) >= SETTLED || griis.includes(country) || griis.includes(`${country}!`)) continue;
+    if (out.has(String(s.key)) || !away || Number(s.count) >= SETTLED || griis.some((g) => g.startsWith(country))) continue;
     const from = away.split(" ").map((a) => a[0]);
     // the parts of the world this country reaches into, or, where known, those in which the species has its records there:
     // an arapaima in Washington is a stray although the United States reach into the Arctic part too

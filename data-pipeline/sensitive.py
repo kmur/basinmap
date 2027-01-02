@@ -1,6 +1,6 @@
 """Stage 18 part 1: which species of a release are sensitive, and why.
 
-Sensitive = IUCN Red List CR, EN or VU (the species' own category in the release), or listed by CITES,
+Sensitive = IUCN Red List EW, CR, EN or VU (the species' own category in the release), or listed by CITES,
 or targeted by collectors or the trade (both from ``sensitive_taxa.json``; genus entries cover the whole
 genus, matched on the accepted name and on synonyms). Output ``sensitive.json``:
 ``{"schema": "basinmap-sensitive/1", "species": {key: {"reasons": ["IUCN EN", "CITES II", "trade"], ...}}}``.
@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 SCHEMA = "basinmap-sensitive/1"
-SENSITIVE_IUCN = ("CR", "EN", "VU")
+SENSITIVE_IUCN = ("EW", "CR", "EN", "VU")  # 2027-01-02: EW too
 BLUR_M = 11_100  # 0.1 degree of latitude
 DEFAULT_LIST = Path(__file__).resolve().parent / "sensitive_taxa.json"
 
@@ -126,5 +126,5 @@ def build(species: Sequence[Tuple[Any, str, str]], synonyms: Optional[Dict[Any, 
             out[str(key)] = {"name": name, "reasons": reasons, **entry}
     return {"schema": SCHEMA, "species": out, "counts": {"sensitive": len(out), **counts},
             "sources": {**taxa.get("sources", {}), "iucn": "IUCN Red List category of each species as reported by GBIF"},
-            "about": "Sensitive: IUCN CR/EN/VU, CITES-listed or trade-targeted. Public GBIF records stay mapped; "
+            "about": "Sensitive: IUCN EW/CR/EN/VU, CITES-listed or trade-targeted. Public GBIF records stay mapped; "
                      "basinmap.org generalizes its own published positions for these species."}

@@ -772,6 +772,13 @@ export function groupBySpecies(features: any[], entries: KeyEntry[]): any[] {
   return Array.from(groups.values()).sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
 }
 
+/** 2027-01-02: a synonym that is another of the species' names with two letters changed about ("nigrofascaitus"): a slip of the
+ *  pen in a source, shown as such, not as a name of its own. */
+export function misspelled(name: string, others: string[]): string {
+  const ep = name.split(" ").pop() || "", sorted = (w: string) => [...w].sort().join("");
+  return ep.length < 6 ? "" : others.map((n) => n.split(" ").pop() || "").find((w) => w !== ep && w.length === ep.length && sorted(w) === sorted(ep)) || "";
+}
+
 /** 2026-12-25: a species' other names, the telling ones first: its older genera ("Tilapia nilotica"), then other names, then
  *  subspecies; misspellings of the present name ("Oreochromis nilotics") last. */
 export function bestSynonyms(list: string[], name: string): string[] {
@@ -784,5 +791,6 @@ export function bestSynonyms(list: string[], name: string): string[] {
     if (w[0] === genus && w[1] !== ep && ep.length > 4 && w[1].slice(0, 4) === ep.slice(0, 4)) return 3;
     return same && w[0] !== genus ? 0 : 1;
   };
-  return [...list].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+  // 2027-01-02: "Endlers guppy (aquarium trade)" stands in the Catalogue among the synonyms and is no scientific name
+  return list.filter((n) => !/[()"]/.test(n)).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
 }

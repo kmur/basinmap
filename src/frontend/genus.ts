@@ -3,6 +3,7 @@
 // data-pipeline/genera.py and cut by build_dist.py. Unit-tested in tests/genus.test.mts.
 import { fillLakes } from "./lakeways.ts";
 import { countLine, measuresOf, reasonShort, summaryHtml, allUnmapped, type Measures, type Unmapped } from "./coverage.ts"; // 2026-12-31
+import { sameNameHtml } from "./homonyms.ts";
 import { authorHtml } from "./people.ts";
 import { fillAbout, plain, readAbout } from "./descriptions.ts";
 import { catalogOfFishesUrl, colUrl, gbifTaxonUrl } from "./taxonlinks.ts";
@@ -66,7 +67,7 @@ export function leadOf(name: string, g: Genus, m?: Measures): string {
 }
 
 function onMaps(rows: GenusSpecies[], why: Record<string, Unmapped> | null = null): string {
-  return `<ul class="tm-list">${rows.map(([key, name, common, n, iucn, map, open, all]) => `<li class="life-row"><div class="life-names">${common ? `<strong>${esc(common)}</strong> ` : ""}<a href="${report(key, map)}"><em>${esc(name)}</em></a> ${iucnHtml(iucn || (n ? "" : (why?.[key]?.[3] || "").replace("NE", "")), esc)}${why?.[key]?.[2] === -1 ? ` <span class="rv-care">extinct</span>` : ""}${open ? ` <span class="rv-care">name not settled</span>` : ""}</div><span class="rv-care">${n ? (all ? `${n.toLocaleString("en-US")} mapped of ${all.toLocaleString("en-US")} on GBIF` : many(n, "record")) : esc(reasonShort(why?.[key]))}</span></li>`).join("")}</ul>`;
+  return `<ul class="tm-list">${rows.map(([key, name, common, n, iucn, map, open, all]) => `<li class="life-row"><div class="life-names">${common ? `<strong>${esc(common)}</strong> ` : ""}<a href="${report(key, map)}"><em>${esc(name)}</em></a>${sameNameHtml(key, esc)} ${iucnHtml(iucn || (n ? "" : (why?.[key]?.[3] || "").replace("NE", "")), esc)}${why?.[key]?.[2] === -1 ? ` <span class="rv-care">extinct</span>` : ""}${open ? ` <span class="rv-care">name not settled</span>` : ""}</div><span class="rv-care">${n ? (all ? `${n.toLocaleString("en-US")} mapped of ${all.toLocaleString("en-US")} on GBIF` : many(n, "record")) : esc(reasonShort(why?.[key]))}</span></li>`).join("")}</ul>`;
 }
 
 export function pageHtml(name: string, g: Genus, maps: Record<string, string>, why: Record<string, Unmapped> | null = null): string {
@@ -78,7 +79,7 @@ export function pageHtml(name: string, g: Genus, maps: Record<string, string>, w
     animalOf(...(g.f || [])).one === "fish" ? `<a href="${esc(catalogOfFishesUrl(name))}" target="_blank" rel="noopener noreferrer">Look up ${esc(name)} in Eschmeyer’s Catalog of Fishes ↗</a> (its names can differ from ours, which follow the Catalogue of Life)` : "",
     g.k ? `<a href="/killi-names?q=${encodeURIComponent(name)}">Its story among the old killifish names</a>` : ""].filter(Boolean);
   return `${countriesHtml(name, g)}${all.some((s) => s[3]) ? `<section class="rv-sec" id="tree"><h2>Choose species for the map</h2><p class="rv-sub">Up to four at once, each in its own color. With two or three of them, “Compare selected” sets them side by side. Other genera of the family can be opened too.</p><div id="gn-tree"></div></section>` : ""}
-    ${reached.length ? `<p class="gn-maps">${reached.map(([id, n]) => `<a class="btn btn-primary" href="/?dataset=${encodeURIComponent(id)}&amp;taxon=genus:${encodeURIComponent(name)}">See ${reached.length > 1 ? `${n} of them` : all.length === 1 ? "it" : n === all.length ? `all ${n}` : `the ${n} with records`} on the map: ${esc(short(id))}</a>`).join(" ")}</p>` : ""}
+    ${reached.length ? `<p class="gn-maps">${reached.map(([id, n]) => `<a class="btn btn-primary" href="/?dataset=${encodeURIComponent(id)}&amp;taxon=genus:${encodeURIComponent(name)}">See ${reached.length > 1 ? `${n} of them` : all.length === 1 ? "it" : n === all.length ? `all ${n}` : `the ${n} with records`} on the map: ${esc(short(id))}</a>`).join(" ")}</p>${open.some((s) => s[3]) ? `<p class="rv-sub">The map counts ${open.filter((s) => s[3]).length === 1 ? "one name" : `${open.filter((s) => s[3]).length} names`} more than the species above: provisional names, listed under “Names not settled”.</p>` : ""}` : ""}
     ${more.length ? `<p>${more.join(" · ")}</p>` : ""}
     ${reach.length ? `<section class="rv-sec" id="species"><h2>Species with mapped records</h2><p class="rv-sub">Choose one to open its report. Records are those of its map.</p>${onMaps(reach)}</section>` : ""}
     ${bare.length ? `<section class="rv-sec" id="without"><h2>Species without mapped records</h2><p class="rv-sub">The Catalogue of Life has these names, but no record on GBIF puts them on a map. That does not mean they are gone or rare. Each report says what is known.</p>${onMaps(bare, why)}</section>` : ""}

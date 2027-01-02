@@ -10,7 +10,7 @@ import { dataAt, lite, names, nativity } from "./pagedata.ts";
 import { profileRows, type ProfileRow } from "./profile.ts";
 import { basinsOfSet, defaultSet, judgeBasins, profileFrom, type BasinUse, type ProfileSet } from "./profilesets.ts";
 import { envValue, METRICS } from "./report.ts";
-import { guessedPlaces, rowsWithout } from "./guessedplaces.ts";
+import { guessedPlaces, mapsWithout, rowsWithout } from "./guessedplaces.ts";
 import { readJson, readSpeciesBasins } from "./riverdata.ts";
 import { LIFE_SKIP } from "./riverlife.ts";
 import { sensitiveInfo } from "./sensitive.ts";
@@ -86,7 +86,7 @@ export const goodMap = (id: string) => /^[a-z0-9-]{1,60}$/.test(id);
 
 let mapsOfSpecies: Promise<any> | null = null;
 /** species-maps.json: which maps have each species. */
-const speciesIndex = () => (mapsOfSpecies ??= dataAt().then((at) => readJson(at("/releases/species-maps.json"), 25000)).catch(() => { mapsOfSpecies = null; return null; }));
+const speciesIndex = () => (mapsOfSpecies ??= dataAt().then(async (at) => mapsWithout(await readJson(at("/releases/species-maps.json"), 25000), await guessedPlaces())).catch(() => { mapsOfSpecies = null; return null; }));
 
 /** 2026-12-31: the map of a species that a link names by its key alone; the killifish map when the list cannot be read. "" when no map has it. */
 export async function mapOfKey(key: string): Promise<string> {

@@ -94,6 +94,21 @@ export function basinsWithout(doc: any, map: string, version: string, guessed: G
   return { ...doc, species };
 }
 
+/** 2027-01-02: species-maps.json (the species of all maps, for /papers and lists) without these records: it said 1,634 records in 117
+ *  basins where the species' own report said 1,632 in 116. Once per document. */
+export function mapsWithout(doc: any, guessed: GuessedPlaces | null): any {
+  if (!doc?.species || !Array.isArray(doc.maps) || !guessed || doc.guessed_out) return doc;
+  const all = new Map<string, number>();
+  for (const p of guessed.points) for (const [k, n] of Object.entries(p[6])) all.set(k, (all.get(k) || 0) + n);
+  for (const [key, n] of all) {
+    const e = doc.species[key];
+    if (!Array.isArray(e?.[1])) continue;
+    e[1] = e[1].map((h: any[]) => (isFor(guessed, String(doc.maps[h[0]]?.id), String(doc.maps[h[0]]?.version)) ? [h[0], Math.max(0, h[1] - n), h[1] > n ? Math.max(0, h[2] - (guessed.lost[key] || 0)) : 0, ...h.slice(3)] : h)).filter((h: any[]) => h[1] > 0);
+  }
+  doc.guessed_out = true;
+  return doc;
+}
+
 /** The rows of a map's species index without these records: their numbers, and no box for a species with no other record. */
 export function rowsWithout(rows: any[], map: string, version: string, doc: GuessedPlaces | null): any[] {
   if (!isFor(doc, map, version)) return rows;

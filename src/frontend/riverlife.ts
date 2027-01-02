@@ -585,11 +585,20 @@ export function standingOf(sp: RawSpecies, hybasId: unknown, countries: string[]
   const rule = ruleOf(sp, hybasId, countries, griis, away, pfaf, sea);
   if (rule.standing === "introduced" && !rule.checked && (rule.by === "local" || rule.by === "rule") && USGS_HOME.has(String(sp.scientificName))) rule.checked = LISTS.nas.name;
   if (rule.standing === "introduced" && !rule.checked && rule.by === "rule" && otherAnimal(sp.map, sp.family)?.id === "mammal") rule.checked = `${LISTS.mdd.name}, which has it as native only elsewhere`;
-  return farAlone(settle(rule, said, otherAnimal(sp.map, sp.family)?.lands || "fishbase", Number(sp.count) || 0), said);
+  const st = farAlone(settle(rule, said, otherAnimal(sp.map, sp.family)?.lands || "fishbase", Number(sp.count) || 0), said);
+  const moved = st.standing === "wild" && st.by !== "local" ? nationalList(griis, countries, hybasId).moved : "";
+  return moved ? { ...st, why: `${st.why ? `${st.why} ` : ""}The checklist of ${landName(moved)} (GRIIS) has it as native and as introduced: people also brought it to other waters there. It does not say which.` } : st;
 }
 
 /** Far from home here: the USGS species profile (nas.er.usgs.gov) says which part of the world they are native to. */
 const USGS_HOME = new Set(["Cherax quadricarinatus", "Sinanodonta woodiana", "Procambarus clarkii", "Procambarus virginalis", "Faxonius virilis", "Faxonius rusticus", "Faxonius immunis", "Pacifastacus leniusculus"]);
+
+/** 2027-01-02: what the national checklists say for this river. Codes as species_lite.py writes them: "AU~" is native and
+ *  introduced (the platypus: no verdict on a river), "CO?" of uncertain origin, "US@199" on a list of islands only (Hawaii). */
+export function nationalList(griis: string[], countries: string[], hybasId: unknown): { any: boolean; listed: boolean; unsure: boolean; moved: string } {
+  const id = String(hybasId ?? ""), rows = griis.map((g) => g.match(/^([A-Z]{2})([!~?]?)(?:@(\d+))?$/)).filter((m) => m && countries.includes(m[1]) && (!m[3] || id.startsWith(m[3]))) as RegExpMatchArray[];
+  return { any: rows.length > 0, listed: rows.some((m) => !m[2] || m[2] === "!"), unsure: rows.some((m) => m[2] === "?"), moved: rows.find((m) => m[2] === "~")?.[1] || "" };
+}
 
 /** Sea fishes that the Catalogue of Life also gives fresh water. */
 const SEA_FISH = new Set(["Sardina pilchardus"]);
@@ -607,7 +616,7 @@ function ruleOf(sp: RawSpecies, hybasId: unknown, countries: string[], griis: st
   // 2027-01-01: a handful of crocodilians far from home are pets let go, whatever the record says: the Rhine's "introduced" American alligator
   const croc = otherAnimal(sp.map, sp.family)?.id === "croc" && count < 5, astray = !intro || croc;
   const strayHere = away.split(" ").some((a) => a[0] && a[0] === String(hybasId ?? "")[0]);
-  if (fromElsewhere(sp.scientificName, hybasId) && (strayHere || croc) && count < 5 && astray && (croc || !countries.some((c) => griis.includes(c) || griis.includes(`${c}!`))))
+  if (fromElsewhere(sp.scientificName, hybasId) && (strayHere || croc) && count < 5 && astray && (croc || !nationalList(griis, countries, hybasId).any))
     return { standing: "doubtful", why: `Native to another part of the world. ${count === 1 ? "Its single record" : `Its ${count} records`} here may be a released animal, a museum specimen or a mistaken name.`, by: "stray", checked: "" };
   if (fromElsewhere(sp.scientificName, hybasId)) return { standing: "introduced", why: "Native to another part of the world.", by: "rule", checked: "" };
   const local = LOCAL.find((l) => (l.at[0] === "=" ? pfaf === l.at.slice(1) : pfaf.startsWith(l.at)) && l.names.includes(sp.scientificName));
@@ -618,7 +627,7 @@ function ruleOf(sp: RawSpecies, hybasId: unknown, countries: string[], griis: st
   // where the species' records are, over the whole map (species_lite.py): in this part of the world only strays?
   const region = String(hybasId ?? "")[0] || "";
   const stray = away.split(" ").find((a) => a[0] === region && region);
-  const listed = countries.some((c) => griis.includes(c) || griis.includes(`${c}!`));
+  const { listed, unsure } = nationalList(griis, countries, hybasId);
   if (stray && intro <= native && listed && stray.endsWith("!")) return { standing: "introduced", why: "Nearly all its records are from another part of the world, and this country lists it as introduced (GRIIS).", by: "stray", checked: "" };
   if (stray && intro <= native && !native && count >= 100) return { standing: "introduced", why: "Nearly all its other records are from another part of the world, and it is recorded here too often to be a mistake.", by: "stray", checked: "" };
   if (stray && intro <= native && !native && recordedAgain(count, sp.firstYear, sp.lastYear)) return { standing: "maybe", why: `Nearly all its other records are from another part of the world, but it was recorded here ${count.toLocaleString("en-US")} times since ${sp.firstYear}. Released and established populations look like that; no list or publisher settles it.`, by: "stray", checked: "" };
@@ -631,6 +640,7 @@ function ruleOf(sp: RawSpecies, hybasId: unknown, countries: string[], griis: st
   // one publisher's word does not outweigh hundreds of records that say nothing
   if (intro > native && intro >= count * 0.05) return { standing: "introduced", why: `${intro.toLocaleString("en-US")} of its ${count.toLocaleString("en-US")} records here say it was introduced${native ? `, ${native.toLocaleString("en-US")} say native` : ""}.`, by: "records", checked: "" };
   if (intro >= native && listed) return { standing: "maybe", why: "Introduced somewhere in a country of this river (GRIIS); the records here do not settle whether that includes this river.", by: "national", checked: "" };
+  if (intro >= native && unsure) return { standing: "maybe", why: "The national checklist (GRIIS) calls its origin in a country of this river uncertain; the records here do not settle it.", by: "national", checked: "" };
   return { standing: "wild", why: "", by: "", checked: "" };
 }
 
@@ -769,6 +779,16 @@ export function countStandings(species: LifeSpecies[]): Record<Standing, number>
   const out: Record<Standing, number> = { wild: 0, introduced: 0, maybe: 0, sea: 0, doubtful: 0 };
   for (const s of species) out[s.standing]++;
   return out;
+}
+
+/** 2027-01-02: why the estimate of species unseen counts fewer records than the page: by reason, with numbers that add up. */
+export function recordsLeftOut(life: RiverLife, used: number): string {
+  const total = life.records, sum = (is: Standing) => life.species.filter((s) => s.standing === is).reduce((a, s) => a + s.count, 0);
+  if (!used || total <= used) return "";
+  const doubtful = sum("doubtful"), sea = sum("sea"), rest = total - used - doubtful - sea;
+  const n = (x: number, what: string) => (x > 0 ? [`${x.toLocaleString("en-US")} ${what}`] : []);
+  const why = [...n(doubtful, "of uncertain species"), ...n(sea, "of species of the sea or of river mouths"), ...n(rest, "not named to a species")];
+  return rest < 0 || !why.length ? "" : `The page counts ${total.toLocaleString("en-US")} records. Left out of this estimate: ${why.length > 1 ? `${why.slice(0, -1).join(", ")} and ${why[why.length - 1]}` : why[0]}.`;
 }
 
 /** Species of each label, "wild" being both kinds of native. */
