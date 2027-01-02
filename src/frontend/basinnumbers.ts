@@ -21,7 +21,7 @@ export function basinNumbersHtml(manifest: any, listed?: [string, number, number
   const { drawn, records, named } = basinNumbers(manifest, listed), n = (v: number) => v.toLocaleString("en-US");
   if (!drawn) return "";
   const out: string[] = [];
-  if (records !== null) out.push(`<strong>Basins with records:</strong> ${n(records)}${named !== null && named < records ? `, ${n(named)} of them with a record named to species` : ""}`);
+  if (records !== null) out.push(`<strong>Basins with records:</strong> ${n(records)}${named !== null && named < records ? ` (${n(named)} with a record named to species)` : ""}`);
   if (records === null || drawn > records) out.push(`<strong>Basins drawn:</strong> ${n(drawn)}, also where there are no records`);
   return `${out.join("<br/>")} <span class="muted">(HydroBASINS level 6)</span><br/>`;
 }

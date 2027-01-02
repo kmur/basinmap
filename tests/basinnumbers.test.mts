@@ -13,7 +13,7 @@ test("a map of the whole world says how many basins hold records, and that it dr
   for (const [id, drawn] of [["siluriformes", 16422], ["dendrobatidae", 16401], ["melanotaeniidae", 16397]] as [string, number][]) {
     const [, records, named] = views.basins[id], html = basinNumbersHtml(manifest(id, drawn), views.basins[id]);
     assert.ok(records < drawn / 2, id);
-    assert.match(html, new RegExp(`with records:</strong> ${records.toLocaleString("en-US")}, ${named.toLocaleString("en-US")} of them with a record named to species`));
+    assert.match(html, new RegExp(`with records:</strong> ${records.toLocaleString("en-US")} \\(${named.toLocaleString("en-US")} with a record named to species\\)`));
     assert.match(html, new RegExp(`drawn:</strong> ${drawn.toLocaleString("en-US")}, also where`));
   }
 });

@@ -1,4 +1,4 @@
-import { counted } from "./count.ts"; // 2027-01-02
+import { counted, speciesSaid } from "./count.ts"; // 2027-01-02
 import {
   ApiConfigResponse,
   ApiHealthResponse,
@@ -841,7 +841,7 @@ async function showRangeBadge(manifest: ReleaseManifest): Promise<void> {
     const [basinsProbe, occProbe] = await Promise.all([manifest.layers.basins.path, manifest.layers.occurrences.path]
       .map((path) => verifyRangeProbe(resolveDataUrl(state.publicDataUrl, path))));
     if (rangeBadge) {
-      rangeBadge.textContent = `Map files: ${basinsProbe.tiles.toLocaleString("en-US")} map squares for the basins, ${occProbe.tiles.toLocaleString("en-US")} for the records (HTTP ${basinsProbe.status})`;
+      rangeBadge.textContent = `Map files: ${Number(manifest.layers.basins.tiles || basinsProbe.tiles).toLocaleString("en-US")} map squares for the basins, ${Number(manifest.layers.occurrences.tiles || occProbe.tiles).toLocaleString("en-US")} for the records (HTTP ${basinsProbe.status})`;
       rangeBadge.title = "Map squares (tiles) are the pieces the map is sent in. They are not numbers of basins or records.";
       rangeBadge.className = "data-line";
     }
@@ -6118,7 +6118,7 @@ function renderCountryList(): void {
   if (!every && !speciesLiteDoc && (list as any).offsetParent) void loadSpeciesLite().then((doc) => { if (doc) renderCountryList(); });
   const kept = (c: any) => every || c.narrowed ? Number(c.species_count).toLocaleString("en-US") : Number(c.species_count) - (speciesLiteDoc ? doubtfulInPlace(c.species || [], c.kind === "state" ? c.country : c.code, speciesLiteDoc,
     state.spread.doc ? introducedShare(state.spread.doc, c.kind === "state" ? c.country : c.code) : undefined, state.spread.doc ? regionsHere(state.spread.doc, c.kind === "state" ? c.country : c.code) : undefined, state.spread.doc ? againIn(state.spread.doc, c.kind === "state" ? c.country : c.code) : undefined).size : 0);
-  const counts = (c: any) => `<span class="muted">${escapeHtml(kept(c))} sp · ${escapeHtml(Number(c.occurrence_count).toLocaleString("en-US"))} rec</span>`;
+  const counts = (c: any) => `<span class="muted">${!Number(c.species_count) && Number(c.records_without_species) ? "none named to species" : `${escapeHtml(kept(c))} sp`} · ${escapeHtml(Number(c.occurrence_count).toLocaleString("en-US"))} rec</span>`;
   const label = (c: any) => c.kind === "state"
     ? `<span>${escapeHtml(c.name)} <small class="muted">${escapeHtml(c.type || "State")} · ${escapeHtml(c.countryName)}</small></span>`
     : `<span>${escapeHtml(c.name)}</span>`;
@@ -6673,7 +6673,7 @@ async function fillSpeciesWith(row: any, r: any): Promise<void> {
   const list = (n: number) => togetherHtml(rows.slice(0, n), own, escapeHtml, (key) => { const s = state.rowByKey.get(key); const said = s ? commonNames(s, namesRanked).main || "" : ""; return said.charAt(0).toUpperCase() + said.slice(1); });
   const draw = (n: number) => {
     box.innerHTML = `<h3>Recorded in the same basins</h3>
-      <p class="glance-say">From the map of ${escapeHtml(groupInWords())}, those that share the most of its ${escapeHtml(own.toLocaleString("en-US"))} basin${own === 1 ? "" : "s"}:</p>${list(n)}
+      <p class="glance-say">From the map of ${escapeHtml(groupInWords())}, those that share the most of its ${escapeHtml(counted(own, "basin"))}${own < Number(row.basin_count) ? ` whose records pass our checks (of ${escapeHtml(Number(row.basin_count).toLocaleString("en-US"))} with records)` : ""}:</p>${list(n)}
       <div class="btn-row">${rows.length > n ? `<button type="button" class="btn btn-small btn-ghost" id="sr-with-more">Show ${rows.length}</button>` : ""}
         <button type="button" class="btn btn-small btn-ghost" id="sr-with-map">Show the first five on the map</button>
         ${embedMode ? "" : `<button type="button" class="btn btn-small btn-ghost" id="sr-with-home" title="The basin with most of its records: every species there, by size, food and habits">See the community of its main basin</button>`}</div>
@@ -14692,6 +14692,7 @@ function renderSpeciesKey(): void {
         <span class="key-dot" style="background:${k.color}">${k.letter}</span>
         <em>${escapeHtml(k.name)}</em><span class="muted">${countOf(k).toLocaleString("en-US")}</span></button>${pageLink(k)}</li>`;
   };
+  const saidOf = (list: any[], other = "") => speciesSaid(list.map((k) => [Number(state.rowByKey.get(String(k.key))?.occurrence_count ?? k.count) || 0, Boolean(k.hybrid)]), other);
   const genusOfKey = (k: any) => String(k.genus || state.rowByKey.get(String(k.key))?.genus || String(k.name).split(" ")[0]);
   let items = "";
   if (genusMode) {
@@ -14703,7 +14704,7 @@ function renderSpeciesKey(): void {
       const allOff = sp.every((k) => state.hiddenSpecies.has(k.key));
       return `<li class="key-li key-genus-li"><button type="button" class="key-row${allOff ? " off" : ""}" data-genus="${escapeHtml(g.genus)}" aria-pressed="${!allOff}">
           <span class="key-dot" style="background:${g.color}"></span><em>${escapeHtml(g.genus)}</em><span class="muted">${n.toLocaleString("en-US")}</span></button>
-        <details class="key-genus-sp"><summary>${sp.length} species</summary><ul class="species-key">${sp.map(speciesLi).join("")}</ul></details></li>`;
+        <details class="key-genus-sp"><summary>${escapeHtml(saidOf(sp))}</summary><ul class="species-key">${sp.map(speciesLi).join("")}</ul></details></li>`;
     }).join("");
   } else {
     // a family's species under their genus (letters stay in record order)
@@ -14716,7 +14717,7 @@ function renderSpeciesKey(): void {
     }
     items += others.length
       ? `<li><div class="key-row key-other"><span class="key-dot" style="background:${others[0].color}"></span>
-        <span>${others.length} other species</span><span class="muted">${others.reduce((n, k) => n + countOf(k), 0).toLocaleString("en-US")}</span></div></li>`
+        <span>${escapeHtml(saidOf(others, "other "))}</span><span class="muted">${others.reduce((n, k) => n + countOf(k), 0).toLocaleString("en-US")}</span></div></li>`
       : "";
   }
   const shownSpecies = state.keyEntries.filter((k) => visible(k) && !k.hybrid).length;
