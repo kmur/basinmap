@@ -16,6 +16,12 @@ river, was hidden along the rest of its own range (the dorado catfish Brachyplat
 and the Ichilo). The reach is the typical distance over *places*, each counted once however many records it has.
 Points a computer placed from a country's name (``guessed``) and captive animals do not come back.
 
+It also comes back when the national checklist (GRIIS) has the species as introduced to the very country the record names
+(2027-01-02, ``listed``): weather loaches in the United States and northern snakeheads in Virginia and Arkansas were hidden for
+being far from eastern Asia. This opens one country for one species, and not for a point at the country's middle, which stands for
+"somewhere there", nor for a captive animal or a point that lies in quite another country. A snakehead with the position of a museum
+in a country without that listing stays flagged.
+
 Records stated as introduced (establishmentMeans) are never flagged: someone vouched for them, and real
 introduced populations come with many records, so isolation protects them too.
 
@@ -63,6 +69,32 @@ def only_country(dataset: str, lon: float, lat: float) -> bool:
 
 _CAPTIVE = re.compile(r"\b(aquari(um|a|en)|aq\.|captiv(e|ity)|pet ?(shop|store)|bred (at|in)|zoo(logical garden)?\b|"
                       r"laboratory stock|lab stock)", re.I)
+
+
+def introduced_lists(lite: Optional[Path] = None) -> Dict[str, set]:
+    """{species key: countries whose checklist has it as introduced, whole country}. From species-lite.json, which has GRIIS's codes:
+    "US" and "US!" count; "?" (origin uncertain), "~" (also native there) and "@" (one part of the country only) do not."""
+    path = lite or Path(__file__).resolve().parents[1] / "src" / "frontend" / "data" / "species-lite.json"
+    rows = json.loads(path.read_text(encoding="utf-8"))["species"]
+    return {k: lands for k, r in rows.items() if len(r) > 1 and r[1] and (lands := {c.rstrip("!") for c in r[1].split() if re.fullmatch(r"[A-Z]{2}!?", c)})}
+
+
+_CENTERS: Dict[str, List[Tuple[float, float]]] = {}
+
+
+def at_middle(cc: str, lon: float, lat: float) -> bool:
+    """Is this the middle of a country, by its box or by its area? Then the source knew the country only."""
+    if not _CENTERS:
+        from place_audit import countries
+        for code, rings in countries().items():
+            xs, ys = [x for r in rings for x, _ in r], [y for r in rings for _, y in r]
+            big = max(rings, key=lambda r: abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(r, r[1:] + r[:1]))))
+            area = sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(big, big[1:] + big[:1])) or 1.0
+            mid = tuple(sum((a[i] + b[i]) * (a[0] * b[1] - b[0] * a[1]) for a, b in zip(big, big[1:] + big[:1])) / (3 * area) for i in (0, 1))
+            _CENTERS[code] = [((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2), mid]
+        for p in _MIDDLES["points"]:
+            _CENTERS.setdefault("", []).append((p[2], p[1]))
+    return any(_km(lon, lat, *c) < 20 for c in (*_CENTERS.get(cc, ()), *_CENTERS[""]))
 
 
 def captive_text(locality: str) -> bool:
@@ -116,9 +148,10 @@ def _within(lon: float, lat: float, others: Sequence[Tuple[float, float]], reach
 
 
 def flag_far(points: Sequence[Tuple[float, float, Dict[str, Any]]], captive: Sequence[bool],
-             guessed: Optional[Sequence[bool]] = None) -> Dict[int, int]:
+             guessed: Optional[Sequence[bool]] = None, listed: Optional[Dict[str, set]] = None) -> Dict[int, int]:
     """{index into points: FAR or CAPTIVE} for flagged records. ``captive[i]``: locality says captive;
-    ``guessed[i]``: the record's dataset works positions out from a text (GUESSED_PLACES)."""
+    ``guessed[i]``: the record's dataset works positions out from a text (GUESSED_PLACES), or its point lies far from the country
+    it names; ``listed``: introduced_lists()."""
     by_species: Dict[Any, List[int]] = defaultdict(list)
     for i, (_, _, p) in enumerate(points):
         sk = p.get("speciesKey")
@@ -153,6 +186,9 @@ def flag_far(points: Sequence[Tuple[float, float, Dict[str, Any]]], captive: Seq
                 if pts[k] not in in_reach:
                     in_reach[pts[k]] = _within(pts[k][0], pts[k][1], others, reach)
                 if in_reach[pts[k]]:
+                    continue
+                p = points[idx[k]][2]
+                if listed and p.get("cc") in listed.get(str(p.get("speciesKey")), ()) and not at_middle(p["cc"], *pts[k]):
                     continue
             out[idx[k]] = FAR
     return out

@@ -254,7 +254,7 @@ export const USUAL_NAMES: Record<string, string> = {
   "Micropotamogale ruwenzorii": "Rwenzori otter shrew",
   "Micropterus dolomieu": "Smallmouth bass",
   "Micropterus nigricans": "Largemouth bass",
-  "Micropterus salmoides": "Largemouth bass (Florida bass)",
+  "Micropterus salmoides": "Florida or largemouth bass",
   "Monocirrhus polyacanthus": "Amazon leaffish",
   "Mormyrops anguilloides": "Cornish jack",
   "Morone americana": "White perch",
@@ -362,6 +362,7 @@ export const USUAL_NAMES: Record<string, string> = {
   "Sardinella lemuru": "Bali sardinella",
   "Sardinella maderensis": "Madeiran sardinella",
   "Sardinops sagax": "Pacific sardine",
+  "Scaphirhynchus albus": "Pallid sturgeon",
   "Scardinius erythrophthalmus": "Rudd",
   "Serrasalmus spilopleura": "Speckled piranha",
   "Setipinna tenuifilis": "Common hairfin anchovy",
@@ -400,9 +401,29 @@ export const USUAL_NAMES: Record<string, string> = {
   "Yasuhikotakia morleti": "Skunk loach",
 };
 
-/** 2027-01-01 (owner): names that the Catalogue of Life gives to the wrong fish, in lower case. It has these two crossed;
- * FishBase has them right. They are neither shown nor searched as names of that species. */
+/** 2027-01-01 (owner): names that the Catalogue of Life gives to the wrong fish, in lower case. They are neither shown nor searched as
+ * names of that species. 2027-01-02: all names on the maps were set beside FishBase's (data-pipeline/crossed_names.py); here are those
+ * that plainly name another species, which stands behind each. The same list: MISPLACED in data-pipeline/species_lite.py. */
 export const MISPLACED_NAMES: Record<string, string[]> = {
-  "Callopanchax occidentalis": ["blue gularis"],
-  "Fundulopanchax sjostedti": ["golden pheasant gularis"],
+  "Acipenser medirostris": ["sakhalin sturgeon"], // Acipenser mikadoi
+  "Ageneiosus inermis": ["haplochromis quads"], // Copadichromis mbenjii
+  "Ambassis gymnocephalus": ["fringescale sardinella"], // Sardinella fimbriata
+  "Ameiurus melas": ["brown bullhead"], // Ameiurus nebulosus
+  "Amphilophus hogaboomorum": ["guayas cichlid"], // Mesoheros festae
+  "Callopanchax occidentalis": ["blue gularis"], // Fundulopanchax sjostedti
+  "Coregonus huntsmani": ["round whitefish"], // Prosopium cylindraceum
+  "Coregonus lavaretus": ["vendace"], // Coregonus albula
+  "Crocodylus acutus": ["central american alligator"], // it is no alligator
+  "Ctenopharyngodon idella": ["mud carp"], // Cirrhinus molitorella
+  "Ctenopharynx intermedius": ["blackspot climbing perch"], // Microctenopoma intermedium
+  "Fundulopanchax sjostedti": ["golden pheasant gularis"], // Callopanchax occidentalis
+  "Haplochromis gracilior": ["haplochromis torpedo stripe"], // Mylochromis gracilis
+  "Hoplias microcephalus": ["northern wolffish"], // Anarhichas denticulatus
+  "Kneria auriculata": ["hingemouth"], // Phractolaemus ansorgii
+  "Lepisosteus oculatus": ["shortnose gar"], // Lepisosteus platostomus
+  "Lepomis gulosus": ["molly"], // Poecilia sphenops
+  "Moenkhausia tridentata": ["pacific lamprey"], // Entosphenus tridentatus
+  "Neosalanx brevirostris": ["ayu sweetfish"], // Plecoglossus altivelis
+  "Pimelodus luciae": ["zigzag pyrrhulina"], // a Pyrrhulina
+  "Scaphirhynchus albus": ["white sturgeon"], // Acipenser transmontanus
 };

@@ -212,7 +212,8 @@ USUAL = {
     "Oncorhynchus nerka": "Sockeye salmon",
     "Oncorhynchus keta": "Chum salmon",
     "Oncorhynchus gorbuscha": "Pink salmon",
-    "Micropterus salmoides": "Largemouth bass (Florida bass)",
+    "Micropterus salmoides": "Florida or largemouth bass",  # 2027-01-02: until 2023 the largemouth had this name too, so a record can be either
+    "Scaphirhynchus albus": "Pallid sturgeon",
     "Micropterus nigricans": "Largemouth bass",
     "Micropterus dolomieu": "Smallmouth bass",
     "Morone saxatilis": "Striped bass",
@@ -494,6 +495,32 @@ def name_case(name: str) -> str:
     return said[:1].upper() + said[1:]
 
 
+# names that the Catalogue of Life gives to the wrong animal: MISPLACED_NAMES in src/frontend/usualnames.ts says whose they are
+MISPLACED = {
+    "Acipenser medirostris": {"sakhalin sturgeon"},
+    "Ageneiosus inermis": {"haplochromis quads"},
+    "Ambassis gymnocephalus": {"fringescale sardinella"},
+    "Ameiurus melas": {"brown bullhead"},
+    "Amphilophus hogaboomorum": {"guayas cichlid"},
+    "Callopanchax occidentalis": {"blue gularis"},
+    "Coregonus huntsmani": {"round whitefish"},
+    "Coregonus lavaretus": {"vendace"},
+    "Crocodylus acutus": {"central american alligator"},
+    "Ctenopharyngodon idella": {"mud carp"},
+    "Ctenopharynx intermedius": {"blackspot climbing perch"},
+    "Fundulopanchax sjostedti": {"golden pheasant gularis"},
+    "Haplochromis gracilior": {"haplochromis torpedo stripe"},
+    "Hoplias microcephalus": {"northern wolffish"},
+    "Kneria auriculata": {"hingemouth"},
+    "Lepisosteus oculatus": {"shortnose gar"},
+    "Lepomis gulosus": {"molly"},
+    "Moenkhausia tridentata": {"pacific lamprey"},
+    "Neosalanx brevirostris": {"ayu sweetfish"},
+    "Pimelodus luciae": {"zigzag pyrrhulina"},
+    "Scaphirhynchus albus": {"white sturgeon"},
+}
+
+
 def common_name(names, scientific: str) -> str:
     """The first everyday name, in sentence case ("Largemouth bass"); "" when there is none in Latin letters."""
     if scientific in BETTER:
@@ -502,6 +529,8 @@ def common_name(names, scientific: str) -> str:
         n = re.sub(r"\s+", " ", str(n)).strip()
         for rx, to in SPELLING:
             n = rx.sub(to, n)
+        if n.lower() in MISPLACED.get(scientific, ()):
+            continue
         if not n or n.lower() in BARE or n.lower() in {scientific.lower(), *scientific.lower().split()} or not all(ord(c) < 0x250 for c in n) or len(n) > 48:
             continue
         return name_case(re.sub(r"\s*\[[^\]]*\]", "", n))

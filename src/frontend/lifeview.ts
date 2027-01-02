@@ -29,23 +29,29 @@ export function iucnHtml(code: string, esc: Esc, all = false, introduced = false
   return `<span class="iucn-badge iucn-${esc(code)}${away ? " is-away" : ""}" title="IUCN Red List, worldwide: ${esc(IUCN_NAMES[code] || code)}${away ? ". It is for the species as a whole and says nothing about the ones people brought here" : ""}">${esc(code)}${away ? " worldwide" : ""}</span>`;
 }
 
+/** 2027-01-02: species that the list shows and the total leaves out, such as those recorded only beside a lake. They get a number of
+ * their own on each button, so that the first numbers add up to the total of the page. */
+export interface Apart { is: (s: LifeSpecies) => boolean; says: string }
+const numbers = (n: number, more: number, apart: Apart | undefined, esc: Esc) => `<span>${n}</span>${more && apart ? ` <small>+${more} ${esc(apart.says)}</small>` : ""}`;
+
 /** Buttons for the groups present. Counts follow the standing chosen. */
-export function groupChipsHtml(life: RiverLife, f: LifeFilter, esc: Esc): string {
+export function groupChipsHtml(life: RiverLife, f: LifeFilter, esc: Esc, apart?: Apart): string {
   const pool = life.species.filter((s) => (f.standing ? isLabel(s, f.standing) : counts(s)) && fitsTraits(s.traits, f.traits));
-  const n = new Map<string, number>();
-  for (const s of pool) n.set(s.group, (n.get(s.group) || 0) + 1);
-  const chip = (id: string, name: string, k: number) => `<button type="button" class="life-chip${f.group === id ? " on" : ""}" data-life-group="${esc(id)}" aria-pressed="${f.group === id}">${esc(name)} <span>${k}</span></button>`;
-  const shown = groupsHere(life.species.map((s) => (!counts(s) ? { ...s, standing: "maybe" as Standing } : s))).filter((g) => n.get(g.id) || g.id === f.group);
-  return chip("", "All groups", pool.length) + shown.map((g) => chip(g.id, g.name, n.get(g.id) || 0)).join("");
+  const n = new Map<string, number>(), more = new Map<string, number>();
+  for (const s of pool) for (const g of ["", s.group]) { const m = apart?.is(s) ? more : n; m.set(g, (m.get(g) || 0) + 1); }
+  const chip = (id: string, name: string) => `<button type="button" class="life-chip${f.group === id ? " on" : ""}" data-life-group="${esc(id)}" aria-pressed="${f.group === id}">${esc(name)} ${numbers(n.get(id) || 0, more.get(id) || 0, apart, esc)}</button>`;
+  const shown = groupsHere(life.species.map((s) => (!counts(s) ? { ...s, standing: "maybe" as Standing } : s))).filter((g) => n.get(g.id) || more.get(g.id) || g.id === f.group);
+  return chip("", "All groups") + shown.map((g) => chip(g.id, g.name)).join("");
 }
 
 /** Buttons for native (all, documented, presumed), introduced, possibly introduced, sea fishes and uncertain records. */
-export function standingChipsHtml(life: RiverLife, f: LifeFilter, esc: Esc): string {
-  const c = countLabels(life.species.filter((s) => (!f.group || s.group === f.group) && fitsTraits(s.traits, f.traits)));
+export function standingChipsHtml(life: RiverLife, f: LifeFilter, esc: Esc, apart?: Apart): string {
+  const pool = life.species.filter((s) => (!f.group || s.group === f.group) && fitsTraits(s.traits, f.traits));
+  const c = countLabels(pool.filter((s) => !apart?.is(s))), more = countLabels(pool.filter((s) => apart?.is(s)));
   const all = countLabels(life.species);
   const both = all.native && all.presumed; // "All native" only where there are two kinds of it
   const chips: { id: StandingChoice; name: string; about: string }[] = [...STANDINGS.filter((s) => s.id === "wild" && (both || f.standing === "wild")).map((s) => ({ ...s, name: "All native" })), ...NATIVE_LABELS, ...STANDINGS.filter((s) => s.id !== "wild")];
-  return chips.filter((s) => all[s.id]).map((s) => `<button type="button" class="life-chip is-${s.id}${f.standing === s.id ? " on" : ""}" data-life-standing="${s.id}" aria-pressed="${f.standing === s.id}" title="${esc(s.about)}">${esc(s.name)} <span>${c[s.id]}</span></button>`).join("");
+  return chips.filter((s) => all[s.id]).map((s) => `<button type="button" class="life-chip is-${s.id}${f.standing === s.id ? " on" : ""}" data-life-standing="${s.id}" aria-pressed="${f.standing === s.id}" title="${esc(s.about)}">${esc(s.name)} ${numbers(c[s.id], more[s.id], apart, esc)}</button>`).join("");
 }
 
 /** 2026-12-24: the choices by size, food and habits (traits.ts), over the species the buttons above leave. */

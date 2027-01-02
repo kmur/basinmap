@@ -17,7 +17,7 @@ const data = (n: string) => JSON.parse(readFileSync(new URL(`../src/frontend/dat
 const name = (c: string) => ({ AU: "Australia", US: "United States", CO: "Colombia" } as any)[c] || c, esc = (s: any) => String(s);
 
 test("a national checklist speaks only for what it says", () => {
-  assert.deepEqual(nationalList(["AU~"], ["AU"], "5060603240"), { any: true, listed: false, unsure: false, moved: "AU" });
+  assert.deepEqual(nationalList(["AU~"], ["AU"], "5060603240"), { any: true, listed: false, unsure: false, moved: "AU", lists: [] });
   assert.equal(nationalList(["US@199"], ["US"], "7060612640").any, false, "Hawaii's list says nothing of the Ohio");
   assert.equal(nationalList(["US@199"], ["US"], "1990600001").listed, true, "and everything of Hawaii");
   assert.equal(nationalList(["CO?"], ["CO"], "6060000000").unsure, true);

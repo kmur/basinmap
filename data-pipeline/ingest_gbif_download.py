@@ -70,7 +70,7 @@ from hydroatlas import (MONTHLY_TILE_LEVELS, basin_environment, field_spec, load
 import coastal  # noqa: E402
 import landmask as landmask_mod  # noqa: E402
 import admin1 as admin1_mod  # noqa: E402
-from exclusions import is_paleontology  # noqa: E402
+from exclusions import country_astray, is_fossil_taxon, is_paleontology  # noqa: E402
 import datasets as dataset_defs  # noqa: E402
 from sensitive import blur, blurred, build as build_sensitive, withheld  # noqa: E402
 import locality_index  # noqa: E402
@@ -980,7 +980,7 @@ def build_release_from_download(
             "cc": "" if (rec.get("countryCode") or "").upper() in ("", "ZZ") else rec["countryCode"].upper(),
         }))
         captive_flags.append(bool(rec.get("captive")) or far_records.captive_text(rec.get("locality", "")))
-        guessed_flags.append(rec["datasetKey"] in far_records.GUESSED_PLACES)
+        guessed_flags.append(rec["datasetKey"] in far_records.GUESSED_PLACES or country_astray({**rec, "decimalLongitude": rec["lon"], "decimalLatitude": rec["lat"]}))
         if rec.get("locality"):
             locality_rows.append((rec["lon"], rec["lat"], rec["locality"], sk or "", rec.get("countryCode", ""), rec["gbifID"], hybas_id or ""))
         if bidx is None:
@@ -1017,7 +1017,7 @@ def build_release_from_download(
         if rec is None:
             skipped += 1
             continue
-        if is_paleontology(rec):
+        if is_paleontology(rec) or is_fossil_taxon(rec.get("species") or rec.get("scientificName")):
             excluded_fossil += 1
             continue
         if rec["iucnRedListCategory"]:
@@ -1145,7 +1145,7 @@ def build_release_from_download(
     if flag_far_records:
         try:
             t0 = time.time()
-            far = far_records.flag_far(points, captive_flags, guessed_flags)
+            far = far_records.flag_far(points, captive_flags, guessed_flags, far_records.introduced_lists())
             for i in country_points:
                 far[i] = far_records.COUNTRY
             bidx_of = {b["properties"]["hybas_id"]: i for i, b in enumerate(basins)}

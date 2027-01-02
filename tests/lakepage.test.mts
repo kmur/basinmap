@@ -18,7 +18,7 @@ const pages: LakePages = { ...list, sources: Object.assign({}, ...[...docs.value
 const all = new Map<string, LakeRow[]>();
 for (const l of lakes) {
   const d = docs.get(l.id)!;
-  all.set(l.id, rowsOf(d.species, d.basins, d.years, d.countries, lite, await publishedLists(String(d.basins[0][0])[0], async (u: string) => read(u.slice(1))), pages.sources[l.listSource || ""]?.s, false, Boolean(l.dam), pages.sources).rows);
+  all.set(l.id, rowsOf(d.species, d.basins, d.years, d.countries, lite, await publishedLists(String(d.basins[0][0])[0], async (u: string) => read(u.slice(1))), pages.sources[l.listSource || ""]?.s, false, Boolean(l.dam), pages.sources, l.box).rows);
 }
 const of = (id: string, name: string) => all.get(id)!.find((r) => r.s.name === name || r.s.joined.some((j) => j.name === name));
 
@@ -170,7 +170,7 @@ test("Lake Poso: nine shrimps live only in the lake, two only in its rivers, by 
 });
 test("Lake Kutubu: the mosquitofish has two names, and we do not choose", () => {
   const l = lake("bl-0044"), rows = all.get("bl-0044")!, d = docs.get("bl-0044")!;
-  assert.equal(tilesSay(rows, d.unseen, l.same).introduced, "1 is possible, <a href=\"#unseen\">1</a> is on its list, without a record. These may be one fish under two names");
+  assert.equal(tilesSay(rows, d.unseen, l.same).introduced, "1 recorded only beside the lake, <a href=\"#unseen\">1</a> is on its list, without a record. These may be one fish under two names");
   assert.match(twinHtml(of("bl-0044", "Gambusia holbrooki")!, l.same), /Nothing we read settles it/);
   assert.ok(d.unseen.some((u) => u[0] === "Gambusia affinis"));
 });
@@ -179,7 +179,7 @@ test("a dammed lake says why its two counts differ, and the parts add up", () =>
     const h = docs.get(l.id)!.history!, t = whyTwoNumbers(h, all.get(l.id)!, l.dam!.periods.after);
     if (!t) continue;
     const n = (re: RegExp) => Number(re.exec(t)?.[1] || 0);
-    assert.equal(n(/(\d+) of them are counted/) + n(/(\d+) (?:is|are) only possible/) + n(/(\d+) (?:has|have) no map/), h.species.filter((s) => s[6] > 0).length, l.name);
+    assert.equal(n(/(\d+) of them are counted/) + n(/(\d+) (?:is|are) recorded only beside/) + n(/(\d+) (?:has|have) no map/), h.species.filter((s) => s[6] > 0).length, l.name);
   }
   assert.match(whyTwoNumbers(docs.get("bl-0033")!.history!, all.get("bl-0033")!, 1965), /Why 69 species since 1965 here, and 43 at the top/);
 });
