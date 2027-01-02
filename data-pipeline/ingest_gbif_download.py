@@ -1627,6 +1627,9 @@ def build_release_from_download(
             "occurrences": len(points),
             "species": len(species_keys),
             "basins": len(basin_features),
+            # 2027-01-02: "basins" are those drawn; a map without a shared base draws every basin of the world
+            "basins_with_records": sum(1 for f in basin_features if f["properties"]["occurrence_count"]),
+            "basins_with_species": sum(1 for f in basin_features if f["properties"]["species_count"]),
             "download_rows": total_rows,
             "unassigned_occurrences": unassigned,
             "invalid_coordinates": skipped,

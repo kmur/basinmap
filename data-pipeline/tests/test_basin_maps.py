@@ -2,6 +2,7 @@
 import sys
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import basin_maps  # noqa: E402
@@ -15,8 +16,17 @@ class TestBasinMaps(unittest.TestCase):
                          {"7030000010": "3", "7030000020": "4"})
 
     def test_larger_files_and_named_species(self):
-        files = [{"a": 2300, "b": 2300}, {"a": 9000, "b": 2310}, {"a": 2320}]
-        self.assertEqual(basin_maps.with_records(files, [["b"], [], []]), [{"b"}, {"a"}, set()])
+        files = [{"a": 2300, "b": 2300, "c": 2300}, {"a": 9000, "b": 2310, "c": 2310}]
+        with mock.patch.object(basin_maps, "DENSE", 1):  # maps that keep a file for every basin
+            self.assertEqual(basin_maps.with_records(files[:2], [["b"], []]), [{"b"}, {"a"}])
+
+    def test_every_basin_of_a_small_map_has_a_record(self):
+        self.assertEqual(basin_maps.with_records([{"a": 2300, "b": 2300}, {"a": 2320}], [[], []]), [{"a", "b"}, {"a"}])
+
+    def test_doubtful_files_are_opened(self):
+        files, empty = {"a": 100, "b": 100, "c": 100, "d": 150, "e": 160, "f": 900}, dict.fromkeys("abcdef", 90)
+        with mock.patch.object(basin_maps, "DENSE", 1):
+            self.assertEqual(basin_maps.with_any_record(files, empty, {"a"}, {"d": 1, "e": 0}.get), {"a", "d", "f"})
 
     def test_home_view_leaves_strays_out(self):
         middle = {str(i): (-90 + i, 40) for i in range(10)} | {"far": (120, 30)}

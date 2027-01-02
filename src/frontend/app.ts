@@ -218,6 +218,7 @@ import { AREAS_NOTE, CAREFUL_NOTE, basinRecords, heartOf, largestRing, SHADES, W
 import { placeShapes, shapesById, viewOf as viewOfShapes, type Ring } from "./minimap.js";
 import { usePlaces } from "./labelplaces.js";
 import { mapsWithout, basinsWithout, colorsWithout, entryWithout, guessedBinsClause, guessedClause, guessedNoteHtml, guessedNow, guessedPlaces, isGuessedPlace, propsWithout, rowsWithout, GUESSED_FROM } from "./guessedplaces.js"; // 2026-12-31
+import { basinNumbersHtml } from "./basinnumbers.js";
 import { farBadgeHtml, farClause, farNoteHtml, farProvenanceHtml } from "./farrecords.js";
 import { type ListBasin, checklistOpen, closeChecklist, initChecklist, openChecklist } from "./checklistpanel.js";
 import { foldRenamed, mergeChecklists, mergedCounts, shortTitle, watchBadgeHtml, watchListKeys } from "./basinmerge.js";
@@ -656,6 +657,14 @@ function syncProvenance(): void {
   if (why && !why.innerHTML) why.innerHTML = emptyNoteHtml();
 }
 
+/** 2027-01-02: "16,401 basins" stood there for a map with poison frogs in 456: that was the number of basins it draws. */
+async function fillBasinNumbers(manifest: ReleaseManifest): Promise<void> {
+  const id = String(state.dataset?.id || "");
+  const file = manifest.counts.basins_with_records === undefined ? await (mapViewsLoad || fetchJsonWithTimeout("/map-views.json", 8000).catch(() => null)) : null;
+  const html = basinNumbersHtml(manifest, file?.basins?.[id]), box = getEl("provenance-basins");
+  if (box && state.manifest === manifest) { box.innerHTML = html; box.hidden = !html; }
+}
+
 /** Back to every fish as colours, after the tour. */
 function toOpeningView(): void {
   if (!richness || selectedRows().length) return;
@@ -831,7 +840,8 @@ async function showRangeBadge(manifest: ReleaseManifest): Promise<void> {
     const [basinsProbe, occProbe] = await Promise.all([manifest.layers.basins.path, manifest.layers.occurrences.path]
       .map((path) => verifyRangeProbe(resolveDataUrl(state.publicDataUrl, path))));
     if (rangeBadge) {
-      rangeBadge.textContent = `Map files: ${basinsProbe.tiles.toLocaleString("en-US")} basin tiles, ${occProbe.tiles.toLocaleString("en-US")} record tiles (HTTP ${basinsProbe.status})`;
+      rangeBadge.textContent = `Map files: ${basinsProbe.tiles.toLocaleString("en-US")} map squares for the basins, ${occProbe.tiles.toLocaleString("en-US")} for the records (HTTP ${basinsProbe.status})`;
+      rangeBadge.title = "Map squares (tiles) are the pieces the map is sent in. They are not numbers of basins or records.";
       rangeBadge.className = "data-line";
     }
   } catch (err: any) {
@@ -17092,8 +17102,9 @@ async function bootstrap(): Promise<void> {
   updateEmbedBar();
   if (provText) {
     provText.innerHTML = `
-      <strong>Snapshot:</strong> ${escapeHtml(manifest.current_version)} (${escapeHtml(manifest.counts.occurrences)} records,
-      ${escapeHtml(manifest.counts.species)} species, ${escapeHtml(manifest.counts.basins)} basins)<br/>
+      <strong>Snapshot:</strong> ${escapeHtml(manifest.current_version)} (${escapeHtml(counted(manifest.counts.occurrences, "record"))},
+      ${escapeHtml(Number(manifest.counts.species).toLocaleString("en-US"))} species)<br/>
+      <span id="provenance-basins" hidden></span>
       <strong>Attribution:</strong> ${escapeHtml(manifest.attribution)}<br/>
       <strong>Generated:</strong> ${escapeHtml(manifest.generated_at)}
     ` + leftOutHtml((manifest as any).counts, escapeHtml)
@@ -17102,6 +17113,7 @@ async function bootstrap(): Promise<void> {
          <span class="muted-note" id="cite-status" role="status"></span></p><pre class="cite" id="cite-text" hidden></pre><p class="cite-files" id="cite-files" hidden></p>`
       + companionHtml();
     bindCiteButton();
+    void fillBasinNumbers(manifest);
     getEl("far-toggle")?.addEventListener("click", () => setShowFar(!state.recordFilters.showFar));
   }
 
