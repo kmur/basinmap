@@ -5,6 +5,7 @@
 //   no records is no sign that a species is rare, gone or was never there, and many are no measure of how many animals live there;
 //   where the records are is not where a genus is most diverse; a name, a type locality and a record are three things.
 // Unit-tested in tests/coverage.test.mts.
+import { counted } from "./count.ts"; // 2027-01-02
 
 export interface Sources { of: number; sets: [string, number][]; kinds: [string, number][]; lands: [string, number][] }
 export interface Measures { n: number; on: number; why: [number, number, number, number]; rec: number; top: [string, number][]; basins: number; most: [string, number] | []; in: number; gbif: number; usable: number; gone?: number; fossil?: number; src?: Sources; names?: string[]; asked?: string }
@@ -56,7 +57,7 @@ export function factsOf(m: Measures): string[] {
   if (without) out.push(`Why ${m.on ? `${word(without)} of the ${num(m.n)} species ${without === 1 ? "is" : "are"} not` : `none of the ${num(m.n)} species is`} on the map: ${list([none ? `${word(none)} ${none === 1 ? "has" : "have"} no record on GBIF` : "", place ? `${word(place)} ${place === 1 ? "has" : "have"} records there, but none with a place that can be used` : "",
     land ? `of ${word(land)} only the country is known` : "", other ? `${word(other)} ${other === 1 ? "has" : "have"} records that our map leaves out or does not have yet` : ""].filter(Boolean))}.`);
   if (m.rec && m.on > 1 && m.top.length > 1) out.push(`${num(m.rec)} mapped records in ${many(m.basins, "river basin")}. The most recorded species: ${m.top.map((t, i) => `${m.names?.[i] || t[0]} (${num(t[1])})`).join(" and ")}.${m.most.length && m.basins > 1 ? ` The basin with most holds ${share(m.most[1]!, m.in)} of the records.` : ""}`);
-  if (m.gbif > m.usable) out.push(`GBIF has ${num(m.gbif)} records of these species, ${num(m.gbif - m.usable)} of them without a place that can be used.`);
+  if (m.gbif > m.usable) out.push(`GBIF has ${counted(m.gbif, "record")} of these species, ${num(m.gbif - m.usable)} of them without a place that can be used.`);
   if (m.src && m.src.of) {
     const s = m.src, main = s.kinds[0];
     out.push(`The largest source: “${s.sets[0][0]}”, with ${share(s.sets[0][1], s.of)} of the records that have a place.${main ? ` ${upper(share(main[1], s.of))} of them are ${KIND[main[0]] || "of another kind"}.` : ""}${s.lands.length ? ` ${s.lands[0][1] === s.of ? `All are from ${country(s.lands[0][0])}` : `By country: ${list(s.lands.map(([c, n]) => `${country(c)} ${share(n, s.of)}`))}`}.` : ""}`);

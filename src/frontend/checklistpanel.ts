@@ -4,6 +4,7 @@
 // 2026-12-24: a PDF or text file as well (its text layer, read here in the browser), and the comparison of the list with the
 // GBIF records of one river basin (basinaudit.ts).
 
+import { counted } from "./count.ts"; // 2027-01-02
 import { LIST_KEY, takeListText } from "./checklisttext.js";
 import { contextSays, oneMap, stepsHtml } from "./papersteps.ts"; // 2027-01-01
 import { FINDING_NAMES, auditBasin, auditCsv, auditDwc, contextText } from "./basinaudit.ts";
@@ -166,7 +167,7 @@ async function findNames(): Promise<void> {
 function mapsHtml(f: FoundName): string {
   if (!f.maps.length) return "";
   return f.maps.map((h) => `<a href="${esc(hooks!.linkFor({ dataset: h.id, species: f.keys[0] }))}">${esc(h.title)}</a>
-    <span class="muted">${h.records.toLocaleString("en-US")} records, ${h.basins} basin${h.basins === 1 ? "" : "s"}</span>`).join("<br/>");
+    <span class="muted">${counted(h.records, "record")}, ${h.basins} basin${h.basins === 1 ? "" : "s"}</span>`).join("<br/>");
 }
 
 /** A three-part name whose third word is a species today. */

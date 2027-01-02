@@ -1,6 +1,7 @@
 // 2026-12-26: one species read for a page without a map: its row in its map, every river basin judged (native, introduced,
 // uncertain), and the ranges of climate and land on the basins that count. Taken out of habitat.ts for /compare. Also the
 // box that finds a species by name on every map, and polite questions to GBIF.
+import { nameCase } from "./namecase.ts";
 import { homeMapOf } from "./specieslink.ts";
 import { askTaxa } from "./asktaxa.ts";
 import { nameOfBasin, parseBasinNames, type BasinNames } from "./basinnames.ts";
@@ -134,7 +135,7 @@ export async function readHome(dataset: string, key: string): Promise<Home | nul
     .sort((a, b) => b.records - a.records);
   const all = parseBasinNames(null);
   for (const n of known) for (const part of ["byId", "byPfaf", "huc", "world", "worldByPfaf"] as const) n[part].forEach((v: any, k: string) => (all[part] as Map<string, any>).set(k, v));
-  const said = small?.species?.[key]?.[0] || (row.vernacular || [])[0] || "";
+  const said = small?.species?.[key]?.[0] || nameCase((row.vernacular || [])[0] || "");
   return withSet({ dataset, key, keyType: String(index.key_type || ""), row, common: said ? upper(String(said)) : "", sensitive: Boolean(sensitiveInfo(sensitive, key)), manifest: man, uses, used: [], set: "all", env,
     columns: envs.find(Boolean)?.columns || [], rows: [], n: 0, months: null, names: all }, defaultSet(uses));
 }

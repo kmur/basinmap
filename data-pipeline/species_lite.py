@@ -414,6 +414,7 @@ USUAL = {
     "Castor canadensis": "North American beaver",
     "Castor fiber": "Eurasian beaver",
     "Ondatra zibethicus": "Muskrat",
+    "Labeo catla": "Catla",
     "Hippopotamus amphibius": "Hippopotamus",
     "Choeropsis liberiensis": "Pygmy hippopotamus",
     "Desmana moschata": "Russian desman",
@@ -456,21 +457,54 @@ BETTER = {"Ptychocheilus oregonensis": "Northern pikeminnow", "Ptychocheilus luc
           "Catostomus occidentalis": "Sacramento sucker", "Entosphenus tridentatus": "Pacific lamprey"}
 
 
+def _name_lists():
+    """PLACES, PHRASES and SPELLING of src/frontend/namecase.ts: the site and these files write a name alike."""
+    text = (Path(__file__).resolve().parents[1] / "src" / "frontend" / "namecase.ts").read_text(encoding="utf-8")
+    places, phrases = (re.search(rf"export const {n} = `([^`]+)`", text).group(1) for n in ("PLACES", "PHRASES"))
+    small = re.search(r"export const SMALL = `([^`]+)`", text).group(1).split()
+    spelling = [(re.compile(a, re.I), b.replace("$", "\\")) for a, b in re.findall(r"^  \[/(.+)/gi, \"(.+)\"\],$", text, re.M)]
+    long = sorted((p for p in re.split(r"[|\n]", phrases)), key=lambda p: -len(p))
+    return ({w.lower(): w for w in places.split()}, [(re.compile(rf"(?<![^\W\d_])(?<!')" + re.escape(p) + r"(?![^\W\d_])", re.I), p) for p in long], spelling, small)
+
+
+NAMES, LONG, SPELLING, SMALL = _name_lists()
+LETTERS = re.compile(r"[^\W\d_]+")
+
+
+def proper_names(name: str) -> str:
+    """properNames of namecase.ts."""
+    for rx, to in SPELLING:
+        name = rx.sub(to, name)
+    name = LETTERS.sub(lambda m: NAMES.get(m.group(0).lower(), m.group(0)), name)
+    for rx, to in LONG:
+        name = rx.sub(to, name)
+    return name
+
+
+def name_case(name: str) -> str:
+    """nameCase of namecase.ts: sentence case when the source capitalized every word, names of places and persons kept."""
+    words = name.strip().split()
+    up = lambda w: (m := re.search(r"[^\W\d_]", w)) is not None and m.group(0).isupper()
+    titled = len(words) > 1 and all(len(w) < 4 or up(w) or w.lower() in NAMES for w in words[1:])
+    if titled:
+        words = [w if not i or re.search(r"['’.]", w) or w in ("River", "Lake", "Rio", "Río") or len(LETTERS.findall(w)) == 1 == len(LETTERS.findall(w)[0]) else w.lower() for i, w in enumerate(words)]
+    else:
+        words = [w.lower() if i and w in SMALL else w for i, w in enumerate(words)]
+    said = proper_names(" ".join(words)).replace(" River stingray", " river stingray")
+    return said[:1].upper() + said[1:]
+
+
 def common_name(names, scientific: str) -> str:
     """The first everyday name, in sentence case ("Largemouth bass"); "" when there is none in Latin letters."""
     if scientific in BETTER:
         return BETTER[scientific]
     for n in names or []:
         n = re.sub(r"\s+", " ", str(n)).strip()
-        if not n or n.lower() in BARE or n.lower() == scientific.lower() or not all(ord(c) < 0x250 for c in n) or len(n) > 48:
+        for rx, to in SPELLING:
+            n = rx.sub(to, n)
+        if not n or n.lower() in BARE or n.lower() in {scientific.lower(), *scientific.lower().split()} or not all(ord(c) < 0x250 for c in n) or len(n) > 48:
             continue
-        words = n.split(" ")
-        n = re.sub(r"\s*\[[^\]]*\]", "", n)
-        words = n.split(" ")
-        keep = re.compile(r"^(Guinea|Zealand|Kong|Borneo|Bornean|Malabar|Jackson|Ghats?|American|European|African|Asian|Asiatic|Chinese|Japanese|Siberian|Indian|Mexican|Atlantic|Pacific|Danube|Nile|Congo|Amazon|Mississippi|Ohio|Colorado|Florida|Texas|Potomac|Alabama|Tennessee|Carolina|Northern|Eurasian|Mozambique|Malawi|Tanganyika|Victoria|Mekong|Murray|Iberian|Arctic|Baltic|Volga|Caspian|Rio|Lake|River)$")
-        out = [words[0][:1].upper() + words[0][1:]]
-        out += [w if keep.match(w) or "'" in w and w[:1].isupper() else w.lower() for w in words[1:]]
-        return " ".join(out).replace(" River stingray", " river stingray")
+        return name_case(re.sub(r"\s*\[[^\]]*\]", "", n))
     return ""
 
 

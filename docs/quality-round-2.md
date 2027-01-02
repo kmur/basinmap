@@ -70,3 +70,31 @@ New tests: `tests/round2.test.mts`.
 | 20 | *Garcialebias* "is now" *Austrolebias* | Confirmed, fixed | The page tells of the split of 2023 and that the Catalogue of Life does not follow it. |
 
 New tests: `tests/round2science.test.mts`. No map was rebuilt; `species-lite.json`, `named-after.json` and `griis-scope.json` were made anew from the published releases.
+
+## Pass 3: wording, layout, links and access (items 21 to 28)
+
+| No. | Finding | State | What was found and done |
+|---|---|---|---|
+| 21 | "fish" on maps of mussels, mammals and others | Confirmed, fixed | Search hints, chips and empty notes follow the animals of the open map; the example in the search box is taken from that map's own species. Baikal's page speaks of its animals. |
+| 22 | Everyday names in lower case or odd case ("iberian nase") | Confirmed, fixed | One shared rule (`namecase.ts`, the same in `species_lite.py`) capitalizes only known places, peoples and persons. Both versions agree on all 17,281 names. 306 names corrected. |
+| 22 | The name repeats the scientific one | Confirmed, fixed | 51 names that only repeat genus or epithet fall back to a real everyday name or none. Agone, Arapaima and Hippopotamus stay, for they are the everyday names. |
+| 22 | "1 records", "1 species are" | Confirmed, fixed | One function counts in words (`count.ts`), used in 39 places. |
+| 23 | Gray story pictures | Not reproduced | All cards had pictures; the cause is most likely a slow answer of GBIF. After three seconds the map's picture now takes their place. |
+| 23 | "Loading the map…" does not end in "Three lakes" | Not reproduced; without WebGL improved | The map came within 5 s. Without WebGL the picture stays, the text opens and the simple map is linked. |
+| 23 | Quiz tells right from wrong by color only | Confirmed, fixed | Signs and words ("your answer", "right answer"), and `aria-pressed` for screen readers. A hovered answer had too little contrast; fixed. |
+| 24 | Cut-off titles and long country lists | Confirmed, fixed | Titles wrap, scroll lists leave room for the bar, lists of more than twelve countries are folded behind their number (guppy: 81). |
+| 24 | Order of countries | Confirmed, fixed | Sorted by name, those with "invasive" first. |
+| 25 | Mussels without links out | Confirmed, fixed | MolluscaBase and WoRMS by AphiaID from ChecklistBank for 2,815 of 2,889 species. The other 74 get no link. Never built from a name. |
+| 25 | Mussels without a family | Confirmed, fixed | 173 genera carry Unionidae, as MolluscaBase has it, and so get a family tree. |
+| 25 | No Red List badges on Lake Erie's mussels | Intended | All 56 have their category in the data; lists show a badge for near threatened or worse, as for fishes. |
+| 25 | MUSSELp, NatureServe | Later | No way to check their species addresses from here. |
+| 25 | Species without records look like a gap in the map | Confirmed, fixed | The family tree says what "no records" means and links to the species' own explanation. This also explains 33 and 32 mammals (the baiji). |
+| 26 | "0 people and 6 expeditions" | Confirmed, fixed | "6 expeditions"; they follow the order chosen, each order with its own explanation. |
+| 26 | Thayer Expedition stands under T | Intended | The article does not count. |
+| 27 | Embed help lists few maps | Confirmed, fixed | All maps with their names, from the catalog itself; four example lists. |
+| 27 | Addresses of the live site on staging | Intended, explained | Code for other sites must point to the public address; test copies say so. |
+| 28 | Six steps as 5 and 1 on /papers | Confirmed, fixed | 3 and 3, on tablets 2 and 2 and 2, on phones one below the other. |
+| 28 | Gizzard shad as a catch in the Guadalupe | Confirmed, fixed | Shads, minnows and silversides have their own line, "Food and bait fishes here". They are not removed. |
+| 28 | Lake Fork as a HUC-8 watershed | Resolved before | The search says "US watershed (USGS HUC-8 12010003) · TX · the land that drains there, not the lake itself". Streams of that name are listed as rivers. |
+
+New tests: `tests/namecase.test.mts`, `data-pipeline/tests/test_name_case.py`; more in `griis`, `taxonlinks` and `explore`. No map was rebuilt.

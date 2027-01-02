@@ -2,6 +2,7 @@
 // theme with their record and species counts, a search over titles and descriptions, and (from the cross-map
 // species search) the maps that have a species typed. Pure helpers, unit-tested in tests/mappicker.test.mts.
 
+import { counted } from "./count.ts"; // 2027-01-02
 import { THEME_ORDER } from "./explore.ts";
 
 export interface MapStats { records: number; species: number; version: string; doi: string }
@@ -46,7 +47,7 @@ export function pickerGroups(datasets: any[], query: string): [string, any[]][] 
 /** "514,749 records · 1,337 species", or "" until the counts are known. */
 export function statsLine(s: MapStats | null | undefined): string {
   if (!s || !s.records) return "";
-  return `${s.records.toLocaleString("en-US")} records · ${s.species.toLocaleString("en-US")} species`;
+  return `${counted(s.records, "record")} · ${s.species.toLocaleString("en-US")} species`;
 }
 
 /** Do two hits of one name mean the same fish? "Molly" is a Poecilia on one map and the warmouth on another (Gemini: "molly" was said to be on

@@ -47,3 +47,15 @@ test("a species not listed for this country but introduced elsewhere on its cont
   assert.deepEqual(G.griisSameContinent(doc, "NONE", { GA: 1 }), []);
   assert.equal(G.continentOf("ga"), "AF");
 });
+
+import { griisSummaryHtml } from "../src/frontend/griis.ts";
+test("a long country list is folded with its number before it, a short one is not (2027-01-02)", () => {
+  const codes = ["AR", "AU", "BR", "CA", "CL", "CN", "CO", "CR", "CU", "DE", "ES", "FR", "GB", "IN"];
+  const doc = (n: number) => ({ species: { X: Object.fromEntries(codes.slice(0, n).map((c) => [c, { em: "introduced", invasive: c === "GB" }])) } });
+  const long = griisSummaryHtml(doc(14), "X", (c: string) => `<${c}>`), short = griisSummaryHtml(doc(3), "X", (c: string) => c);
+  assert.match(long, /<details><summary>Listed as introduced in 14 countries by GRIIS<\/summary>/);
+  for (const c of codes) assert.ok(long.includes(`&lt;${c}&gt;`), c); // all are there, and escaped
+  assert.ok(long.includes("A country can be on this list") && long.includes("Country-level only."));
+  assert.ok(!short.includes("<details>") && short.includes("3 countries"));
+  assert.equal(griisSummaryHtml(doc(3), "Y", (c: string) => c), "");
+});

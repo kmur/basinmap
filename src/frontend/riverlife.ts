@@ -3,6 +3,7 @@
 //  1. join the maps' lists (a species on two maps counts once) and sort them into groups people know;
 //  2. say where each species stands before anything is counted: wild, introduced, maybe introduced, doubtful;
 //  3. join a renamed species' two names, so that a new name does not read as one fish lost and another arrived.
+import { counted } from "./count.ts"; // 2027-01-02
 import { NOT_FISH_GROUPS, OTHER_ANIMALS, otherAnimal } from "./animals.ts";
 import { LIFE_SKIP } from "./globalsearch.ts";
 import { introducedRecords } from "./establishment.ts";
@@ -636,9 +637,9 @@ function ruleOf(sp: RawSpecies, hybasId: unknown, countries: string[], griis: st
   // far from its other records, yet in the same part of the world: a little surveyed river is as likely as a mistake
   if (far && far >= count && intro <= native) return { standing: "wild", why: `${count === 1 ? "Its only record here is" : `All ${count.toLocaleString("en-US")} records here are`} far from the others of its kind. ${FAR_NOTE}`, by: "", checked: "" };
   // publishers who disagree settle nothing: near-even votes used to make a fish introduced in one stretch and wild in the next
-  if (intro > native && intro >= count * 0.05 && native * 2.5 >= intro) return { standing: "maybe", why: `Publishers disagree: ${intro.toLocaleString("en-US")} of its ${count.toLocaleString("en-US")} records here say it was introduced, ${native.toLocaleString("en-US")} say native.`, by: "records", checked: "" };
+  if (intro > native && intro >= count * 0.05 && native * 2.5 >= intro) return { standing: "maybe", why: `Publishers disagree: ${intro.toLocaleString("en-US")} of its ${counted(count, "record")} here say it was introduced, ${native.toLocaleString("en-US")} say native.`, by: "records", checked: "" };
   // one publisher's word does not outweigh hundreds of records that say nothing
-  if (intro > native && intro >= count * 0.05) return { standing: "introduced", why: `${intro.toLocaleString("en-US")} of its ${count.toLocaleString("en-US")} records here say it was introduced${native ? `, ${native.toLocaleString("en-US")} say native` : ""}.`, by: "records", checked: "" };
+  if (intro > native && intro >= count * 0.05) return { standing: "introduced", why: `${intro.toLocaleString("en-US")} of its ${counted(count, "record")} here say it was introduced${native ? `, ${native.toLocaleString("en-US")} say native` : ""}.`, by: "records", checked: "" };
   if (intro >= native && listed) return { standing: "maybe", why: "Introduced somewhere in a country of this river (GRIIS); the records here do not settle whether that includes this river.", by: "national", checked: "" };
   if (intro >= native && unsure) return { standing: "maybe", why: "The national checklist (GRIIS) calls its origin in a country of this river uncertain; the records here do not settle it.", by: "national", checked: "" };
   return { standing: "wild", why: "", by: "", checked: "" };
@@ -788,7 +789,7 @@ export function recordsLeftOut(life: RiverLife, used: number): string {
   const doubtful = sum("doubtful"), sea = sum("sea"), rest = total - used - doubtful - sea;
   const n = (x: number, what: string) => (x > 0 ? [`${x.toLocaleString("en-US")} ${what}`] : []);
   const why = [...n(doubtful, "of uncertain species"), ...n(sea, "of species of the sea or of river mouths"), ...n(rest, "not named to a species")];
-  return rest < 0 || !why.length ? "" : `The page counts ${total.toLocaleString("en-US")} records. Left out of this estimate: ${why.length > 1 ? `${why.slice(0, -1).join(", ")} and ${why[why.length - 1]}` : why[0]}.`;
+  return rest < 0 || !why.length ? "" : `The page counts ${counted(total, "record")}. Left out of this estimate: ${why.length > 1 ? `${why.slice(0, -1).join(", ")} and ${why[why.length - 1]}` : why[0]}.`;
 }
 
 /** Species of each label, "wild" being both kinds of native. */

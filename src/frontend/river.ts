@@ -1,6 +1,7 @@
 // 2026-12-24: the river page (/river?basin=<HYBAS_ID>): everything recorded in one river, and "this river through time".
 // It reads the maps' own files for the basin (riverdata.ts), sorts and counts them (riverlife.ts) and draws no map, so
 // it opens quickly on a phone. Without a river in the address it asks which one (riverask.ts).
+import { counted } from "./count.ts"; // 2027-01-02
 import { kindHtml } from "./fishkinds.ts";
 import { pointFromLink } from "./specieslink.ts";
 import { basinPlaces, formerNames, smallRivers, nameOfBasin, namesRiver, parseBasinNames, type BasinNames, type FormerName } from "./basinnames.ts";
@@ -372,7 +373,7 @@ function storiesHtml(life: RiverLife): string {
   if (gone.length) cards.push(`<div class="rv-panel"><h3>Gone for good</h3><p>Once recorded here, now extinct everywhere${gone.some((s) => s.iucn === "EW") ? " or alive only in captivity (EW)" : ""}, by the IUCN Red List.</p>${listHtml(gone, (s) => (s.last ? `last ${s.last}` : "undated"))}
     <p class="rv-care">A later year than the known loss is usually when a shell or an old specimen was cataloged, or a fish that some still list under this name.</p></div>`);
   if (joined.length || pairs.length) cards.push(`<div class="rv-panel"><h3>One fish, two names</h3>
-    ${joined.map((s) => `<p>${esc(s.note)}</p><p class="rv-care">Here: ${s.joined.map((j) => `<em>${esc(j.name)}</em> ${esc(yearsText(j))}, ${num(j.count)} records`).join("; ")}${(() => { const own = s.count - s.joined.reduce((a, j) => a + j.count, 0); return own > 0 ? `, joined with <em>${esc(s.name)}</em>, ${num(own)} record${own === 1 ? "" : "s"}` : `; none yet under the present name, <em>${esc(s.name)}</em>`; })()}.</p>`).join("")}
+    ${joined.map((s) => `<p>${esc(s.note)}</p><p class="rv-care">Here: ${s.joined.map((j) => `<em>${esc(j.name)}</em> ${esc(yearsText(j))}, ${counted(j.count, "record")}`).join("; ")}${(() => { const own = s.count - s.joined.reduce((a, j) => a + j.count, 0); return own > 0 ? `, joined with <em>${esc(s.name)}</em>, ${num(own)} record${own === 1 ? "" : "s"}` : `; none yet under the present name, <em>${esc(s.name)}</em>`; })()}.</p>`).join("")}
     ${pairs.length ? `<p>Perhaps also one species under two names, not joined here:</p><ul>${pairs.map(([a, b]) => `<li><span><em>${esc(a.name)}</em> then <em>${esc(b.name)}</em></span><span>${a.last} / ${b.first}</span></li>`).join("")}</ul>` : ""}
     <p class="rv-care">Without this, a new name looks like one fish lost and another arrived.</p></div>`);
   return cards.length ? `<section class="rv-sec" aria-labelledby="st-h"><h2 id="st-h">What stands out</h2><div class="rv-cards">${cards.join("")}</div></section>` : "";
@@ -385,7 +386,9 @@ const inWords = (parts: string[]) => (parts.length < 2 ? parts.join("") : `${par
 const KEPT = new Set("Paracheirodon Pterophyllum Symphysodon Hemigrammus Hyphessobrycon Nannostomus Carnegiella Gasteropelecus Corydoras Hoplisoma Brochis Otocinclus Apistogramma Mikrogeophagus Dicrossus Ancistrus Hypancistrus Peckoltia Moenkhausia Petitella Pristella Copella Danio Celestichthys Devario Rasbora Trigonostigma Boraras Puntius Pethia Dawkinsia Desmopuntius Tanichthys Betta Trichogaster Trichopodus Trichopsis Sphaerichthys Macropodus Botia Ambastaia Pangio Yasuhikotakia Phenacogrammus Arnoldichthys Congochromis Pelvicachromis Nanochromis Steatocranus Synodontis Neolamprologus Julidochromis Tropheus Cyprichromis Aulonocara Pseudotropheus Maylandia Labidochromis Aphyosemion Fundulopanchax Epiplatys Nothobranchius Poecilia Xiphophorus Gambusia Goodea Characodon Ameca Melanotaenia Pseudomugil Iriatherina Etheostoma Notropis Cyprinella Chrosomus Lepomis Enneacanthus Elassoma Fundulus Heterandria Jordanella Rhodeus Gasterosteus Hypseleotris Philypnodon Mogurnda".split(" "));
 /** The best known of all first (the neon tetras, angelfish and discus), then other much kept groups. */
 const keptRank = (s: LifeSpecies) => (/^(Paracheirodon|Pterophyllum|Symphysodon) /.test(s.name) ? 2 : KEPT.has(s.name.split(" ")[0]) ? 1 : 0);
-const ANGLED = new Set("Micropterus Lepomis Pomoxis Ambloplites Morone Perca Sander Esox Salmo Salvelinus Oncorhynchus Thymallus Hucho Coregonus Ictalurus Ameiurus Pylodictis Silurus Channa Cyprinus Tinca Abramis Rutilus Barbus Squalius Leuciscus Lates Cichla Hoplias Salminus Pseudoplatystoma Brachyplatystoma Phractocephalus Hydrocynus Arapaima Alosa Lota Maccullochella Macquaria Tor Colossoma Piaractus Oreochromis Lepisosteus Atractosteus Amia Aplodinotus Hampala Wallago Pangasius Pangasianodon Clarias Bidyanus Tandanus Dorosoma".split(" "));
+const ANGLED = new Set("Micropterus Lepomis Pomoxis Ambloplites Morone Perca Sander Esox Salmo Salvelinus Oncorhynchus Thymallus Hucho Coregonus Ictalurus Ameiurus Pylodictis Silurus Channa Cyprinus Tinca Abramis Rutilus Barbus Squalius Leuciscus Lates Cichla Hoplias Salminus Pseudoplatystoma Brachyplatystoma Phractocephalus Hydrocynus Arapaima Alosa Lota Maccullochella Macquaria Tor Colossoma Piaractus Oreochromis Lepisosteus Atractosteus Amia Aplodinotus Hampala Wallago Pangasius Pangasianodon Clarias Bidyanus Tandanus".split(" "));
+/** 2027-01-02: small fishes that the others eat and that are used as bait: shown apart, not among the fishes that anglers look for. */
+const FORAGE = new Set("Dorosoma Notemigonus Pimephales Semotilus Campostoma Alburnus Atherinella Menidia Labidesthes".split(" "));
 const TANKED = new Set(["characin", "cichlid", "killi", "labyrinth", "rainbow", "loach", "catfish", "carp", "perch", "bass", "goby", "knifefish", "stickleback"]);
 /** "&dataset=": the map with most records of this river's wild species, for its dots; the first map needs no name. */
 function mostOn(life: RiverLife): string {
@@ -463,8 +466,10 @@ function forReader(life: RiverLife): string {
   if (reader === "angler") {
     const known = (s: LifeSpecies) => riverNote(s.name, pfafHere())?.angler || "";
     const fish = alive.filter((s) => ANGLED.has(s.name.split(" ")[0]) && s.last >= NOW - 25).sort((a, b) => Number(Boolean(known(b))) - Number(Boolean(known(a)))).filter(threeOfAKind()).slice(0, 16);
+    const food = alive.filter((s) => FORAGE.has(s.name.split(" ")[0]) && s.last >= NOW - 25).slice(0, 6);
     return fish.length ? `<p>Fishes that anglers look for, recorded here in the last 25 years${fish.some(known) ? ", the one this river is known for first, then by number of records" : ", most records first"}: at most three of a genus.</p>
       ${listHtml(fish, (s) => `${s.standing === "wild" ? "" : `${esc(labelName(s))} · `}last ${s.last}${known(s) ? `; ${esc(known(s))}` : ""}`, 16)}
+      ${food.length ? `<p><strong>Food and bait fishes here:</strong> ${esc(inWords(food.map((s) => s.common || s.name)))}. Predatory fishes among those above feed on fishes like these; they are more often bait than catch.</p>` : ""}
       ${fish.some(atRisk) ? `<p><strong>Put back:</strong> ${esc(inWords(fish.filter(atRisk).map((s) => s.common || s.name)))}, threatened worldwide.</p>` : ""}
       <p>A record says that a fish was found, not that it may be caught or eaten. Seasons, sizes and advice on eating fish are set locally: check them first. Never carry live fish, crayfish or bait from one river to another; that is how introduced species get around.</p>`
       : `<p>No well-known angling fish has a record here from the last 25 years. Much local knowledge never reaches GBIF; a photo on iNaturalist does.</p>`;
@@ -693,7 +698,7 @@ function drawRiver(r: River): void {
     <div id="rv-small"></div>
     <p class="rv-where" id="rv-whole"></p></div><div class="mini-box" id="rv-mini"></div><div>
     <p class="rv-lead">${esc(lifeSaid(life)[0])}</p>
-    <p class="rv-more">${esc(lifeSaid(life)[1])}${life.records ? ` ${esc(`${num(life.records)} records${life.minYear ? `, ${life.minYear} to ${life.maxYear}` : ""}.`)}` : ""}</p>
+    <p class="rv-more">${esc(lifeSaid(life)[1])}${life.records ? ` ${esc(`${counted(life.records, "record")}${life.minYear ? `, ${life.minYear} to ${life.maxYear}` : ""}.`)}` : ""}</p>
     ${life.species.length ? completenessHtml(known, esc, recordsLeftOut(life, known?.records || 0)) : ""}${known && known.coverage >= FAIRLY ? "" : emptyNoteHtml()}
     ${guessedNoteHtml(life.guessed || [], countryName, (s) => `<a href="${esc(pageOfSpecies(s as any))}"><em>${esc(s.name)}</em></a>`, esc)}
     <div class="rv-actions">${life.species.length && !r.whole ? `<button type="button" class="btn btn-primary" id="rv-follow"></button>` : ""}

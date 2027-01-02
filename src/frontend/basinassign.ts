@@ -3,6 +3,7 @@
 // PMTiles archives the map draws) and tests each point against the polygons of its tile at the
 // archive's most detailed zoom. Nothing about the points leaves the browser: only tiles are
 // fetched, the same ones the map loads. Unit-tested in tests/basinassign.test.mts.
+import { counted } from "./count.ts"; // 2027-01-02
 
 export interface MvtFeature {
   type: number; // 1 point, 2 line, 3 polygon
@@ -329,6 +330,6 @@ export function assignmentSummary(hits: any[], levelLabel: string): string {
   const inside = hits.filter((h) => h).length;
   if (!n) return "";
   const out = n - inside;
-  return `${inside.toLocaleString("en-US")} of ${n.toLocaleString("en-US")} points in a ${levelLabel} basin` +
+  return `${inside.toLocaleString("en-US")} of ${counted(n, "point")} in a ${levelLabel} basin` +
     (out ? `; ${out.toLocaleString("en-US")} outside every basin polygon (at sea, on a coast or outside this map's area)` : "");
 }

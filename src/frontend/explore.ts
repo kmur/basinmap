@@ -1,12 +1,14 @@
 // Stage 9: basemaps, dataset selector, family/genus/species/synonym search and the lettered species key.
 // Pure helpers only (no DOM, no window access at import) so they can be unit-tested; app.ts does the DOM wiring.
 
+import { counted } from "./count.ts"; // 2027-01-02
 import { outside } from "./outside.ts";
-import { catalogOfFishesUrl, colUrl, fishbaseUrl, gbifBackboneUrl, gbifTaxonUrl, iucnSearchUrl, pairOf } from "./taxonlinks.ts";
+import { catalogOfFishesUrl, colUrl, fishbaseUrl, gbifBackboneUrl, gbifTaxonUrl, iucnSearchUrl, pairOf, molluscaLinks } from "./taxonlinks.ts";
 import { fillFamilies } from "./genusfamilies.ts";
 import { codeHits, readCode } from "./fishcodes.ts";
 import { TRADE_NAMES } from "./tradenames.ts";
 import { MISPLACED_NAMES, USUAL_NAMES } from "./usualnames.ts";
+import { nameCase, properNames } from "./namecase.ts";
 
 export interface Basemap {
   id: string;
@@ -191,7 +193,7 @@ const misplaced = (species: string, name: string): boolean => (MISPLACED_NAMES[s
 
 /** The common names of a species in the map's index, without those that belong to another fish. */
 export const listedNames = (row: any): string[] => (Array.isArray(row && row.vernacular) ? row.vernacular : [])
-  .filter((v: any) => typeof v === "string" && v.trim() && !misplaced(String(row.name), v));
+  .filter((v: any) => typeof v === "string" && v.trim() && !misplaced(String(row.name), v)).map(properNames);
 
 /** 2026-12-15: a species' common names. Indexes built with ranked names (vernacular_order "ranked") list the main
  * common name first; older ones list them alphabetically, so they have no main name. */
@@ -199,11 +201,26 @@ export function commonNames(row: any, ranked: boolean): { main: string; others: 
   const all = listedNames(row);
   const usual = row ? USUAL_NAMES[row.name] : "";
   if (usual) return { main: usual, others: all.filter((v) => normalizeAlias(v) !== normalizeAlias(usual)) };
-  return ranked && all.length ? { main: all[0], others: all.slice(1) } : { main: "", others: all };
+  // 2027-01-02: "Symphysodon discus · discus" says one thing twice: the next name, where there is one
+  const own = new Set([...normalizeAlias(row?.name).split(" "), normalizeAlias(row?.name)]);
+  const i = Math.max(0, all.findIndex((v) => !own.has(normalizeAlias(v))));
+  return ranked && all.length ? { main: nameCase(all[i]), others: all.filter((_, j) => j !== i) } : { main: "", others: all };
 }
 
 /** Everyday name -> the one species usually called so. */
 const USUAL_OWNER = new Map(Object.entries(USUAL_NAMES).map(([species, name]) => [normalizeAlias(name), species] as [string, string]));
+
+/** 2027-01-02: what to type on this map, from its own species: the everyday name of the best recorded one that has a short one,
+ *  and the family with the most species. "" when the index has neither. */
+export function searchExample(index: any): string {
+  const rows: any[] = Array.isArray(index?.species) ? index.species : [], families = new Map<string, number>();
+  const ranked = index?.vernacular_order === "ranked";
+  for (const r of rows) if (r?.family) families.set(r.family, (families.get(r.family) || 0) + 1);
+  const family = [...families].sort((a, b) => b[1] - a[1])[0]?.[0] || "";
+  const names = [...rows].sort((a, b) => (b?.occurrence_count || 0) - (a?.occurrence_count || 0)).slice(0, 40).map((r) => commonNames(r, ranked).main);
+  const name = names.find((n) => n && n.length <= 22) || "";
+  return [name, family].filter(Boolean).join(", ");
+}
 
 export function buildTaxonEntries(index: any, aliases: any): TaxonEntry[] {
   const ranked = Boolean(index && index.vernacular_order === "ranked");
@@ -231,7 +248,7 @@ export function buildTaxonEntries(index: any, aliases: any): TaxonEntry[] {
   const accepted = new Set<string>();
   for (const r of rows) {
     accepted.add(normalizeAlias(r.name));
-    const recs = r.occurrence_count ? `${r.occurrence_count.toLocaleString("en-US")} records` : "no records";
+    const recs = r.occurrence_count ? `${counted(r.occurrence_count, "record")}` : "no records";
     entries.push({
       kind: "species",
       label: r.name,
@@ -481,6 +498,7 @@ export function speciesLinks(row: any, keyType: string, group: string): any[] {
       links.push({ label: "Reptile Database", url: `https://reptile-database.reptarium.cz/species?genus=${enc(binomial[1])}&species=${enc(binomial[2])}` });
     }
   }
+  links.push(...molluscaLinks(row.aphia));
   if (row.inat_taxon_id && /^[1-9][0-9]*$/.test(String(row.inat_taxon_id))) {
     links.push({ label: "iNaturalist", url: `https://www.inaturalist.org/taxa/${enc(String(row.inat_taxon_id))}` });
   }

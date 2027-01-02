@@ -7,6 +7,7 @@
 // river was closed in September 2011. Van Damme et al. 2019 (doi 10.1590/1982-0224-20190118, CC BY): kilograms a
 // fisher caught in a day on the Ichilo in Bolivia, mean 0.78 in 1998 to 2007, under 0.13 each year in 2015 to 2017.
 // The firms that run the dams dispute that the dams caused the fall (Mongabay, March 2019): the story says so.
+import { markGuesses } from "./storyfilm.ts"; // 2027-01-02
 
 export interface Dam { id: string; name: string; before: string; after: string; mark: [number, number]; corners: [number, number][] }
 
@@ -91,6 +92,7 @@ export function initDams(root: HTMLElement): void {
     if (guess !== null) {
       q("[data-dams-verdict]").textContent = guess === "3" ? "Yes." : "Far fewer.";
       q<HTMLElement>("[data-dams-answer]").hidden = false;
+      markGuesses([...box.querySelectorAll<HTMLElement>("[data-dams-guess]")], b, (x) => x.dataset.damsGuess === "3");
       return;
     }
     const d = DAMS[Number(b.getAttribute("data-dam"))] || DAMS[0];

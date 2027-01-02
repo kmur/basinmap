@@ -211,6 +211,7 @@ export const USUAL_NAMES: Record<string, string> = {
   "Kuhlia mugil": "Barred flagtail",
   "Kuhlia rupestris": "Jungle perch",
   "Kuhlia sandvicensis": "Reticulated flagtail",
+  "Labeo catla": "Catla",
   "Lampetra fluviatilis": "River lamprey",
   "Lampetra planeri": "European brook lamprey",
   "Lamprichthys tanganicanus": "Tanganyika killifish",

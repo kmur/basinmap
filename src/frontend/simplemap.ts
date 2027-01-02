@@ -1,6 +1,7 @@
 // 2026-12-28: the map of a browser that cannot start the full one (no WebGL): the light terrain with borders and names, and
 // on it the river basins with records of what is chosen, each a link to its river page. It was an empty blue box. A still
 // picture like the small maps (minimap.ts), which it is made with. The sums are unit-tested in tests/simplemap.test.mts.
+import { counted } from "./count.ts"; // 2027-01-02
 import { frameOf, landWhenBare, pathOf, placeShapes, shapesById, tileLayers, westOf, type Frame, type Ring, type Shore } from "./minimap.ts";
 
 export const MOST_OUTLINES = 80; // more basins than this are dots at their centres
@@ -41,7 +42,7 @@ export function twoBasinsHtml(t: TwoBasins, a: OneBasin, b: OneBasin, nameOf: (k
   const list = (title: string, rows: string[]) => `<section><h3>${title}</h3>${rows.length ? `<ul class="sm-two">${rows.join("")}</ul>` : `<p class="muted-note">None.</p>`}</section>`;
   return `<h2 id="sm-compare-title">${esc(a.name)} and ${esc(b.name)}</h2>
     <p>${esc(group)}: ${species(t.both.length + t.onlyA.length)} recorded in ${page(a)}, ${species(t.both.length + t.onlyB.length)} in ${page(b)}, ${num(t.both.length)} of them in both.</p>
-    ${list(`In both (${num(t.both.length)})`, t.both.map(([k, x, y]) => `<li><em>${esc(nameOf(k))}</em> <span>${num(x)} and ${num(y)} records</span></li>`))}
+    ${list(`In both (${num(t.both.length)})`, t.both.map(([k, x, y]) => `<li><em>${esc(nameOf(k))}</em> <span>${num(x)} and ${counted(y, "record")}</span></li>`))}
     ${list(`Only in ${esc(a.name)} (${num(t.onlyA.length)})`, t.onlyA.map(([k, x]) => `<li><em>${esc(nameOf(k))}</em> <span>${num(x)} record${x === 1 ? "" : "s"}</span></li>`))}
     ${list(`Only in ${esc(b.name)} (${num(t.onlyB.length)})`, t.onlyB.map(([k, x]) => `<li><em>${esc(nameOf(k))}</em> <span>${num(x)} record${x === 1 ? "" : "s"}</span></li>`))}
     <p class="muted-note">No record does not mean that a species is absent. The full map, in a browser with WebGL graphics, also compares climate and habitat.</p>`;

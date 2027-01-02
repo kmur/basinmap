@@ -27,7 +27,8 @@ export function withScope(doc: any, scope: any): any {
 
 const whereOf = (p: GriisPlace, name: any) => (p.only?.length ? p.only.join(" and ") : name(p.country));
 const noteOf = (p: GriisPlace, invasive = "invasive") => [p.invasive ? invasive : "", p.also === "native" ? "native there too" : p.also ? "origin uncertain" : ""].filter(Boolean).join(", ");
-const listOf = (places: GriisPlace[], name: any, invasive = "invasive") => places.map((p) => { const n = noteOf(p, invasive); return whereOf(p, name) + (n ? ` (${n})` : ""); }).join(", ");
+const listOf = (places: GriisPlace[], name: any, invasive = "invasive") => places.map((p) => { const n = noteOf(p, invasive); return [Number(p.invasive), whereOf(p, name) + (n ? ` (${n})` : "")] as const; })
+  .sort((a, b) => b[0] - a[0] || a[1].localeCompare(b[1])).map((x) => x[1]).join(", ");
 
 /** Countries whose GRIIS checklist lists this species, invasive ones first, then by code. */
 export function griisPlaces(doc: any, key: any): GriisPlace[] {
@@ -75,6 +76,17 @@ export function griisSummary(doc: any, key: any, name: any): string {
   if (!places.length) return "";
   const list = listOf(places, name);
   return `Listed as introduced in ${places.length} ${places.length === 1 ? "country" : "countries"} by GRIIS: ${list}. A country can be on this list and still have native populations: the species was then moved to other waters there.`;
+}
+
+const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" } as Record<string, string>)[c]);
+/** 2027-01-02: the same as HTML. A long list (the guppy: 81 countries) is folded, with the number before it. */
+export function griisSummaryHtml(doc: any, key: any, name: any): string {
+  const places = griisPlaces(doc, key), said = griisSummary(doc, key, name);
+  if (!said) return "";
+  const end = `<span class="muted">Country-level only.</span>`;
+  if (places.length <= 12) return `${esc(said)} ${end}`;
+  const [, list, rest] = /^[^:]+: (.*?)\. (A country can .*)$/.exec(said) || [];
+  return list ? `<details><summary>Listed as introduced in ${places.length} countries by GRIIS</summary><p>${esc(list)}.</p></details>${esc(rest)} ${end}` : `${esc(said)} ${end}`;
 }
 
 /** Plain text for reports and CSV. */

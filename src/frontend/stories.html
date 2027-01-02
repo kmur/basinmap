@@ -87,6 +87,8 @@
       /* 2026-12-25: the stories as cards; the one pressed opens across the whole row below its card */
       .cards { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(245px, 1fr)); grid-auto-flow: row dense; gap: 1rem; }
       .card { position: relative; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+      .card-pic.none::after { content: "Map story"; display: grid; place-items: center; height: 100%; color: #4a6072; font-weight: 600; }
+      .story-nomap { margin: 0.8rem; padding: 0.7rem 0.9rem; background: #fff; border-radius: 6px; max-width: 34rem; } .story-frame.still { display: flex; align-items: flex-end; }
       .card-pic { aspect-ratio: 4 / 3; background: #dfe8ee no-repeat center / cover; overflow: hidden; }
       .card-pic img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 0.3s; }
       .card-pic.whole { background-color: #2a6bff; } .card-pic.whole img { object-fit: contain; } /* a museum's blue ground */
@@ -160,7 +162,8 @@
       .film-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.8rem 0; }
       .film-row .btn { background: #4cc9f5; color: #06202b; min-height: 44px; }
       .film-btn { font: inherit; font-weight: 600; min-height: 44px; padding: 0.4rem 0.9rem; border: 2px solid #9cc4b4; border-radius: 6px; background: none; color: #eef6f2; cursor: pointer; }
-      .film-btn:hover { background: rgba(255, 255, 255, 0.1); }
+      .film-btn.right { border-style: double; border-width: 4px; } .film-btn.wrong { border-style: dashed; }
+      .film-btn:hover { background: rgba(255, 255, 255, 0.1); } .film-btn[aria-pressed="true"]:hover { background: #dcebe4; }
       .film button:focus-visible, .film-range:focus-visible, .story-lead a:focus-visible { outline: 3px solid #4cc9f5; outline-offset: 2px; }
       .film-slot { min-height: 212px; } .film-slot [hidden], .film-view [hidden] { display: none; }
       .film-ask { border-top: 1px solid rgba(255, 255, 255, 0.25); padding-top: 0.9rem; } .film-ask p { margin: 0; min-height: 3.2em; }
