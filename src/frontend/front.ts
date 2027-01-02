@@ -21,7 +21,7 @@ export function questionBox(mine = ""): HTMLElement {
     <p class="ask-scope">${SCOPE}</p>
     ${cardsHtml(frontCards(Date.now() / 86400000))}
     ${atlasHtml()}
-    <div class="ask-other"><button type="button" class="btn btn-ghost" id="ask-map">Explore the world map</button><a class="btn btn-ghost" href="/stories.html">Map stories</a></div>
+    <div class="ask-other"><button type="button" class="btn btn-ghost" id="ask-map">Explore the world map</button><a class="btn btn-ghost" href="/stories">Map stories</a></div>
     ${drawnHtml()}</div>`;
   const header = document.querySelector(".top-bar");
   const below = () => { if (header) document.documentElement.style.setProperty("--header-bottom", `${Math.round(header.getBoundingClientRect().bottom)}px`); };

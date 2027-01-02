@@ -190,7 +190,7 @@ if (typeof document !== "undefined") {
       const none = !location.hash;
       root.innerHTML = `<div class="play-broken"><h1>${none ? "No story in this link" : "This link does not hold a whole story"}</h1>
         <p>${none ? "A story's link carries the story after the # sign." : escapeText("The link may have been cut short on its way: some mail and chat programs shorten long links. Ask for it again, or for the story as a file, which the story maker can open.")}</p>
-        <p><a class="sp-btn sp-primary" href="/story-maker">Make a map story</a> <a class="sp-btn" href="/stories.html">See the map stories</a></p></div>`;
+        <p><a class="sp-btn sp-primary" href="/story-maker">Make a map story</a> <a class="sp-btn" href="/stories">See the map stories</a></p></div>`;
     };
     void read();
     window.addEventListener("hashchange", () => location.reload()); // another story pasted into the address

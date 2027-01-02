@@ -58,9 +58,9 @@ export function drawnHtml(rows = DRAWN): string {
 
 const num = (n: number) => n.toLocaleString("en-US");
 
-/** 29,232,012 as "29.2 million": the last figures would claim more than a count over many downloads can. */
+/** 29,232,012 as "29.2 million": the last figures would claim more than a count over many downloads can. Rounded, not cut off (2027-01-02: 31,667,943 is 31.7 million). */
 export function roughly(n: number): string {
-  return n >= 1e6 ? `${(Math.floor(n / 1e5) / 10).toFixed(1)} million` : num(n);
+  return n >= 1e6 ? `${(Math.round(n / 1e5) / 10).toFixed(1)} million` : num(n);
 }
 
 /** "2026-12-24" as "24 December 2026". */

@@ -5,6 +5,12 @@
 // Only those two dates: Spain's survey of 1575, the fishery off Newfoundland and other real early records stay. The record itself
 // keeps the date its source gives.
 
+/** 2027-01-02: said under a species' years when they begin before Linnaeus's names of animals (1758). Pike 1604: the Atlas of Danish
+ *  Fishes, which gives old observations by map square and year. Pike and perch 1650: a survey database of Lancashire that says January 1,
+ *  1650, perhaps for a longer time. Neither can be shown to be a mistake, so the years stay as published. */
+export const beforeNames = (year: number): string => (year > 0 && year < 1758
+  ? `The earliest record is dated ${year}, before animals had scientific names. Such a record rests on an old observation that the publisher named and dated later, and the year can stand for a longer time. We show it as published.` : "");
+
 const FALSE = new Set([1598, 1599]);
 const BASINS: Record<string, Record<string, number>> = {"5060077790": {"68ZXN": 1940, "7R7B8": 1937, "7TJ29": 1979, "7TJ2H": 1983, "7TJ2T": 1992, "74WBV": 1800, "3F2VQ": 1976, "3F2W3": 1934, "3F2XG": 1976, "3F2XJ": 1885, "3F2XY": 1964, "6V3PB": 1905, "79CZL": 1904, "4N7H9": 1885, "45ML9": 1905}, "5060077660": {"7TJ22": 1981}, "4060041320": {"TM3G": 1985, "49JFF": 1967, "6XG35": 1954}};
 const WORLD: Record<string, number> = {"68ZXN": 1840, "7R7B8": 1937, "7TJ22": 1981, "7TJ29": 1979, "7TJ2H": 1983, "7TJ2T": 1992, "74WBV": 1800, "3F2VQ": 1976, "3F2W3": 1934, "3F2XG": 1976, "3F2XJ": 1864, "3F2XY": 1936, "TM3G": 1870, "6V3PB": 1650, "49JFF": 1800, "6XG35": 1853, "4N7H9": 1855, "45ML9": 1857};

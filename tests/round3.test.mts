@@ -32,3 +32,24 @@ test("a file that never comes ends the wait", async () => {
   const alive = setTimeout(() => undefined, 1000);
   try { await assert.rejects(fetchWithin("/never", 30), /gave up/); } finally { globalThis.fetch = real; clearTimeout(alive); }
 });
+
+test("searches: a line of signs asks for letters; the animals beside the fishes are found by name", async () => {
+  const { onlySigns } = await import("../src/frontend/globalsearch.ts");
+  const { chosenFish } = await import("../src/frontend/place.ts");
+  assert.deepEqual(["???", " -- ", "", "L46", "обь", "鲤"].map(onlySigns), [true, true, false, false, false, false]);
+  const rows = [{ key: "1", name: "Ornithorhynchus anatinus", common: "Platypus", family: "", group: "mammal" }, { key: "2", name: "Galaxias maculatus", common: "Inanga", family: "", group: "galaxias" }] as any;
+  assert.deepEqual(chosenFish(rows, "", "platypus").map((s) => s.key), ["1"]);
+  assert.deepEqual(chosenFish(rows, "", "").map((s) => s.key), ["2"]);
+});
+
+test("expeditions by the name they are shown under", async () => {
+  const { byTitle } = await import("../src/frontend/collectors.ts");
+  assert.deepEqual(byTitle([{ name: "Thayer Expedition" }, { name: "The Calhamazon Project" }, { name: "American Museum Congo Expedition" }]).map((t) => t.name),
+    ["American Museum Congo Expedition", "The Calhamazon Project", "Thayer Expedition"]);
+});
+
+test("a year before animals had scientific names is said to be unusual", async () => {
+  const { beforeNames } = await import("../src/frontend/falseyears.ts");
+  assert.match(beforeNames(1604), /dated 1604.*as published/);
+  assert.deepEqual([beforeNames(0), beforeNames(1758), beforeNames(1860)], ["", "", ""]);
+});

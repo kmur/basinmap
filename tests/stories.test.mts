@@ -22,7 +22,7 @@ test("a story plays as an embed with its tour; the full map has no embed setting
 test("the Stories page is divided by kind of reader and links each story to its embed code", () => {
   const html = storiesHtml();
   for (const q of ["Getting started", "Conservationist", "Aquarium hobbyist", "Ichthyologist", "Historian", "Data nerd", "Cartographer"]) assert.ok(html.includes(`<h2>${q}</h2>`), q);
-  assert.match(html, /href="\/embed\.html#ex-cons-pupfish"/);
+  assert.match(html, /href="\/embed#ex-cons-pupfish"/);
   assert.ok(!/<script/i.test(html));
 });
 
@@ -248,7 +248,7 @@ test("a card for every story, each with its question; the tours on a page of the
   for (const g of STORY_GROUPS) for (const s of g.stories) {
     const how = g.id === "how";
     const [here, there] = how ? [storiesHtml("how"), storiesHtml()] : [storiesHtml(), storiesHtml("how")];
-    assert.equal(storyPage(s.id), how ? "/how-to.html" : "/stories.html");
+    assert.equal(storyPage(s.id), how ? "/how-to" : "/stories");
     assert.ok(!there.includes(`id="${s.id}"`), `${s.id} is on one page`);
     assert.equal(here.split(`<article class="story${how ? " story-how" : ""}" id="${s.id}"`).length, s.id === LEAD_STORY ? 1 : 2, s.id);
     if (s.id === LEAD_STORY) continue;
@@ -270,7 +270,7 @@ test("a card for every story, each with its question; the tours on a page of the
   assert.doesNotMatch(cardPhotoHtml(occ, 0)!.img, /<a /, "the credit's links stay out of the card's link");
   assert.equal(cardPhotoHtml({ ...occ, media: [{ ...occ.media[0], license: "http://creativecommons.org/licenses/by-nd/4.0/" }] }, 0), null);
   assert.equal(cardPhotoHtml(null, 0), null);
-  assert.match(readFileSync(new URL("../src/frontend/index.html", import.meta.url), "utf8"), /href="\/how-to\.html"/);
+  assert.match(readFileSync(new URL("../src/frontend/index.html", import.meta.url), "utf8"), /href="\/how-to"/);
 });
 
 test("every story answers its card's question and leaves something to try (2026-12-25)", async () => {

@@ -8,7 +8,7 @@ import { LIST_KEY, takeListText } from "../src/frontend/checklisttext.ts";
 
 const read = (f: string) => readFileSync(new URL(`../src/frontend/${f}.html`, import.meta.url), "utf8");
 const PAGES = ["river", "place", "bag", "collector", "ichthyologists", "illustrators", "killi-names", "stories", "embed", "papers", "habitat", "compare", "genus", "lake", "lakes", "museum", "publication", "tree"];
-const WAYS = ["/?map=1", "/river", "/lakes", "/?map=1&amp;tool=menu", "/papers", "/stories.html", "/collector"];
+const WAYS = ["/?map=1", "/river", "/lakes", "/?map=1&amp;tool=menu", "/papers", "/stories", "/collector"];
 const links = (html: string) => [...html.matchAll(/<nav[^>]*aria-label="Site"[^>]*>(.*?)<\/nav>/gs)][0][1].match(/href="[^"]*"/g)!;
 const header = (html: string) => html.match(/<header class="site-top".*?<\/header>/s)?.[0].replace(/ (id="nav-river"|aria-current="page")/g, "");
 

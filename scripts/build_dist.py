@@ -118,7 +118,7 @@ def how_to_page(stories_html: str) -> str:
         (r'(<meta property="og:url" content=")[^"]*', r"\g<1>https://basinmap.org/how-to"),
         (r"<h1>[^<]*</h1>\s*<p class=\"lead\">.*?</p>", f"<h1>How do I…?</h1>\n      <p class=\"lead\">{about}</p>"),
         (r'data-page="stories"', 'data-page="how"'),
-        (r'<p class="lead more">.*?</p>', '<p class="lead more">Rather watch than do? <a href="/stories.html">The map stories</a> tell it for you.</p>'),
+        (r'<p class="lead more">.*?</p>', '<p class="lead more">Rather watch than do? <a href="/stories">The map stories</a> tell it for you.</p>'),
     ):
         html, n = re.subn(old, new, html, flags=re.S)
         if not n:

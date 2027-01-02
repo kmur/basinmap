@@ -2,6 +2,7 @@
 // pages back to the fishes. Rows: named-after.json, made by data-pipeline/named_after.py from a table in which every line was
 // read in the source it gives. The river pages tell the former names themselves (formernames.ts), so those are left out there.
 // Unit-tested in tests/namedafter.test.mts.
+import { otherAnimal } from "./animals.ts";
 import { fetchWithin } from "./fetchwithin.ts";
 
 /** the place, its kind, a country to add in words, its page, countries and states, basin, a river's name in our names, first digits of its parts */
@@ -49,7 +50,7 @@ export function namedHereHtml(doc: NamedAfter | null, id: string, pfaf: string, 
   if (!doc) return "";
   const river = (p: NamedPlace) => Boolean(p[6] && p[7]?.some((a) => pfaf.startsWith(a)) && new RegExp(`^((Upper|Middle|Lower|North|South|East|West) )*${p[6].replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?!\\p{L})(?! at its)`, "iu").test(name));
   const rows = byPlace(doc, (p, f) => !f[5] && (p[5] === id || river(p)));
-  return rows.length ? `<div class="rv-former"><p>Fishes named after places here:</p><ul>${rows.map(([place, list]) => `<li>after ${esc(place)}: ${fishes(list, esc)}</li>`).join("")}</ul></div>` : "";
+  return rows.length ? `<div class="rv-former"><p>${rows.every(([, list]) => list.every((f) => !otherAnimal(f[2]))) ? "Fishes" : "Animals"} named after places here:</p><ul>${rows.map(([place, list]) => `<li>after ${esc(place)}: ${fishes(list, esc)}</li>`).join("")}</ul></div>` : "";
 }
 
 /** On a country's or a state's page: the fishes named after it, then those named after a place in it. */

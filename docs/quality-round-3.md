@@ -44,3 +44,20 @@ States: **confirmed** (and what was changed), **resolved before**, **not reprodu
 | 16 | Six broken photo previews | Confirmed, fixed | Photos that cannot be shown leave the grid; one line links them at their sources. |
 | 16 | FishBase on a mussel's page | Intended; address fixed | The link is the source for the trout that carries the mussel's larvae. 1,392 of our links went to fishbase.org and others to fishbase.se; the first did not answer our test, so all go to fishbase.se. |
 | 17 | HUC-8 12100204 leads nowhere | Confirmed, fixed | The cross-reference leaves out a small watershed inside a large basin: 454 of 2,456. `huc-basins.json` now gives the basins of 2,405; the other 51 (bays, Hawaii, Guam and other islands) have none, and the site says so. `/?huc=12100204` is the address of a watershed. The full HUC layer is left for later. |
+
+## Pass 3: wording, sorting, presentation
+
+| No. | Finding | State | What was found and done |
+| --- | --- | --- | --- |
+| 18 | "Fish" on pages about all animals | Confirmed, fixed | River and lake pages speak of animals; "Animals named after places here" where the list holds others than fishes; the opening text says that some maps are of other animals. Parts about fishes alone keep the word. |
+| 18 | `/place?in=AU` without the platypus | Intended, path added | The page counts fishes and lists other animals in a group of their own. The first lines now name them with a link, and "platypus" in its search finds the platypus. |
+| 19 | Expeditions "by name" sorted by a hidden surname key | Confirmed, fixed | Sorted by the name that is shown, without "The". Through time, records and species as before. |
+| 20 | "1 records" | Confirmed, fixed | In the text for screen readers in the family tree and two lists. 25 pages were read in full for such counts and for numbers without commas; none is left. |
+| 20 | "Each links" with one synonym; "Simochromis diagramma cichlid" | Confirmed, fixed | "The name links to …"; the kind of fish stands in brackets after a Latin name: "(cichlid)". |
+| 21 | Numbers without commas; 31.6 million beside 31,667,943 | Confirmed, fixed | The rounded number was cut off, not rounded: now 31.7 million, from the same count. |
+| 22 | Tooltip of the number of maps over the header; suggestions over the HUC-8 label | Confirmed, fixed | The browser's own tooltip on the choice of maps is gone (screen readers still hear it). The suggestions stand in the panel and push the fields down. "About the data" ran out of the window between 700 and 960 pixels. |
+| 23 | FishBase `.org` and `.se`; `/stories` and `/stories.html` | Confirmed, fixed | See 16 for FishBase. The server answers at `/stories`, `/how-to` and `/embed` and redirects the addresses with `.html`; our links now go there directly, old links keep working. |
+| 24 | Kinds of story are jumps in the page | Intended, now said | "Jump to", and a way back under each kind. Filters are left for later. |
+| 25 | 1604 for pike, 1650 for perch | Source data, now said | 1604 to 1750 come from the Atlas of Danish Fishes, which gives observations by map square and year. 1650 comes from a survey database of Lancashire that says January 1, 1650. Neither can be shown to be wrong, so the years stay and the report says what such a record rests on. |
+| 26 | "Zambezi" puts the region first | Confirmed, fixed | Only until the names of whole rivers had loaded; a region no longer counts as the best match before that. |
+| 26 | "???" gives no answer | Confirmed, fixed | Every search asks for letters or numbers and looks nowhere. |

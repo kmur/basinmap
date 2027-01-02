@@ -161,6 +161,9 @@ export function peopleOf(caught: Front[], named: NamedFront[], pick: Choice = {}
   return is ? all.filter((p) => role(p) === is) : all;
 }
 
+/** 2027-01-02: an expedition by the name it is shown under, without "The": its key had been that of a surname ("Congo, American Museum"). */
+export const byTitle = <T extends { name: string }>(trips: T[]): T[] => { const key = (p: T) => p.name.replace(/^(the|a|an)\s+/i, ""); return [...trips].sort((a, b) => key(a).localeCompare(key(b), "en", { sensitivity: "base" })); };
+
 /** The orders of the directory. By surname unless asked otherwise, never in the order in which the pages were made (Ken, 2026-12-26).
  *  Time is the year of the earliest catch or name we know of; nobody's year is guessed, so who has none comes last. */
 export function sorted<T extends Pick<Someone, "short" | "caught" | "caughtSpecies" | "named" | "first" | "own">>(people: T[], by = ""): T[] {
@@ -223,7 +226,7 @@ function drawAll(caught: Front[], drawers: Drawer[], authors: NamedFront[], pick
     $("col-lead").textContent = pick.role === "illustrators" ? "They drew the fishes of rivers and lakes, and a few poison frogs, on expeditions and for the first books. Choose a person, or look through the drawings by species." : heading[1];
     $("before").hidden = $("col-sort").hidden = pick.role === "illustrators"; // the pictures sooner
     const what = group ? esc(group[1].toLowerCase()) : "";
-    const trips = sorted(shown.filter((p) => p.trip), pick.role === "expeditions" ? order : "dates"), people = shown.filter((p) => !p.trip), kind = ROLES.find((r) => r[0] === pick.role)?.[1] || "Collectors, authors and illustrators", title = what ? `${kind} of ${what}` : kind;
+    const trips = pick.role === "expeditions" && !order ? byTitle(shown.filter((p) => p.trip)) : sorted(shown.filter((p) => p.trip), pick.role === "expeditions" ? order : "dates"), people = shown.filter((p) => !p.trip), kind = ROLES.find((r) => r[0] === pick.role)?.[1] || "Collectors, authors and illustrators", title = what ? `${kind} of ${what}` : kind;
     $("col-sort").querySelectorAll("button").forEach((b: any) => { b.setAttribute("aria-pressed", String(b.dataset.sort === order)); if (!b.dataset.sort) b.textContent = pick.role === "expeditions" ? "By name" : ORDERS[0][1]; });
     // 2027-01-02: counted are the kinds that are shown: "6 expeditions", not "0 people and 6 expeditions"
     const roles = !pick.role && offer.role.length > 1 ? " Each is listed once, under the work we have most about; many did more than one kind." : "";

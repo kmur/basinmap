@@ -64,7 +64,7 @@ export function speciesRowHtml(s: LifeSpecies, link: (s: LifeSpecies) => string,
   const was = s.joined.length ? `<div class="life-note" title="${esc(s.note)}">Joined with ${s.joined.map((j) => `<em>${esc(j.name)}</em> (${j.count.toLocaleString("en-US")})`).join(", ")}: one fish, renamed</div>` : "";
   return `<li class="life-row is-${s.standing}">
       <div class="life-names">${s.common ? `<strong>${esc(s.common)}</strong> ` : ""}${link(s)}${kindHtml(s, esc)} ${standingBadgeHtml(s, esc)} ${iucnHtml(s.iucn, esc, allCodes, s.standing === "introduced")}${was}</div>
-      <div class="life-nums">${s.count.toLocaleString("en-US")} <span class="sr-only">records, </span><small>${esc(yearsText(s))}</small></div></li>`;
+      <div class="life-nums">${s.count.toLocaleString("en-US")} <span class="sr-only">${s.count === 1 ? "record" : "records"}, </span><small>${esc(yearsText(s))}</small></div></li>`;
 }
 
 export function noneLeft(f: LifeFilter): string {

@@ -7,7 +7,7 @@ import { counted } from "./count.ts";
 import { publicMaps } from "./publicmaps.ts";
 import { buildTaxonEntries, searchTaxa } from "./explore.ts";
 import { PER_MAP, otherHits, otherLink, rankHits, searchOfGroup, withGuesses } from "./crosssearch.ts";
-import { GROUP_TITLES, afterDrawing, onLeaving, arrange, fold, mapHits, markBest, meantBy, placeItems, safeUrl, speciesItems, storyHits, wantsWatersheds, watershedItems, withGenusPages, withoutMentions } from "./globalsearch.ts";
+import { GROUP_TITLES, ONLY_SIGNS, onlySigns, afterDrawing, onLeaving, arrange, fold, mapHits, markBest, meantBy, placeItems, safeUrl, speciesItems, storyHits, wantsWatersheds, watershedItems, withGenusPages, withoutMentions } from "./globalsearch.ts";
 import { genusNames, type GenusNames } from "./genuslinks.ts";
 import type { GsItem } from "./globalsearch.ts";
 import { codeNote } from "./fishcodes.ts"; // 2026-12-26: "L46"
@@ -233,6 +233,13 @@ export function initPageSearch(opts: { storiesPage?: boolean } = {}): void {
   const update = () => {
     const q = input.value;
     const mine = ++seq;
+    if (onlySigns(q)) {
+      items = [];
+      box.classList.remove("ps-stale");
+      box.innerHTML = `<p class="ps-note" role="status">${ONLY_SIGNS}</p>`;
+      box.hidden = false;
+      return;
+    }
     items = pageResults(q, datasets, groups, Boolean(opts.storiesPage), location.origin, land, genera);
     const river = items.some((i) => i.group === "basins" && fold(i.label) === fold(q)); // "Mekong at Pakse" is a place on a river, not a group of fishes in a place
     if (filtered.q === q && filtered.found && river) filtered.found = null;
