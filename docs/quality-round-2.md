@@ -98,3 +98,10 @@ New tests: `tests/round2science.test.mts`. No map was rebuilt; `species-lite.jso
 | 28 | Lake Fork as a HUC-8 watershed | Resolved before | The search says "US watershed (USGS HUC-8 12010003) · TX · the land that drains there, not the lake itself". Streams of that name are listed as rivers. |
 
 New tests: `tests/namecase.test.mts`, `data-pipeline/tests/test_name_case.py`; more in `griis`, `taxonlinks` and `explore`. No map was rebuilt.
+
+## Last check over all three passes
+
+- **Found here:** `/?species=Cyprinus carpio` (a name where a number belongs, an address `ROADMAP.md` promises) only said that it is no species ID. Confirmed, fixed: the name is looked up (`speciesNameIn`, `/api/resolve`) and opens like a link with the number. A name nobody knows still gets the note.
+- **Pages:** platypus, *Epioblasma torulosa* and common carp reports, embeds, rivers, lakes, genera, papers, stories, collectors, embed help and places, at 1,280 and 360 px, with and without WebGL, each as a first visit without signing in. No script errors, nothing wider than the screen, no picture without a text, no repeated ids.
+- **Speed, old and new build side by side** (median of the last two of three loads): crayfish map 2.86 and 2.89 s, whole Rhine 0.41 and 0.43 s, lake page 0.34 and 0.34 s. Main script 289 and 293 kB zipped; all scripts together 1,240 and 1,270 kB. The mussel numbers (16 kB zipped) load only on the mussel map.
+- **Not checked:** signing in with ORCID and sending an observation; MolluscaBase's and WoRMS' own pages, which refuse automatic visits from here (the numbers come from ChecklistBank's copy).

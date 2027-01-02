@@ -223,7 +223,7 @@ import { type ListBasin, checklistOpen, closeChecklist, initChecklist, openCheck
 import { foldRenamed, mergeChecklists, mergedCounts, shortTitle, watchBadgeHtml, watchListKeys } from "./basinmerge.js";
 import { fillFamilies } from "./genusfamilies.js";
 import { nothingFound, offMap, rankHitsOf, reachesNamed, riverAtTown, riversThere, sameRow } from "./searchhelp.js";
-import { MultiSpeciesLinkPlan, SpeciesLinkPlan, alsoInHtml, mapsForSpecies, notCoveredHtml, parseSpeciesKeys, planMultiSpeciesLink, planSpeciesLink, planTaxonLink, pointFromLink, nameOnlyLink, withResolvedName, genusOnlyLink, speciesLinkKey, hashSpeciesSearch, speciesElsewhere, speciesListLink, badSpeciesKeys, embedSpeciesSearch, linkedOn, SCOPE_TEXT } from "./specieslink.js";
+import { MultiSpeciesLinkPlan, SpeciesLinkPlan, alsoInHtml, mapsForSpecies, notCoveredHtml, parseSpeciesKeys, planMultiSpeciesLink, planSpeciesLink, planTaxonLink, pointFromLink, nameOnlyLink, speciesNameIn, withResolvedName, genusOnlyLink, speciesLinkKey, hashSpeciesSearch, speciesElsewhere, speciesListLink, badSpeciesKeys, embedSpeciesSearch, linkedOn, SCOPE_TEXT } from "./specieslink.js";
 import { CONNECTED_NOTE, NEAR_HOPS, NearHit, UpstreamHit, connectedCalloutHtml, connectedNotHere, downstreamDepth, nearText, upstreamCalloutHtml, upstreamNotHere, upstreamSummary } from "./upstream.js";
 import { freeLabelSide, WELCOME_FISHES, WELCOME_TEXT, basinHeading, basinSize, basinSummary, dotMargin, hoverHint, mapsButtonText, recordCountries, roughPlace, welcomeLead } from "./firstvisit.js"; // 2026-12-22
 import { nearNames, nameOfBasin, basinItems, basinPlaces, addHucNames, addSmallRivers, addWorldNames, isCodeName, nameBasinInfo, parseBasinNames, withBasinName, type BasinNames } from "./basinnames.js"; // 2026-12-24
@@ -17008,6 +17008,16 @@ async function bootstrap(): Promise<void> {
     const p = new URLSearchParams(window.location.search);
     p.set("taxon", `genus:${byGenus}`);
     try { window.history.replaceState(window.history.state, "", `${window.location.pathname}?${p.toString().replace(/%3A/g, ":")}${window.location.hash}`); } catch (_err) { /* keep */ }
+  }
+  const byLatin = speciesNameIn(window.location.search); // 2027-01-02: ?species=<name>: its key, and then as any link with a key
+  if (byLatin) {
+    const r = await fetchJsonWithTimeout(`${window.location.origin}/api/resolve?name=${encodeURIComponent(byLatin)}`, 5000).catch(() => null);
+    const key = r?.status === "found" ? String(r.matches?.[0]?.key || "") : "";
+    if (key) {
+      const p = new URLSearchParams(window.location.search);
+      p.set("species", key);
+      try { window.history.replaceState(window.history.state, "", `${window.location.pathname}?${p.toString()}${window.location.hash}`); } catch (_err) { /* keep the address */ }
+    }
   }
   const byName = nameOnlyLink(window.location.search);
   if (byName) {

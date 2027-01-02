@@ -155,3 +155,10 @@ test("species keys and genera of any link (audit of 2026-12-31)", async () => {
   assert.equal(S.embedSpeciesSearch("?species=FL4M", idx, live), "");
   assert.equal(S.embedSpeciesSearch("?species=NOPE&embed=1", idx, live), "");
 });
+
+import { speciesNameIn } from "../src/frontend/specieslink.ts";
+test("a scientific name in species= is found, keys and lists are left alone (2027-01-02)", () => {
+  assert.equal(speciesNameIn("?species=Cyprinus%20carpio"), "Cyprinus carpio");
+  assert.equal(speciesNameIn("?dataset=unionida&report=species&species=Epioblasma+torulosa"), "Epioblasma torulosa");
+  for (const s of ["", "?species=33HRJ", "?species=FL4M,33HRJ", "?species=UNKNOWN_TEST", "?species=Cyprinus", "?report=basin&species=Cyprinus%20carpio"]) assert.equal(speciesNameIn(s), "", s);
+});

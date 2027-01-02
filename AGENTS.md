@@ -1467,3 +1467,16 @@ Findings, states, definitions of the lake counts and the test matrix: `docs/qual
 - Addresses: `REDIRECTS` in `build_dist.py`; anything unknown gets `404.html` (wrangler `404-page`, dev_server the same). A new page needs a file in `build_dist.py`, or it is a 404. `country=` and `countries=` beside no report are read as `pl=`.
 - `contribpreview.ts` describes the submission form and the server's checks: change them together.
 - Without WebGL there is no `state.mapInstance`. What needs only data must not wait for a basin card (`basinForList`).
+
+## 2027-01-02: second quality round (owner's brief "Round 2 Scientific Integrity, Regression & Usability Fixes"; staging)
+
+Every finding and its state: `docs/quality-round-2.md`.
+
+- **Everyday names** go through `nameCase` (`namecase.ts`) and its twin in `data-pipeline/species_lite.py` (`name_case`, `common_name`). Change the lists in `namecase.ts` only (Python reads them) and run both tests. Never title-case a name elsewhere.
+- **Counts in words**: `counted(n, "record")` from `count.ts`, not `${n} records`.
+- **Mussels**: `data/mollusca-ids.json` (`mollusca_ids.py`, ChecklistBank dataset 1130) holds AphiaIDs. Run it again after a rebuild of the mussel map, and give new genera their family in `genusfamilies.ts`.
+- **Text for fishes only** gets the class `fish-only`; `body.other-animals` hides it. The search example comes from the open map (`searchExample`).
+- **Stories without WebGL** keep the picture, open the text and link the simple map (`withoutMap`). A card without a photo after three seconds shows the map's picture.
+- **Right and wrong answers** always carry a sign and words (`markGuesses`), never color alone.
+- **Fishing tab**: `ANGLED` are fishes people look for, `FORAGE` are food and bait fishes, told in a line of their own.
+- `griis-scope.json` (`griis_scope.py`) says where a national list calls a species native as well, uncertain, or names only islands or states. Never read a national listing as one of a basin.
