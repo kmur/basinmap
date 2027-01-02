@@ -5,6 +5,7 @@
 //   no records is no sign that a species is rare, gone or was never there, and many are no measure of how many animals live there;
 //   where the records are is not where a genus is most diverse; a name, a type locality and a record are three things.
 // Unit-tested in tests/coverage.test.mts.
+import { fetchWithin } from "./fetchwithin.ts";
 import { counted } from "./count.ts"; // 2027-01-02
 
 export interface Sources { of: number; sets: [string, number][]; kinds: [string, number][]; lands: [string, number][] }
@@ -97,7 +98,7 @@ export function reasonShort(u: Unmapped | undefined): string {
 // --- the files ---------------------------------------------------------------------------------------------------------------
 
 const parts: Record<string, Promise<any> | undefined> = {};
-const once = (path: string): Promise<any> => (parts[path] ??= fetch(path).then((r) => (r.ok ? r.json() : null)).catch(() => { parts[path] = undefined; return null; }));
+const once = (path: string): Promise<any> => (parts[path] ??= fetchWithin(path).then((r) => (r.ok ? r.json() : null)).catch(() => { parts[path] = undefined; return null; }));
 /** One species without mapped records; undefined when it has some, or the file cannot be read. */
 export const unmapped = async (key: string): Promise<Unmapped | undefined> => (await once("/coverage-species.json"))?.[key];
 export const allUnmapped = (): Promise<Record<string, Unmapped> | null> => once("/coverage-species.json");

@@ -2,7 +2,7 @@
 // sensitive.json. A badge with the reasons; public GBIF records stay mapped. Unit-tested in tests/sensitive.test.mts.
 
 export const SENSITIVE_ABOUT =
-  "Sensitive: threatened or extinct in the wild (IUCN EW, CR, EN or VU), listed by CITES or targeted by collectors. Public GBIF records stay on the map; " +
+  "Sensitive: threatened or extinct in the wild (IUCN EW, CR, EN or VU), listed by CITES or targeted by collectors. Public GBIF records stay on the map as their publishers give them, except a few poached or very rare animals, whose places we round or leave out; " +
   "basinmap.org shows only generalized positions for observations submitted here, and rounds coordinates by default when you export your own list.";
 
 /** 2026-12-31: one rule for what basinmap.org does by itself with a sensitive species. It never brings the map closer than a river
@@ -16,7 +16,7 @@ export function nearestZoom(doc: any, keys: Iterable<any>, usual = NEAREST.any):
   for (const k of keys || []) if (sensitiveInfo(doc, k)) return Math.min(usual, NEAREST.sensitive);
   return usual;
 }
-export const NEAREST_ABOUT = "The map opens at the scale of a river basin for this species. Its dots are public GBIF records, as exact or as rounded as their publishers made them. Nothing is hidden: you can zoom in closer.";
+export const NEAREST_ABOUT = "The map opens at the scale of a river basin for this species. Its dots are public GBIF records, as exact or as rounded as their publishers give them, and you can zoom in closer. Some publishers leave exact places out. Our pages about collectors and type specimens leave out the places of threatened and traded species.";
 
 /** 2027-01-01: poached or very rare animals whose public points are exact: the `blurred` list of data-pipeline/sensitive_taxa.json. The
  *  build rounds their places to 0.1 degree and drops record numbers. So no page may fetch their records or photos live either: each

@@ -104,6 +104,16 @@ def genera(maps: list, lite: dict, off_map: dict, killi: list) -> dict:
     for s in killi:
         for old in [s.get("f") or "", *s["n"]]:
             once(old, s.get("k") or "", s["s"])
+    for r in out.values():  # 2027-01-02: an unsettled name without a record beside the same name with its own key
+        names: dict = {}
+        for key, s in list(r["s"].items()):
+            names.setdefault(s[1], []).append(s)
+        for same in names.values():
+            if len(same) > 1:
+                best = max(same, key=lambda s: (s[3], not s[6]))
+                for s in same:
+                    if s is not best and not s[3]:
+                        del r["s"][s[0]]
     return {g: {k: v for k, v in {"f": sorted(r["f"], key=lambda f: -of[g][f]), "s": sorted(r["s"].values(), key=lambda s: s[1]), "m": sorted(r["m"].items(), key=lambda m: (-m[1], m[0])),
                                   "x": sorted(r["x"], key=lambda s: s[1]), "o": sorted(([k, t, sorted(n)[:3]] for k, t, n in r["o"].values()), key=lambda o: o[1])}.items() if v}
             for g, r in sorted(out.items())}

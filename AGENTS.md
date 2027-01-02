@@ -1480,3 +1480,27 @@ Every finding and its state: `docs/quality-round-2.md`.
 - **Right and wrong answers** always carry a sign and words (`markGuesses`), never color alone.
 - **Fishing tab**: `ANGLED` are fishes people look for, `FORAGE` are food and bait fishes, told in a line of their own.
 - `griis-scope.json` (`griis_scope.py`) says where a national list calls a species native as well, uncertain, or names only islands or states. Never read a national listing as one of a basin.
+
+## 2027-01-02: Round 3 (owner's brief "Scientific Integrity, Data Invariants & Final Stabilization"; staging)
+
+Every finding and its state: `docs/quality-round-3.md`.
+
+- **Which file answers for which rule**
+
+  | Rule | Data or code | Check |
+  | --- | --- | --- |
+  | Lake page: header, buttons and list count the same animals | `lakepage.ts` (one list), `lake_counts.mts` | `invariants.test.mts` |
+  | Basins drawn, basins with records, map squares are three numbers | `basinnumbers.ts`, manifest | `basinnumbers.test.mts` |
+  | Files made from the maps come from the same releases | each generated file's `releases` | `datachecks.test.mts` |
+  | One row for each animal, on a map that exists; protected animals | `species.json`, `sensitive.ts` | `datachecks.test.mts` |
+  | Extinct before our time: no dot, basin or count | `fossils.ts` and `exclusions.py` (change both) | `test_exclusions.py` |
+  | Public maps only | `publicmaps.ts`, `visibility` in the registry | `publicmaps.test.mts` |
+  | Everyday names filed under the wrong animal | `usualnames.ts`, `crossed_names.py` (prints candidates, a person decides) | notes of `datachecks.test.mts` |
+
+- **Far-off records**: a group far from the others stays when the country lists the species as introduced (`far_records.py`; whole-country lists only), except captive animals, middles of countries and points GBIF puts in another country. No exemption by species.
+- **Introduced in a basin**: the lake's or basin's own list first, then the country's native ranges, then a national list. A national list says nothing of a basin that lies in several countries.
+- **After a map build**, in this order: `guessed_places`, `basin_maps`, `species_lite`, `genera` (keep the ids; `genus_ids` for new ones), `genus_countries`, `place_counts`, `whole_rivers`, `basin_richness`, `coverage`, `far_levels`, `atlas_numbers`, `far_from_home`, `first_specimens`, `registry_site`, `lake_counts`. `datachecks.test.mts` names the file that was forgotten.
+- **Small files** are fetched with `fetchWithin` (`fetchwithin.ts`), never plain `fetch`: a file that never comes must end the wait and say so. Searches show what has arrived after 5 seconds and name the maps that did not answer.
+- **US watersheds** have an address (`?huc=12100204`) and a list of the HydroBASINS they lie in (`huc-basins.json`, `huc_basins.py`). They are two classifications: overlaps are shown with their share, never as the same basin. 51 of 2,405 have no match.
+- **Browser tests**: `tests/test_round3_browser.py`, with and without WebGL; needs `BASINMAP_URL`. Every change to dots or filters wants the WebGL half: `fossilClause()` must stay the last clause of the filter.
+- Links go to `/stories`, `/how-to`, `/embed`, `/river`, without `.html`; the server redirects the old form. FishBase: `www.fishbase.se` only.

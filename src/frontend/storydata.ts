@@ -1812,7 +1812,7 @@ export function storyFullUrl(view: string): string {
 
 /** 2026-12-25: the page a story is on: How do I…? tours have their own. */
 export function storyPage(id: string): string {
-  return storyIsFull(id) ? "/how-to.html" : "/stories.html";
+  return storyIsFull(id) ? "/how-to" : "/stories";
 }
 
 /** 2026-12-24: the story that opens the Stories page, above the questions, as its own picture strip. */

@@ -61,5 +61,6 @@ export function opensOnAllFishes(search: string, hash: string, framed: boolean):
   const p = new URLSearchParams(search);
   p.delete("map");
   p.delete("tool"); // 2026-12-26: a tool opened from another page opens over the same map, not over the killifish
+  p.delete("huc"); p.delete("huc8"); // 2027-01-02: a US watershed is chosen over every fish map
   return [...p.keys()].length === 0;
 }

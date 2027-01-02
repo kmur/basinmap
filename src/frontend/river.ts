@@ -28,7 +28,8 @@ import { basinShapes, drawMini } from "./minimap.ts"; // 2026-12-25
 import { dataAt, lite, maps, names, nativity, which } from "./pagedata.ts"; // 2026-12-26
 import { LISTS } from "./nativity.ts";
 import { collectorsIn, samplingHtml, samplingOf } from "./sampling.ts";
-import { recordsLeftOut, checkedOf, countLabels, labelName, NATIVE_LABELS, labelAbout, groupAbout, LIFE_GROUPS, EXTINCT, LIFE_SKIP, atRisk, unsure, NATIVE_LONG, NATIVE_SHORT, NEW, QUIET, STANDINGS, THREATENED, countStandings, counts, groupName, groupsHere, knownIn, lifeSaid, maybeRenamed, mergeLife, perDecade, timeStory, yearsText, type LifeSpecies, type MapList, type RiverLife } from "./riverlife.ts";
+import { publicMaps } from "./publicmaps.ts";
+import { recordsLeftOut, checkedOf, countLabels, labelName, NATIVE_LABELS, labelAbout, groupAbout, LIFE_GROUPS, EXTINCT, atRisk, unsure, NATIVE_LONG, NATIVE_SHORT, NEW, QUIET, STANDINGS, THREATENED, countStandings, counts, groupName, groupsHere, knownIn, lifeSaid, maybeRenamed, mergeLife, perDecade, timeStory, yearsText, type LifeSpecies, type MapList, type RiverLife } from "./riverlife.ts";
 
 const esc = (s: any) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" } as any)[c]);
 const num = (n: number) => Number(n || 0).toLocaleString("en-US");
@@ -365,7 +366,7 @@ function storiesHtml(life: RiverLife): string {
   const pairs = maybeRenamed(life.species).slice(0, 4);
   const cards: string[] = [];
   if (t.arrived.length) cards.push(`<div class="rv-panel"><h3>Newer arrivals</h3><p>Species that people brought, or possibly did, first recorded since ${t.since}.</p>${listHtml(t.arrived, (s) => String(s.first))}
-    <p class="rv-care">The year is the first record on GBIF. The fish itself usually came earlier.</p></div>`);
+    <p class="rv-care">The year is the first record on GBIF. The animals themselves usually came earlier.</p></div>`);
   if (t.quiet.length) cards.push(`<div class="rv-panel"><h3>Not recorded lately</h3><p>Native species, documented or presumed, with no record since ${t.quietBefore} or before.</p>${listHtml(t.quiet, (s) => `last ${s.last}`)}
     <p class="rv-care">Silence is not proof of loss: old names, small bottom fishes and mussels are easily missed. Each is a good question for a survey.</p></div>`);
   if (threatened.length) cards.push(`<div class="rv-panel"><h3>Threatened species</h3><p>At risk of extinction worldwide, on the IUCN Red List.</p>${listHtml(threatened, (s) => `${iucnHtml(s.iucn, esc)} ${s.last ? `last ${s.last}` : "undated"}`)}</div>`);
@@ -519,7 +520,7 @@ function forReader(life: RiverLife): string {
       <dt>Unit</dt><dd>HydroBASINS level ${Number(levelOfBasin(river!.id))}, ${esc(river!.basins.length > 1 ? `${river!.basins.length} basins upstream of ${river!.id}` : river!.id)}</dd></dl>
       <p><strong>Names</strong> follow the Catalogue of Life; synonyms share one key. A split that moved a name to another fish is joined only by a sourced rule with a place limit (so far the largemouth and Florida bass, and the tubenose gobies). Pairs that look like one species are pointed out, not joined.</p>
       <p><strong>Standing.</strong> ${(([n, of, land]) => `${num(n)} of the ${num(of)} species counted here have a published source for this river, or for the larger river or region it belongs to${land ? ` and ${num(land)} more only for the country` : ""}: `)(checkedOf(life.species))}in North America ${sourceHtml(LISTS.usgs.name)} (native ranges by watershed) comes first, then everywhere ${sourceHtml(LISTS.world.name)} (each river as one), or a work named in the species' story. For mussels: ${sourceHtml(LISTS.mussels.name)} in the United States and ${sourceHtml(LISTS.europe.name)} in Europe; for crayfishes of the United States: ${sourceHtml(LISTS.nas.name)}, which maps introductions and describes the native range of the best-known ones; for poison frogs: ${sourceHtml(LISTS.santos.name)}, by country. Where none speaks, rules decide, and ${sourceHtml(LISTS.fishbase.name)} (by country, CC BY-NC) confirms or corrects them where all countries here agree. Sea fish: the Catalogue of Life gives it sea or brackish water but no fresh water; listed, not counted. Uncertain record, not counted: the species is known from this part of the world only by a few strays; or the world list knows it from other rivers, does not name it in this one, and the whole river has only a few records of it; or it is a fossil or a hybrid. A species with only far-off records here is an uncertain record too, unless a published source has it in this river or its country. Introduced: more publishers here say introduced than native (establishmentMeans, degreeOfEstablishment), the species is native only to other continents, our own list for this river system says so (not yet reviewed by an ichthyologist), or GRIIS lists it for the country and nearly all its records are in another part of the world. Possibly introduced: the sources disagree, or GRIIS lists it for the country and nothing is said about this river. The rest are shown as presumed native, which is an assumption where publishers are silent.</p>
-      <p><strong>Limits.</strong> Records are evidence of looking. First and last years are of records, not of arrival or loss. Determinations are the publishers'. A few fish groups have no map yet, so their species are missing here.</p>
+      <p><strong>Limits.</strong> Records are evidence of looking. First and last years are of records, not of arrival or loss. Determinations are the publishers'. Some groups of animals have no map, among them snails, crabs and most frogs, and a few of fishes, so their species are missing here.</p>
       <p><button type="button" class="btn btn-small" data-csv>Download this table (CSV)</button> <button type="button" class="btn btn-small btn-ghost" id="rv-cite">Copy a citation</button> <span id="rv-cited" role="status" class="muted-note"></span></p>`;
   }
   const labels = countLabels(life.species);
@@ -527,7 +528,7 @@ function forReader(life: RiverLife): string {
     <dt>Record</dt><dd>One animal found at one place on one day: a jar in a museum, a catch in a survey, or a photo by someone like you.</dd>
     ${[...NATIVE_LABELS, ...STANDINGS.filter((s) => s.id !== "wild")].filter((s) => labels[s.id]).map((s) => `<dt>${esc(s.name)}</dt><dd>${esc(s.about)}</dd>`).join("")}</dl>
     <p><strong>Try this:</strong> press “Play the years”${c.introduced ? " and watch the orange bars. They are the species people brought" : ""}. Then choose one group, such as ${esc((GROUP_FIRST(life) || "Catfishes").toLowerCase())}, and click a name.</p>
-    <p>Few records do not mean few fishes. Some rivers have been searched for two hundred years, others hardly at all. You can add to them: a clear photo with a place and date on <a href="https://www.inaturalist.org">iNaturalist</a> reaches GBIF, and from there this page.</p>`;
+    <p>Few records do not mean few animals. Some rivers have been searched for two hundred years, others hardly at all. You can add to them: a clear photo with a place and date on <a href="https://www.inaturalist.org">iNaturalist</a> reaches GBIF, and from there this page.</p>`;
 }
 
 const GROUP_FIRST = (life: RiverLife) => { const s = life.species.find((x) => x.standing === "wild"); return s ? groupName(s.group) : ""; };
@@ -716,7 +717,7 @@ function drawRiver(r: River): void {
       <div class="rv-tabs" role="tablist" aria-label="Reader">${READERS.map(([id, label]) => `<button type="button" role="tab" id="tab-${id}" data-reader="${id}" aria-controls="rv-for">${esc(label)}</button>`).join("")}</div>
       <div class="rv-panel rv-for" id="rv-for" role="tabpanel"></div></section>` : `<section class="rv-sec"><p class="rv-sub">Try a neighboring basin, or <a href="/river">another river</a>. If you know this water, a photo on <a href="https://www.inaturalist.org">iNaturalist</a> with place and date would be among its first records.</p></section>`}
     <section class="rv-sec" id="rv-near"></section>
-    <p class="rv-care">A few fish groups have no map yet, so a species you know from here may be missing.</p>`;
+    <p class="rv-care">Some groups of animals have no map, among them snails, crabs and most frogs, and a few of fishes, so a species you know from here may be missing.</p>`;
   if (mine && news && saveFollowed(followedRivers().map((f) => (f.id === r.id ? { ...f, name: r.name, seen: snapshot(life, today()) } : f)))) { /* looked at: news starts over */ }
   $("rv-share").addEventListener("click", async () => {
     const lake = new URLSearchParams(window.location.search).get("lake");
@@ -801,7 +802,7 @@ function sources(): Promise<Sources> {
   sourcesLoad ??= (async (): Promise<Sources> => {
     const at = await dataAt();
     const doc = await readJson(at("/releases/datasets.json"));
-    const datasets: any[] = (doc && Array.isArray(doc.datasets) ? doc.datasets : []).filter((d: any) => !LIFE_SKIP.has(String(d.id)));
+    const datasets: any[] = publicMaps(doc);
     const manifests = new Map(datasets.map((d) => [String(d.id), readJson(at(String(d.manifest_path || "/releases/manifest.json"))).catch(() => null)] as [string, Promise<any>]));
     const indexes = await Promise.all(datasets.map(async (d) => {
       const layers = (await manifests.get(String(d.id)))?.layers || {};
@@ -842,6 +843,10 @@ async function start(): Promise<void> {
   if (!id) { drawAsk(); return; }
   const level = levelOfBasin(id);
   if (!["03", "06", "08"].includes(level) || (level === "08" && !parent)) { drawAsk("That link does not name a river we know. Search for it here."); return; }
+  setTimeout(() => { // 2027-01-02: says so while it waits; every file has its own limit, after which the page goes on without it
+    const load = document.querySelector(".rv-loading");
+    if (load) load.insertAdjacentHTML("afterend", `<p class="ask-note" role="status">This takes longer than usual. You can wait, <a href="${esc(window.location.pathname + window.location.search)}">try again</a> or <a href="/river">choose another river</a>.</p>`);
+  }, 10000);
   void maps().catch(() => undefined); // asked for while the names are on their way
   void lite();
   void which(id[0]);

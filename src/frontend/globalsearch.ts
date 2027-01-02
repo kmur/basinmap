@@ -2,6 +2,7 @@
 // other maps), maps, countries and states, map stories, and the record localities of this map. Pure helpers
 // (unit-tested in tests/globalsearch.test.mts); app.ts wires the box, loads the other maps' species lists once three
 // letters are typed, and carries out the chosen result.
+import { INTERNAL_MAPS } from "./publicmaps.ts";
 import { unitDetail } from "./huc8.ts";
 
 export interface GsItem {
@@ -34,7 +35,7 @@ export const GROUP_TITLES: Record<string, string> = {
   localities: "Places in this map's records",
 };
 /** Test copies of another map, which no page and no search offers; their own address still opens them. */
-export const LIFE_SKIP = new Set(["siluriformes-base"]);
+export const LIFE_SKIP = INTERNAL_MAPS;
 
 const ORDER = ["filtered", "species", "pages", "maps", "places", "basins", "watersheds", "stories", "localities"];
 
@@ -134,7 +135,7 @@ export function storyHits(groups: any[], titleOf: (id: string) => string, query:
       // a genus typed also finds the stories of its species, not the other way round
       const shown = taxaOfStory(viewOf(String(s.id))).find((t) => names.has(fold(t)) || names.has(fold(t.split(" ")[0])));
       const sc = Math.max(matchLevel(title, query) * 2, shown ? 3 : 0, matchLevel(s.lede, query) >= 2 ? 1 : 0);
-      if (sc > 0) scored.push([sc, { group: "stories", label: title, detail: [String(g.question || ""), shown ? `shows ${shown}` : ""].filter(Boolean).join(" · "), act: { type: "url", url: `${s.full ? "/how-to.html" : "/stories.html"}#${encodeURIComponent(String(s.id))}` } }]);
+      if (sc > 0) scored.push([sc, { group: "stories", label: title, detail: [String(g.question || ""), shown ? `shows ${shown}` : ""].filter(Boolean).join(" · "), act: { type: "url", url: `${s.full ? "/how-to" : "/stories"}#${encodeURIComponent(String(s.id))}` } }]);
     }
   }
   scored.sort((a, b) => b[0] - a[0] || a[1].label.localeCompare(b[1].label));
@@ -251,3 +252,14 @@ export function afterDrawing(): { ask: (run: () => void) => void; now: () => voi
     if (typeof requestAnimationFrame === "function") requestAnimationFrame(() => { if (run === next) { clearTimeout(timer); timer = setTimeout(now, 20); } });
   } };
 }
+
+/** 2027-01-02: what a visitor leaves half done goes with the page: after Back the last word stood in the search box, its list and
+ *  the menu of maps were open over another view. Run as the page is left, also into the browser's memory of pages, and when it comes back. */
+export function onLeaving(clear: () => void): void {
+  window.addEventListener("pagehide", clear);
+  window.addEventListener("pageshow", (e: any) => { if (e.persisted) clear(); });
+}
+
+/** 2027-01-02: a line of signs alone ("???"): nothing to look for, in no map and no place name. */
+export const onlySigns = (q: string): boolean => Boolean(String(q || "").trim()) && !/[\p{L}\p{N}]/u.test(q);
+export const ONLY_SIGNS = "Type letters or numbers: the name of a river, a species or a country.";

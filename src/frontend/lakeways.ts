@@ -2,6 +2,7 @@
 // Nobody writes these links: build_dist.py (lake_ways) reads them from the files of the lakes at every build, so a new lake has them at once.
 // "Recorded in a lake" is what the lake's own page counts; rivers around it and records that need checking are not meant.
 // Unit-tested in tests/lakeways.test.mts.
+import { fetchWithin } from "./fetchwithin.ts";
 export interface LakeWays { lakes: Record<string, string>; species: Record<string, string[]>; genera: Record<string, [string, number][]>; countries: Record<string, string[]>; basins: Record<string, string[]> }
 type Esc = (s: any) => string;
 const own = <T>(o: Record<string, T> | undefined, k: string): T | undefined => (o && Object.hasOwn(o, k) ? o[k] : undefined);
@@ -16,7 +17,7 @@ export function lakesHtml(doc: LakeWays | null, kind: "species" | "genera" | "co
 }
 
 let load: Promise<LakeWays | null> | null = null;
-export const readLakeWays = (): Promise<LakeWays | null> => (load ??= fetch("/lake-ways.json").then((r) => (r.ok ? r.json() : null)).then((d: any) => (d?.lakes && d.species ? d : null)).catch(() => { load = null; return null; }));
+export const readLakeWays = (): Promise<LakeWays | null> => (load ??= fetchWithin("/lake-ways.json").then((r) => (r.ok ? r.json() : null)).then((d: any) => (d?.lakes && d.species ? d : null)).catch(() => { load = null; return null; }));
 
 /** Fills `el`, or takes it away when there is nothing to say. */
 export async function fillLakes(el: any, kind: "species" | "genera" | "countries" | "basins", id: string, esc: Esc): Promise<void> {

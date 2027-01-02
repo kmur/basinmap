@@ -31,6 +31,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from animal_groups import NOT_FISH  # noqa: E402
+from exclusions import country_astray, is_paleontology, is_fossil_taxon  # noqa: E402
 OUT = HERE.parent / "src" / "frontend" / "data"
 COL = "7ddf754f-d193-4cc9-b351-99906754a03b"
 PHILADELPHIA = "de22e531-395a-468b-8830-bd1a8ad04673"
@@ -208,7 +209,7 @@ def shapes(work: Path, only: list = ()) -> None:
 # --- records ---------------------------------------------------------------------------------------------------------
 
 KEEP = ("gbifID", "datasetKey", "eventDate", "decimalLatitude", "decimalLongitude", "coordinateUncertaintyInMeters", "year", "locality", "waterBody", "verbatimLocality",
-        "establishmentMeans", "basisOfRecord", "countryCode", "family", "scientificName", "genus")
+        "establishmentMeans", "basisOfRecord", "countryCode", "family", "scientificName", "genus", "issues")
 
 
 def slim(r: dict) -> dict:
@@ -397,10 +398,10 @@ def build(work: Path, only: list) -> None:
         doubt = {code.get(stem(n), stem(n)) for n in l.get("recheck", {}).get("doubt", [])}
         species, zones, elsewhere, years, basis, sets, countries, unnamed = {}, Counter(), {}, Counter(), Counter(), Counter(), Counter(), Counter()
         for i, r in enumerate(rows):
-            if r["datasetKey"] in l.get("leaveDatasets", ()):  # a species list given as records; the lake's notes say why
+            if r["datasetKey"] in l.get("leaveDatasets", ()) or is_paleontology(r) or is_fossil_taxon(r.get("sp", "")):  # a species list given as records (the lake's notes say why), or a fossil
                 continue
             label = " · ".join(str(r.get(k, "")) for k in ("locality", "verbatimLocality", "waterBody"))
-            if captive_text(label):
+            if captive_text(label) or (country_astray(r) and not names_lake.search(label)):
                 z = "vague"
             else:
                 z = zone_of(float(km[i]), bool(inside[i]), not_river.sub("", label), bool(names_lake.search(label)) or r["datasetKey"] in l.get("datasets", ()), float(r.get("coordinateUncertaintyInMeters") or 0) / 1000, only_country(r["datasetKey"], r["decimalLongitude"], r["decimalLatitude"]))
@@ -576,10 +577,10 @@ def add(work: Path, map_id: str, only: list) -> None:
             points = [doc["points"][i:i + 2] for i in range(0, len(doc["points"]), 2)]
             index = {tuple(p): i for i, p in enumerate(points)}
             for i, r in enumerate(rows):
-                if r["datasetKey"] in {*l.get("leaveDatasets", ()), *left} or "sk" not in r or withheld([r["sp"]]):
+                if r["datasetKey"] in {*l.get("leaveDatasets", ()), *left} or is_paleontology(r) or "sk" not in r or withheld([r["sp"]]) or is_fossil_taxon(r["sp"]):
                     continue
                 label = " · ".join(str(r.get(k, "")) for k in ("locality", "verbatimLocality", "waterBody"))
-                z = "vague" if captive_text(label) else zone_of(float(km[i]), bool(inside[i]), not_river.sub("", label), bool(names_lake.search(label)), float(r.get("coordinateUncertaintyInMeters") or 0) / 1000, only_country(r["datasetKey"], r["decimalLongitude"], r["decimalLatitude"]))
+                z = "vague" if captive_text(label) or (country_astray(r) and not names_lake.search(label)) else zone_of(float(km[i]), bool(inside[i]), not_river.sub("", label), bool(names_lake.search(label)), float(r.get("coordinateUncertaintyInMeters") or 0) / 1000, only_country(r["datasetKey"], r["decimalLongitude"], r["decimalLatitude"]))
                 at = z in ("lake", "shore", "label")
                 if at and periods and period_of(r.get("year"), periods) != "after":
                     z, at = "before", False  # of the river that ran there, or undated

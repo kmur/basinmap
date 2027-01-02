@@ -24,8 +24,8 @@ test("a kind comes from the family, or from the genus where a family is too wide
 test("beside an everyday name, and on a page of one kind, nothing is added", () => {
   const esc = (s: any) => String(s);
   assert.equal(kindHtml({ name: "Aphyocharax nattereri", common: "Dawn tetra", family: "Characidae" }, esc), "");
-  assert.match(kindHtml({ name: "Aphyocharax nattereri", common: "", family: "Characidae" }, esc), />tetra</);
-  assert.match(kindHtml({ name: "Unio alleni", common: "", family: "", group: "mussel" }, esc), />freshwater mussel</);
+  assert.match(kindHtml({ name: "Aphyocharax nattereri", common: "", family: "Characidae" }, esc), />\(tetra\)</);
+  assert.match(kindHtml({ name: "Unio alleni", common: "", family: "", group: "mussel" }, esc), />\(freshwater mussel\)</);
   const families = { Rivulus: "Rivulidae", Fundulus: "Fundulidae", Cichla: "Cichlidae" };
   assert.equal(kindsOn(["Rivulus hartii", "Fundulus chrysotus"], families)("Rivulus hartii"), "");
   assert.equal(kindsOn(["Rivulus hartii", "Cichla ocellaris"], families)("Rivulus hartii"), "killifish");

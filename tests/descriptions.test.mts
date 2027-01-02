@@ -6,7 +6,7 @@ import { treeHtml } from "../src/frontend/taxotree.ts";
 
 const data = (name: string) => JSON.parse(readFileSync(new URL(`../src/frontend/data/${name}`, import.meta.url), "utf8"));
 const doc = data("descriptions.json"), genera = data("genera.json").genera, orders = data("family-orders.json").families;
-const entry = (more: Partial<Entry> = {}): Entry => ({ rank: "genus", name: "Epiplatys", text: "Fishes of *Epiplatys* & streams.", status: "draft", written: "2026-12-27", sources: [{ t: "FishBase: Epiplatys dageti", u: "https://www.fishbase.org/summary/1" }], ...more });
+const entry = (more: Partial<Entry> = {}): Entry => ({ rank: "genus", name: "Epiplatys", text: "Fishes of *Epiplatys* & streams.", status: "draft", written: "2026-12-27", sources: [{ t: "FishBase: Epiplatys dageti", u: "https://www.fishbase.se/summary/1" }], ...more });
 // known only as fossils, or nearly so: no text on purpose
 const FOSSIL = new Set("Peipiaosteidae Utschamiellidae Caturidae Ionoscopidae Sinamiidae Lepidotidae Deccanoidae Monginaiidae Pseudocardiniidae Sancticarolitidae Silesunionidae Tamesnellidae Tegulaedontidae Unionellidae".split(" "));
 
@@ -21,7 +21,7 @@ test("italics, sources, and who has read it", () => {
   assert.equal(words("*Aus* <b> & c"), "<em>Aus</em> &#60;b&#62; &#38; c");
   assert.equal(plain("*Aus* bus"), "Aus bus");
   const html = aboutHtml({ entry: entry(), of: "genus" }, { asked: "Epiplatys" });
-  assert.match(html, /not yet reviewed.*No ichthyologist.*fishbase\.org\/summary\/1/s);
+  assert.match(html, /not yet reviewed.*No ichthyologist.*fishbase\.se\/summary\/1/s);
   assert.match(aboutHtml({ entry: entry({ status: "reviewed", reviewer: "A. Person, ichthyologist", reviewed: "2027-01-02" }), of: "genus" }, { asked: "Epiplatys" }), /Reviewed by A\. Person/);
 });
 test("in the tree an order and the only family can be asked about", () => {

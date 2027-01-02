@@ -296,7 +296,7 @@ class TestFarRecordFlags(TestIngestOffshoreAndFossils):
         real = far_records.flag_far
         chosen = {}
 
-        def fake(points, captive, guessed=None):
+        def fake(points, captive, *_):
             out = {i: far_records.FAR for i, (lon, _, _) in enumerate(points) if lon < -125}
             inside = next(i for i, (_, _, pr) in enumerate(points) if pr.get("hybas_id") and pr.get("speciesKey"))
             out[inside] = far_records.CAPTIVE

@@ -13,7 +13,7 @@ import { basinsOfSet, defaultSet, judgeBasins, profileFrom, type BasinUse, type 
 import { envValue, METRICS } from "./report.ts";
 import { guessedPlaces, mapsWithout, rowsWithout } from "./guessedplaces.ts";
 import { readJson, readSpeciesBasins } from "./riverdata.ts";
-import { LIFE_SKIP } from "./riverlife.ts";
+import { publicMaps } from "./publicmaps.ts";
 import { sensitiveInfo } from "./sensitive.ts";
 
 const esc = (s: any) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" } as any)[c]);
@@ -30,7 +30,7 @@ let indexLoad: Promise<any[]> | null = null;
 function indexes(): Promise<any[]> {
   indexLoad ??= (async () => {
     const at = await dataAt(), doc = await readJson(at("/releases/datasets.json"));
-    return Promise.all((doc?.datasets || []).filter((d: any) => !LIFE_SKIP.has(String(d.id))).map(async (d: any) => {
+    return Promise.all(publicMaps(doc).map(async (d: any) => {
       const layers = (await readJson(at(String(d.manifest_path || "/releases/manifest.json"))).catch(() => null))?.layers || {};
       const [index, aliases] = await Promise.all([layers.species_index, layers.taxonomy_aliases].map((f) => (f ? readJson(at(String(f)), 20000).catch(() => null) : null)));
       return { id: String(d.id), title: String(d.title || d.id), entries: index ? buildTaxonEntries(index, aliases) : [] };

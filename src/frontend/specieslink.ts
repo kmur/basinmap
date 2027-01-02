@@ -170,7 +170,7 @@ export function alsoInHtml(maps: SpeciesMapHit[], currentId: string, linkFor: (i
 }
 
 /** 2026-12-31: what the site covers, for whoever looks for something it does not have. */
-export const SCOPE_TEXT = "basinmap.org maps fishes of fresh water, and crayfish, freshwater mussels, shrimp of the family Atyidae, poison frogs, crocodilians and 33 freshwater mammals, one map per group. "
+export const SCOPE_TEXT = "basinmap.org maps fishes of fresh water, and crayfish, freshwater mussels, shrimp of the family Atyidae, poison frogs, crocodilians and freshwater mammals, one map per group. "
   + "Fishes of the sea, prawns, crabs, snails, salamanders, seals and other mammals have no map here, nor do some freshwater fishes without records on GBIF.";
 
 /** The page shown when no live map has the species. */

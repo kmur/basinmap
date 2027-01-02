@@ -1,5 +1,6 @@
 // 2026-12-28: the header of the pages without a map (siteheader.css): the site's search, the ☰ menu on phones, and who is
 // signed in. Its links stand in each page's own file and work without this code (tests/sitenav.test.mts keeps them the same).
+import { fetchWithin } from "./fetchwithin.ts";
 import { initPageSearch } from "./pagesearch.ts";
 import { SIGNED_KEY } from "./signedkey.ts";
 
@@ -10,7 +11,7 @@ export function signInUrl(path: string, search: string): string {
 
 async function showWho(box: HTMLElement): Promise<void> {
   try { if (!window.localStorage.getItem(SIGNED_KEY)) return; } catch (_err) { return; }
-  const user = await fetch("/api/auth/me").then((r) => (r.ok ? r.json() : null)).then((d: any) => d?.user || null).catch(() => null);
+  const user = await fetchWithin("/api/auth/me", 8000).then((r) => (r.ok ? r.json() : null)).then((d: any) => d?.user || null).catch(() => null);
   if (!user) return;
   const name = document.createElement("span"), out = document.createElement("button");
   name.className = "st-name";

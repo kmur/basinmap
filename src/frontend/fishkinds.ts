@@ -105,7 +105,7 @@ export function genusKinds(labels: string[], rows: { name?: string; family?: str
 }
 
 /** After a Latin name in a list of a river or country, when there is no everyday name to say it. */
-export const kindHtml = (s: { name: string; common: string; family: string; group?: string }, esc: (s: any) => string): string => { const kind = s.common ? "" : kindOf(s.name, s.family) || (s.group === "mussel" ? "freshwater mussel" : ""); return kind ? ` <span class="fish-kind">${esc(kind)}</span>` : ""; };
+export const kindHtml = (s: { name: string; common: string; family: string; group?: string }, esc: (s: any) => string): string => { const kind = s.common ? "" : kindOf(s.name, s.family) || (s.group === "mussel" ? "freshwater mussel" : ""); return kind ? ` <span class="fish-kind">(${esc(kind)})</span>` : ""; };
 
 /** The kind and the family, "elephantfish · Mormyridae"; the family alone without a kind. */
 export const kindAndFamily = (name: string, family: string): string => [kindOf(name, family), family].filter(Boolean).join(" · ");

@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -67,16 +68,33 @@ def whole_rivers(bits: dict, pfaf: dict, wide: dict) -> dict:
     return {b: packed(n) for b, code in sorted(wide.items()) if (n := by_code.get(str(code)))}
 
 
+DENSE = 10_000  # files: a map with more keeps one for every basin of the world, also where it has no records
+
+
+def with_any_record(files: dict, empty: dict, named: set, read) -> set:
+    """2027-01-02: {basin: bytes} of one map -> its basins with at least one record, named to species or not. A map without
+    files for empty basins has a record in each; else the files that are larger than most of this map's empty ones are
+    opened (read: basin -> its records)."""
+    if len(files) < DENSE:
+        return set(files)
+    over = {b: size - empty[b] for b, size in files.items()}
+    usual = Counter(over.values()).most_common(1)[0][0]
+    far = {b for b, n in over.items() if n > usual + ROOM}
+    unsure = [b for b, n in over.items() if b not in named and b not in far and n > usual + 4]
+    with ThreadPoolExecutor(12) as ex:
+        return set(named) | far | {b for b, n in zip(unsure, ex.map(read, unsure)) if n}
+
+
 ROOM = 120  # bytes: empty files of one basin differ by the length of a map's name; one record adds more than this
 
 
-def with_records(files: list, named: list) -> list:
-    """files: per map {basin: bytes}; named: per map the basins with a species -> per map the basins with records."""
+def with_records(files: list, named: list, read=None) -> list:
+    """What with_any_record() needs of all maps together. files: per map {basin: bytes}; named: per map the basins with a species -> per map the basins with records."""
     empty: dict = {}
     for f in files:
         for b, size in f.items():
             empty[b] = min(size, empty.get(b, size))
-    return [{b for b, size in f.items() if size > empty[b] + ROOM} | set(n) for f, n in zip(files, named)]
+    return [with_any_record(f, empty, set(n), (lambda b, i=i: read(i, b)) if read else (lambda b: 0)) for i, (f, n) in enumerate(zip(files, named))]
 
 
 def narrow_view(records: dict, middle: dict) -> list | None:
@@ -144,9 +162,11 @@ def main() -> None:
         home, narrow = home_view(c, middle), narrow_view(c, middle)
         if home or narrow:
             views[d["id"]] = [d["version"], home, *([narrow] if narrow else [])]
-    a.out.with_name("map-views.json").write_text(json.dumps({"schema": "basinmap-map-views/1", "about": "map: [release, [west, south, east, north] where the map opens or null, the same for a phone].  Made by data-pipeline/basin_maps.py.", "maps": views}, indent=0) + "\n", encoding="utf-8")
     print("views", {k: v[1] for k, v in views.items()})
-    indexes = with_records([r[0] for r in read], [r[1] for r in read])
+    indexes = with_records([r[0] for r in read], [r[1] for r in read],
+                           lambda i, b: int(get(a.data, f"/releases/{maps[i]['version']}/basins/{b}.json")["basin"].get("occurrence_count") or 0))
+    basins = {d["id"]: [d["version"], len(n), len(c)] for d, n, c in zip(maps, indexes, counts)}
+    a.out.with_name("map-views.json").write_text(json.dumps({"schema": "basinmap-map-views/1", "about": "maps: map: [release, [west, south, east, north] where the map opens or null, the same for a phone]. basins: map: [release, level 6 basins with at least one record, basins with a record named to species]. Made by data-pipeline/basin_maps.py.", "maps": views, "basins": basins}, indent=0) + "\n", encoding="utf-8")
     doc = {"schema": "basinmap-basin-maps/1", "about": "maps: [id, release, DOI of its GBIF download]; basins: level 6 basins and the maps with records in each; whole: the same for level 3. Made by data-pipeline/basin_maps.py.",
            "maps": [[d["id"], d["version"], r[2]] for d, r in zip(maps, read)], "basins": table(indexes)}
     named = json.loads(a.out.with_name("basin-names-world.json").read_text(encoding="utf-8"))["basins"]

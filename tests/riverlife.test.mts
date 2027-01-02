@@ -22,7 +22,7 @@ test("one list over all maps: each species once, renamed ones joined, the watch 
   assert.equal(life.records, 125);
   assert.equal(life.maps, 3);
   const bass = life.species.find((s) => s.name === "Micropterus nigricans")!;
-  assert.deepEqual([bass.count, bass.first, bass.last, bass.common, bass.standing, bass.iucn], [30, 1854, 2026, "Largemouth bass", "introduced", "LC"]);
+  assert.deepEqual([bass.count, bass.first, bass.last, bass.common, bass.standing, bass.iucn], [30, 1854, 2026, "Largemouth bass", "introduced", ""]); // 2027-01-02: LC was assessed for the Florida bass's name, not for this species
   assert.equal(bass.joined[0].name, "Micropterus salmoides");
   assert.match(bass.note, /2023/);
 });

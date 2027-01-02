@@ -11,6 +11,7 @@ import { drawMini, placeShapes, viewOf } from "./minimap.ts";
 import { namedInHtml, readNamedAfter } from "./namedafter.ts";
 import { doubtfulInPlace } from "./placedoubt.ts";
 import { readJson } from "./riverdata.ts";
+import { publicMaps } from "./publicmaps.ts";
 import { GROUP_ABOUT, LIFE_SKIP, NOT_FISH_GROUPS, THREATENED, groupName, groupOf, liteOf } from "./riverlife.ts";
 import { treeOf } from "./taxotree.ts";
 import { mountTree } from "./treemap.ts";
@@ -84,10 +85,11 @@ export function placesAsked(text: string | null): { region: (typeof REGIONS)[num
   return { region, codes: region ? [] : parseCountryCodes(text).filter((c) => c !== "unknown") };
 }
 
-/** The species whose names hold every word typed, of one group or of all. */
+/** The species whose names hold every word typed, of one group or of all fishes; a name typed is looked for among the other animals too
+ *  (2027-01-02: "platypus" found nothing on the page of Australia, which lists it further up). */
 export function chosenFish(species: PlaceFish[], group: string, text: string): PlaceFish[] {
   const words = fold(text).split(" ").filter(Boolean);
-  return species.filter((s) => (group ? s.group === group : isFish(s.group)) && words.every((w) => fold(`${s.common} ${s.name} ${s.family}`).includes(w)));
+  return species.filter((s) => (group ? s.group === group : words.length > 0 || isFish(s.group)) && words.every((w) => fold(`${s.common} ${s.name} ${s.family}`).includes(w)));
 }
 
 const cell = (v: any) => { const t = String(v ?? ""); return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
@@ -129,7 +131,7 @@ async function start(): Promise<void> {
   const asked = placesAsked(new URLSearchParams(window.location.search).get("in"));
   const out = $("pl-out"), title = $("pl-title"), lead = $("pl-lead");
   if (!asked.region && !asked.codes.length) {
-    title.textContent = "Every fish of a place";
+    title.textContent = "The fishes of a place";
     $("pl-mini").remove();
     lead.textContent = "Choose a country, or type “fish in Mexico” in the search box of the map.";
     out.innerHTML = `<p class="life-chips">${["MX", "BR", "CD", "IN", "US-CA", "US-TN"].map((c) => `<a class="life-chip" href="/place?in=${c}">${esc(c === "US-CA" ? "California" : c === "US-TN" ? "Tennessee" : countryName(c))}</a>`).join("")}</p>`;
@@ -142,7 +144,7 @@ async function start(): Promise<void> {
   const conf = await readJson("/api/config").catch(() => null);
   const at = (path: string) => `${String(conf?.public_data_url || "").replace(/\/+$/, "")}${path}`;
   const catalog = await readJson(at("/releases/datasets.json"));
-  const datasets: any[] = ((catalog && catalog.datasets) || []).filter((d: any) => d && d.id && !LIFE_SKIP.has(d.id));
+  const datasets: any[] = publicMaps(catalog);
   if (!datasets.length) throw new Error("no maps");
   let done = 0;
   const failed: string[] = [];
@@ -186,15 +188,15 @@ function draw(life: PlaceLife, codes: string[], where: string, failed: string[])
   const listed = fish.filter((s) => s.listed).length;
   const threatened = fish.filter((s) => THREATENED.has(s.iucn)).length;
   $("pl-lead").innerHTML = `<strong>${many(fish.length, "species", "species")}</strong> of freshwater fishes in ${many(life.fishes.length, "group")}, from ${many(fish.reduce((n, s) => n + s.count, 0), "record")}.${
-    threatened ? ` ${many(threatened, "species is", "species are")} threatened worldwide.` : ""}${listed ? ` ${many(listed, "is", "are")} on the national list of introduced species.` : ""}`;
+    threatened ? ` ${many(threatened, "species is", "species are")} threatened worldwide.` : ""}${listed ? ` ${many(listed, "is", "are")} on the national list of introduced species.` : ""}${life.others.length ? ` Also on our maps here: ${life.others.map((g) => `<a href="#pl-others">${esc(g.name.toLowerCase())}</a> (${num(g.species)})`).join(", ")}.` : ""}`;
   const most = life.fishes[0]?.species || 1;
   out.innerHTML = `${failed.length ? `<p class="banner">${many(failed.length, "map")} could not be read, so these numbers are too low: ${esc(failed.join(", "))}.</p>` : ""}
     ${fish.length ? `<section class="rv-sec" id="tree"><h2>Family tree</h2><p class="rv-sub">Only the fishes recorded in ${esc(where)}, with their records there. Open a genus to see its river basins, or choose up to four species or genera to compare.</p><div id="pl-tree"></div></section>` : ""}
     <section class="rv-sec"><h2>By group</h2><p class="rv-sub">Click a group to see its species below, or open its map with only the records from here.</p>
       <ul class="pl-groups">${life.fishes.map((g) => groupRow(g, most)).join("")}</ul>
-      ${life.others.length ? `<h3 class="pl-also">Also in and beside the water</h3><ul class="pl-groups">${life.others.map((g) => groupRow(g, Math.max(most, g.species))).join("")}</ul>` : ""}</section>
+      ${life.others.length ? `<h3 class="pl-also" id="pl-others">Also in and beside the water</h3><ul class="pl-groups">${life.others.map((g) => groupRow(g, Math.max(most, g.species))).join("")}</ul>` : ""}</section>
     <section class="rv-sec" id="pl-list-sec"><h2 id="pl-list-title" tabindex="-1">All fishes</h2>
-      <div class="col-find"><input id="pl-q" type="search" autocomplete="off" spellcheck="false" placeholder="Find a fish in this list" aria-label="Find a fish in this list" />
+      <div class="col-find"><input id="pl-q" type="search" autocomplete="off" spellcheck="false" placeholder="Find a species here" aria-label="Find a species recorded here" />
         <button type="button" class="btn btn-small" id="pl-csv">Download the list (CSV)</button></div>
       <p class="rv-said" id="pl-said" role="status"></p><ul class="tm-list" id="pl-list"></ul></section>
     <div id="pl-named"></div>
@@ -212,11 +214,11 @@ function draw(life: PlaceLife, codes: string[], where: string, failed: string[])
   const list = () => {
     const q = String($("pl-q").value || "");
     const rows = chosenFish(life.species, chosen, q);
-    $("pl-list-title").textContent = chosen ? groupName(chosen) : "All fishes";
+    $("pl-list-title").textContent = chosen ? groupName(chosen) : q.trim() ? "Fishes and other animals of that name" : "All fishes";
     $("pl-said").innerHTML = `${many(rows.length, "species", "species")}, most recorded first.${chosen ? ` <button type="button" class="link-btn" id="pl-all-groups">Show all groups</button>` : ""}`;
     $("pl-list").innerHTML = rows.slice(0, all ? rows.length : FIRST).map((s) => `<li class="life-row"><div class="life-names">${s.common ? `<strong>${esc(s.common)}</strong> ` : ""}<a href="${esc(mapUrl(mapOf.get(s.map)!, s.name))}" title="See its records here on the map"><em>${esc(s.name)}</em></a>${kindHtml(s, esc)}
         ${s.listed ? `<span class="life-badge is-maybe" title="On the national list of introduced species (GRIIS). It can still be native in part of the country.">Listed as introduced</span>` : ""} ${iucnHtml(s.iucn, esc, false, s.listed)}</div>
-        <div class="life-nums">${num(s.count)} ${chosen ? "" : `<span class="sr-only">records, </span>`}<small>${chosen ? "records" : esc(groupName(s.group))}</small></div></li>`).join("")
+        <div class="life-nums">${num(s.count)} ${chosen ? "" : `<span class="sr-only">${s.count === 1 ? "record" : "records"}, </span>`}<small>${chosen ? (s.count === 1 ? "record" : "records") : esc(groupName(s.group))}</small></div></li>`).join("")
       + (rows.length > FIRST && !all ? `<li><button type="button" class="btn btn-small tm-all" id="pl-more">Show all ${num(rows.length)}</button></li>` : "");
     $("pl-more")?.addEventListener("click", () => { all = true; list(); });
     $("pl-all-groups")?.addEventListener("click", () => choose(""));

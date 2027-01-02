@@ -61,7 +61,9 @@ export interface ReleaseManifest {
   counts: {
     occurrences: number;
     species: number;
-    basins: number;
+    basins: number; // those the map draws, not those with records
+    basins_with_records?: number; // since 2027-01-02
+    basins_with_species?: number;
   };
   attribution: string;
   licenses: string[];

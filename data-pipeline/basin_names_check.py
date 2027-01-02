@@ -62,6 +62,29 @@ TAIL = re.compile(r"(?: (?:near|at) (?=\S)|,? \d+ km ).+$")
 WAYS = ("Lower ", "Middle ", "Upper ")
 
 
+# the country with most of the land, where the made file has the one of a single island
+MOST_LAND = {"152": "ES", "134": "GQ", "545": "KI", "551": "TV"}
+
+
+def island_groups(basins: list, large: dict, context: dict) -> int:
+    """2027-01-02: HydroBASINS joins scattered islands in one basin, which level 6 does not divide further. Named after one stream
+    ("Ribeira de João Gomes, with nearby coast", on Madeira), it put guppies of Fuerteventura beside a river in Portugal. Such a
+    basin is called by its islands, as its level 3 basin is, and has the country with most of its land."""
+    n = 0
+    for b in basins:
+        code = str(b[1])
+        row = large.get(code[:3]) if len(code) == 3 or code.endswith("000") and len(code) == 6 else None
+        if not row or not row[2].startswith("Islands"):
+            continue
+        b[4] = MOST_LAND.get(code[:3], b[4])
+        if len(code) == 6:
+            b[2], b[5] = row[1], "h"
+            context[str(b[0])] = row[2]
+            b[6:] = [[a for a in row[3].split("|") if a]] if row[3] else []
+            n += 1
+    return n
+
+
 def fold(v: str) -> str:
     import unicodedata
     return "".join(c for c in unicodedata.normalize("NFD", v) if not unicodedata.combining(c)).lower()
@@ -356,6 +379,7 @@ def main() -> None:
             if row[3]:
                 b.append([a for a in row[3].split("|") if a])
 
+    island_groups(doc["basins"], large, context)
     contexts = list(dict.fromkeys(context[str(b[0])] for b in doc["basins"]))
     where = {c: n for n, c in enumerate(contexts)}
     for b in doc["basins"]:

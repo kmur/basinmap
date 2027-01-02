@@ -36,7 +36,7 @@ test("stories: headline or title, then lede; links to the Stories page", () => {
   ] }];
   const hits = storyHits(groups, (id) => (id === "cons-texas" ? "Florida killifishes in Texas" : ""), "killifish", 5);
   assert.equal(hits.length, 2);
-  assert.deepEqual(hits.map((h) => h.act.url), ["/stories.html#cons-texas", "/stories.html#club-species"], "equal scores: by title");
+  assert.deepEqual(hits.map((h) => h.act.url), ["/stories#cons-texas", "/stories#club-species"], "equal scores: by title");
   assert.equal(hits[1].detail, "Where does it live?");
   const gabon = storyHits(groups, () => "", "Gabon", 5);
   assert.equal(gabon.length, 1, "found by its lede");
@@ -68,7 +68,7 @@ test("places, arrange and safe links", () => {
   const order = arrange([{ group: "stories", label: "s", detail: "", act: {} }, { group: "species", label: "a", detail: "", act: {} },
     { group: "places", label: "p", detail: "", act: {} }]);
   assert.deepEqual(order.map((g) => g.title), ["Species, genera and families", "Countries and states", "Map stories"]);
-  assert.equal(safeUrl("/stories.html#x", "https://basinmap.org"), "https://basinmap.org/stories.html#x");
+  assert.equal(safeUrl("/stories#x", "https://basinmap.org"), "https://basinmap.org/stories#x");
   assert.equal(safeUrl("https://evil.example/x", "https://basinmap.org"), "");
   assert.equal(safeUrl("javascript:alert(1)", "https://basinmap.org"), "");
 });

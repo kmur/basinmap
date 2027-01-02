@@ -1,7 +1,7 @@
 // 2026-12-24: "What lives in your river?": one search box, the visitor's own place, and a few rivers to start with. On
 // the front of the site (app.ts) and on the river page when it is opened without a river (river.ts).
 import { basinItems, nameOfBasin, namesRiver, nearNames, riverWords, stemOf, type BasinNames } from "./basinnames.ts";
-import { afterDrawing, fold, type GsItem } from "./globalsearch.ts";
+import { ONLY_SIGNS, onlySigns, afterDrawing, fold, type GsItem } from "./globalsearch.ts";
 import { lakePageHits } from "./lakenames.ts"; // 2027-01-01
 import { bearsRiver, fishWord, riverAtTown, riversThere } from "./searchhelp.ts";
 import { SCOPE_TEXT } from "./specieslink.ts";
@@ -185,7 +185,7 @@ export function bindAsk(root: any, o: AskOptions): void {
   const search = async () => {
     const mine = ++seq;
     const q = String(input.value || "").trim();
-    if (q.length < 3 && !/^(ob|po|об|обь)$/i.test(q)) { hits = []; note.textContent = ""; draw(); return; }
+    if (onlySigns(q) || (q.length < 3 && !/^(ob|po|об|обь)$/i.test(q))) { hits = []; note.textContent = onlySigns(q) ? ONLY_SIGNS : ""; draw(); return; }
     const slow = setTimeout(() => { if (mine === seq) note.textContent = "Loading the river names…"; }, 250);
     const [names, towns, rivers, lakes] = await Promise.all([o.names().catch(() => null), o.towns ? o.towns().catch(() => null) : null, o.rivers ? o.rivers().catch(() => null) : null, o.lakes ? o.lakes().catch(() => null) : null]);
     clearTimeout(slow);

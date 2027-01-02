@@ -3,6 +3,7 @@
 // A component writes authorHtml(), labelHtml() or citedHtml(), which is the plain text with a note of what it is; watchPeople() turns the
 // names in it into links once /people-index.json is there (data-pipeline/people_index.py, made at every build, so a new page is known at once).
 // Who somebody is says nothing about what they did: the words around the name do that. Unit-tested in tests/people.test.mts.
+import { fetchWithin } from "./fetchwithin.ts";
 
 export type Person = [name: string, years: string, author: string, other: string];
 export interface PeopleIndex {
@@ -167,7 +168,7 @@ function link(root: any, x: PeopleIndex): void {
 }
 
 let load: Promise<PeopleIndex | null> | null = null;
-export const peopleIndex = (): Promise<PeopleIndex | null> => (load ??= fetch("/people-index.json").then((r) => (r.ok ? r.json() : null)).then((d: any): PeopleIndex | null => (d && Array.isArray(d.people) && Array.isArray(d.authors) && d.labels ? d : null)).catch(() => null)
+export const peopleIndex = (): Promise<PeopleIndex | null> => (load ??= fetchWithin("/people-index.json").then((r) => (r.ok ? r.json() : null)).then((d: any): PeopleIndex | null => (d && Array.isArray(d.people) && Array.isArray(d.authors) && d.labels ? d : null)).catch(() => null)
   .then((d) => { if (!d) setTimeout(() => { load = null; }, 30000); return d; })); // without it every text stays as it was; asked again after a while
 
 const watched = new WeakSet<any>();

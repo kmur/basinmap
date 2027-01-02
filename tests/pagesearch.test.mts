@@ -34,7 +34,7 @@ test("stories page: stories first and scroll in place; species open their map; m
 
 test("embed page: stories link to the Stories page; short queries give nothing", () => {
   const r = pageResults("killifish", datasets, null, false, "https://basinmap.org");
-  assert.match(r[0].act.url, /^\/stories\.html#/);
+  assert.match(r[0].act.url, /^\/stories#/);
   assert.deepEqual(pageResults("k", datasets, groups, true, "https://basinmap.org"), []);
   // two letters: stories and maps, no species search yet
   assert.ok(pageResults("ch", datasets, groups, true, "https://basinmap.org").every((i) => i.group !== "species"));

@@ -94,6 +94,7 @@ export interface DatasetEntry {
   version: string;
   default: boolean;
   theme: string; // Stage 16: selector group ("Fishes", "Amphibians", "Invasive species"); "" = ungrouped
+  visibility?: string; // "internal": a test copy (publicmaps.ts)
 }
 
 /** Stage 16: selector groups in a fixed order; anything else after them, by name. */
@@ -132,6 +133,7 @@ export function normalizeCatalog(catalog: any): DatasetEntry[] {
       manifest_path: e.manifest_path,
       version: String(e.version || ""),
       default: e.id === "default",
+      ...(e.visibility ? { visibility: String(e.visibility) } : {}),
       theme: typeof e.theme === "string" ? e.theme.slice(0, 40) : "",
     });
   }
@@ -203,7 +205,9 @@ export function commonNames(row: any, ranked: boolean): { main: string; others: 
   if (usual) return { main: usual, others: all.filter((v) => normalizeAlias(v) !== normalizeAlias(usual)) };
   // 2027-01-02: "Symphysodon discus · discus" says one thing twice: the next name, where there is one
   const own = new Set([...normalizeAlias(row?.name).split(" "), normalizeAlias(row?.name)]);
-  const i = Math.max(0, all.findIndex((v) => !own.has(normalizeAlias(v))));
+  // the same day: "Sand goby" is the usual name of one fish and stood for three others that have a better one
+  const fits = (v: string) => !own.has(normalizeAlias(v)), free = all.findIndex((v) => fits(v) && !USUAL_OWNER.has(normalizeAlias(v)));
+  const i = free >= 0 ? free : Math.max(0, all.findIndex(fits));
   return ranked && all.length ? { main: nameCase(all[i]), others: all.filter((_, j) => j !== i) } : { main: "", others: all };
 }
 

@@ -1,6 +1,7 @@
 // 2026-12-27: /genus?name=Rivulus, one genus and its species: those on our maps, those on none, and those that were once placed
 // in it and have another name today. Names of genera all over the site lead here (genuslinks.ts). Data: genera.json, made by
 // data-pipeline/genera.py and cut by build_dist.py. Unit-tested in tests/genus.test.mts.
+import { fetchWithin } from "./fetchwithin.ts";
 import { fillLakes } from "./lakeways.ts";
 import { countLine, measuresOf, reasonShort, summaryHtml, allUnmapped, type Measures, type Unmapped } from "./coverage.ts"; // 2026-12-31
 import { sameNameHtml } from "./homonyms.ts";
@@ -99,7 +100,7 @@ async function drawTree(name: string): Promise<void> {
 
 async function start(): Promise<void> {
   const $ = (id: string): any => document.getElementById(id);
-  const read = async (path: string) => { const r = await fetch(path); if (!r.ok) throw new Error(String(r.status)); return (await r.json()) as any; };
+  const read = async (path: string) => { const r = await fetchWithin(path); if (!r.ok) throw new Error(String(r.status)); return (await r.json()) as any; };
   const asked = (new URLSearchParams(window.location.search).get("name") || "").trim().split(/\s+/)[0];
   const out = $("gn-out"), q = $("gn-q"), list = $("gn-found");
   let names: Promise<GenusNames> | null = null;

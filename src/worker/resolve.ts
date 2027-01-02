@@ -3,6 +3,7 @@
 // with records, with ready links. Read from releases/species-names.json and species-maps.json; open to any site
 // (CORS *), so a club can match its own names without building a matcher. Species-level names only.
 
+import { publicMaps } from "../frontend/publicmaps.ts";
 import { bucketJson } from "./linkpreview.ts";
 
 const ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
@@ -106,7 +107,7 @@ export async function resolveResponse(url: URL, env: any): Promise<Response> {
     bucketJson(env.PUBLIC_BUCKET, "releases/species-maps.json"),
     bucketJson(env.PUBLIC_BUCKET, "releases/datasets.json"),
   ]);
-  const live = datasets && Array.isArray(datasets.datasets) ? datasets.datasets.map((d: any) => String(d && d.id || "")).filter((x: string) => ID.test(x)) : [];
+  const live = datasets && Array.isArray(datasets.datasets) ? publicMaps(datasets).map((d: any) => String(d && d.id || "")).filter((x: string) => ID.test(x)) : [];
   const body = resolveName(name, namesDoc, mapsDoc, live, url.origin);
   return json(body, body.status === "unavailable" ? 503 : 200, body.status === "unavailable" ? "no-store" : "public, max-age=3600");
 }

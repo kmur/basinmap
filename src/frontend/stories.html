@@ -33,6 +33,9 @@
       .lead { font-size: 1.05rem; color: var(--muted); margin-top: 0; max-width: 760px; }
       .toc ul { display: flex; flex-wrap: wrap; gap: 0.5rem 1.2rem; list-style: none; padding: 0; margin: 0.6rem 0 0; }
       .toc a { font-weight: 600; }
+      .toc-say { margin: 0.8rem 0 0; font-size: 0.9rem; }
+      .toc ul { margin-top: 0.3rem; }
+      .toc-back { font-size: 0.9rem; }
       .story { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 1rem 1.1rem; margin: 1rem 0; }
       .story .lede { margin: 0 0 0.7rem; max-width: 820px; }
       /* 2026-12-15: a story's photo, with its credit (photos.ts) */
@@ -187,14 +190,14 @@
         <a href="/lakes">Lakes</a>
         <a href="/?map=1&amp;tool=menu"><span class="nv-long">Research tools</span><span class="nv-short">Tools</span></a>
         <a href="/papers"><span class="nv-long">Papers and data</span><span class="nv-short">Papers</span></a>
-        <a href="/stories.html" aria-current="page">Stories</a>
+        <a href="/stories" aria-current="page">Stories</a>
         <a href="/collector">Collectors</a>
       </nav>
       <div class="st-you" id="st-you"><a class="st-btn" href="/?map=1&amp;submit=1">Submit Observation</a><a class="st-btn st-sign" href="/api/auth/login?return_to=%2F">Sign in with ORCID</a></div>
     </header>
     <main>
       <h1>Map stories</h1>
-      <p class="lead">One-minute stories about freshwater fishes, told with GBIF records, river basins and pictures from space. Pick your corner, then a question to see its answer on the map.</p>
+      <p class="lead">One-minute stories about freshwater fishes, told with GBIF records, river basins and pictures from space. Jump to a kind of story or scroll through them all, then choose a question to see its answer on the map.</p>
       <p class="lead make-own"><a href="/story-maker">Make your own map story</a> with a few map views and your own words, and share it as a link.</p>
       <div id="stories" data-page="stories"></div>
       <section class="drawn" aria-labelledby="drawn-h">
@@ -207,7 +210,7 @@
         </ul>
         <p><a href="/collector?role=illustrators">All illustrators and their drawings</a></p>
       </section>
-      <p class="lead more">Want to use the map yourself? <a href="/how-to.html">Eight short guides</a> show each tool at work. Or <a href="/embed.html">put a map on your own site</a>.</p>
+      <p class="lead more">Want to use the map yourself? <a href="/how-to">Eight short guides</a> show each tool at work. Or <a href="/embed">put a map on your own site</a>.</p>
       <p class="lead more">Reading about fishes in Chrome? We recommend the free <a href="https://chromewebstore.google.com/detail/fish-taxonomy-highlighter/keeaclfhfkembbiknmfgieingaikolkk" target="_blank" rel="noopener noreferrer">Fish Taxonomy Highlighter</a> extension: it marks the fish names on web pages and in PDFs.</p>
     </main>
     <script type="module" src="/assets/stories.js"></script>

@@ -1,6 +1,6 @@
 {
 "schema": "basinmap-map-views/1",
-"about": "map: [release, [west, south, east, north] where the map opens or null, the same for a phone].  Made by data-pipeline/basin_maps.py.",
+"about": "maps: map: [release, [west, south, east, north] where the map opens or null, the same for a phone]. basins: map: [release, level 6 basins with at least one record, basins with a record named to species]. Made by data-pipeline/basin_maps.py.",
 "maps": {
 "default": [
 "v0.14.4",
@@ -14,7 +14,12 @@ null,
 ],
 "ancient-fishes": [
 "v0.1.1-ancient-fishes",
-null,
+[
+-136.6,
+-35.9,
+144.6,
+72.2
+],
 [
 -136.6,
 8.3,
@@ -117,7 +122,7 @@ null,
 ]
 ],
 "crocodilians": [
-"v0.1.0-crocodilians",
+"v0.1.1-crocodilians",
 [
 -121.2,
 -44.1,
@@ -267,7 +272,7 @@ null,
 ]
 ],
 "gouramis-snakeheads": [
-"v0.2.1-gouramis-snakeheads",
+"v0.2.2-gouramis-snakeheads",
 [
 -125.9,
 -36.1,
@@ -645,7 +650,7 @@ null,
 ]
 ],
 "cobitidae": [
-"v0.1.1-cobitidae",
+"v0.1.2-cobitidae",
 [
 -10.7,
 -10.0,
@@ -748,15 +753,338 @@ null,
 61.7,
 68.2
 ]
+]
+},
+"basins": {
+"default": [
+"v0.14.4",
+4258,
+4096
+],
+"ancient-fishes": [
+"v0.1.1-ancient-fishes",
+2424,
+2342
+],
+"noodlefishes": [
+"v0.1.0-noodlefishes",
+69,
+66
+],
+"blue-eyes": [
+"v0.1.0-blue-eyes",
+142,
+108
+],
+"hillstream-loaches": [
+"v0.1.0-hillstream-loaches",
+458,
+371
+],
+"burbot": [
+"v0.1.1-burbot",
+959,
+957
+],
+"cyprinidae": [
+"v0.1.2-cyprinidae",
+6151,
+6034
+],
+"siluriformes": [
+"v0.1.2-siluriformes",
+5811,
+5661
+],
+"characiformes": [
+"v0.1.2-characiformes",
+2711,
+2627
+],
+"cichlidae": [
+"v0.1.5-cichlidae",
+3446,
+3322
+],
+"crocodilians": [
+"v0.1.1-crocodilians",
+1966,
+1946
+],
+"crayfish": [
+"v0.1.1-crayfish",
+2562,
+2500
+],
+"freshwater-drum": [
+"v0.1.0-freshwater-drum",
+471,
+470
+],
+"anguillidae": [
+"v0.1.1-anguillidae",
+1373,
+1338
+],
+"freshwater-mammals": [
+"v0.1.0-freshwater-mammals",
+5055,
+5054
+],
+"unionida": [
+"v0.1.1-unionida",
+4152,
+3931
+],
+"pufferfishes": [
+"v0.1.0-pufferfishes",
+549,
+520
+],
+"sculpins": [
+"v0.1.0-sculpins",
+1670,
+1636
+],
+"atyidae": [
+"v0.1.0-atyidae",
+1150,
+986
+],
+"river-soles": [
+"v0.1.0-river-soles",
+827,
+774
+],
+"galaxiidae": [
+"v0.1.2-galaxiidae",
+246,
+240
+],
+"glassfishes": [
+"v0.1.0-glassfishes",
+799,
+739
+],
+"gobies": [
+"v0.1.1-gobies",
+3169,
+2976
+],
+"gouramis-snakeheads": [
+"v0.2.2-gouramis-snakeheads",
+1344,
+1304
+],
+"terapontidae": [
+"v0.1.1-terapontidae",
+833,
+791
+],
+"gobionidae": [
+"v0.1.1-gobionidae",
+943,
+920
+],
+"hardyheads": [
+"v0.1.0-hardyheads",
+469,
+445
+],
+"invasive-watch": [
+"v0.1.5-invasive-watch",
+4110,
+4048
+],
+"gymnotiformes": [
+"v0.1.2-gymnotiformes",
+1049,
+998
+],
+"petromyzontiformes": [
+"v0.1.1-petromyzontiformes",
+1273,
+1230
+],
+"latidae": [
+"v0.1.1-latidae",
+430,
+423
+],
+"leaffishes": [
+"v0.1.0-leaffishes",
+179,
+171
+],
+"lungfishes": [
+"v0.1.0-lungfishes",
+263,
+260
+],
+"gonorynchiformes": [
+"v0.1.1-gonorynchiformes",
+412,
+369
+],
+"hiodontiformes": [
+"v0.1.1-hiodontiformes",
+316,
+314
+],
+"mountain-carps": [
+"v0.1.0-mountain-carps",
+54,
+47
+],
+"mullets": [
+"v0.1.0-mullets",
+1666,
+1537
+],
+"atherinopsidae": [
+"v0.1.1-atherinopsidae",
+1011,
+974
+],
+"percidae": [
+"v0.1.1-percidae",
+2335,
+2321
+],
+"esociformes": [
+"v0.1.1-esociformes",
+1995,
+1967
+],
+"dendrobatidae": [
+"v0.1.4-dendrobatidae",
+456,
+427
+],
+"pygmy-sunfishes": [
+"v0.1.0-pygmy-sunfishes",
+152,
+150
+],
+"melanotaeniidae": [
+"v0.1.4-melanotaeniidae",
+441,
+403
+],
+"ricefishes": [
+"v0.1.0-ricefishes",
+905,
+852
+],
+"river-anchovies": [
+"v0.1.0-river-anchovies",
+1135,
+1048
+],
+"pipefishes": [
+"v0.1.0-pipefishes",
+667,
+647
+],
+"river-croakers": [
+"v0.1.0-river-croakers",
+583,
+555
+],
+"river-flounders": [
+"v0.1.0-river-flounders",
+412,
+403
+],
+"potamotrygonidae": [
+"v0.1.0-potamotrygonidae",
+490,
+447
+],
+"salmonidae": [
+"v0.1.2-salmonidae",
+3270,
+3212
+],
+"river-sharks": [
+"v0.1.0-river-sharks",
+359,
+345
+],
+"shads": [
+"v0.1.1-shads",
+2252,
+2192
+],
+"eleotridae": [
+"v0.1.1-eleotridae",
+1277,
+1140
+],
+"osmeridae": [
+"v0.1.1-osmeridae",
+742,
+729
+],
+"snooks-tarpons": [
+"v0.1.0-snooks-tarpons",
+752,
+715
+],
+"retropinnidae": [
+"v0.1.0-retropinnidae",
+177,
+177
+],
+"cobitidae": [
+"v0.1.2-cobitidae",
+1304,
+1244
+],
+"gasterosteidae": [
+"v0.1.1-gasterosteidae",
+1584,
+1563
+],
+"nemacheilidae": [
+"v0.1.1-nemacheilidae",
+1313,
+1243
+],
+"catostomidae": [
+"v0.1.1-catostomidae",
+1609,
+1594
+],
+"centrarchidae": [
+"v0.1.1-centrarchidae",
+1848,
+1838
+],
+"synbranchiformes": [
+"v0.1.1-synbranchiformes",
+1675,
+1543
+],
+"moronidae": [
+"v0.1.1-moronidae",
+864,
+837
+],
+"percichthyidae": [
+"v0.1.1-percichthyidae",
+376,
+364
+],
+"tincidae": [
+"v0.1.1-tincidae",
+673,
+671
 ],
 "percopsiformes": [
 "v0.1.1-percopsiformes",
-[
--167.1,
-23.7,
--65.5,
-71.5
-]
+601,
+598
 ]
 }
 }

@@ -90,7 +90,7 @@ def main() -> None:
         if not code:
             trouble.append(f"{rank} {name}: no page for the source {token}")
             return key
-        sources[key] = {"t": f"FishBase: {page}", "u": f"https://www.fishbase.org/summary/{code}" if kind == "S" else f"https://www.fishbase.org/summary/FamilySummary.php?ID={code}"}
+        sources[key] = {"t": f"FishBase: {page}", "u": f"https://www.fishbase.se/summary/{code}" if kind == "S" else f"https://www.fishbase.se/summary/FamilySummary.php?ID={code}"}
         return key
 
     entries = []

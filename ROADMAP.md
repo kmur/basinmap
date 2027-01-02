@@ -112,6 +112,16 @@ Asked for in the retest, left out on purpose: each is a feature or a data source
 - **74 mussels without an AphiaID** in the ChecklistBank copy of MolluscaBase: look again after its next release.
 - **MNHN 0000-3375**: ask the museum in Paris what the specimen is.
 
+## From the third quality round (January 2, 2027), not started
+
+Findings: `docs/quality-round-3.md`.
+
+- **Fossils in their own time**: 15 fossil taxa lost their dots on the maps of living animals. Showing them would need maps of old rivers and coasts, and ages from the Paleobiology Database: a project of its own.
+- **For the planned framework on record quality and nearness to institutions**: 24,128 of 47,504 records that GBIF marks as in the wrong country lie more than 300 km from it. The rule for far-off records (`far_records.py`) is the place to join it to.
+- **All US watershed levels** as a layer of the map; today HUC-8s can be found, opened and linked.
+- **Filters by kind** on the Stories page, in place of jumps.
+- **Old bass records**: which are Florida bass and which largemouth bass can only be told with genetic or published work on each place.
+
 ## Release checklist
 
 Each step waits for the one before it. Steps 3 to 8 need the owner.

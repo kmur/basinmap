@@ -1,6 +1,7 @@
 // 2026-12-26: /ichthyologists, the people who named the freshwater fishes or looked after them. /collector shows what somebody
 // caught; this shows what somebody named, where the type specimens came from and who sent them. ?who=<id> opens one person.
 // Read ahead of time by data-pipeline/ichthyologists.py: ichthyologists.json for the front page, ichthyologist-<id>.json for a person.
+import { fetchWithin } from "./fetchwithin.ts";
 import { asideHtml, authorHtml, pageUnder, labelHtml, peopleIndex } from "./people.ts";
 import { connectionsHtml, eponymsHtml, firstHtml, type Eponym, type Ties } from "./connections.ts";
 import { kindsOn } from "./fishkinds.ts";
@@ -193,7 +194,7 @@ function drawPerson(p: Author): void {
 }
 
 async function read(file: string): Promise<any> {
-  const r = await fetch(`/${file}.json`);
+  const r = await fetchWithin(`/${file}.json`);
   if (!r.ok) throw new Error(String(r.status));
   return r.json();
 }

@@ -4,6 +4,7 @@
 // 2026-12-14: every story in the same wide frame (Florida's tall embed frame squeezed the map behind its panels); the
 // preview stays behind the frame, with "Loading the map…", until the map says it has drawn (basinmap:drawn); a story
 // scrolled out of view has its tour stopped (basinmap:stop-tour), the map left as it is.
+import { fetchWithin } from "./fetchwithin.ts";
 import { LEAD_STORY, STORY_GROUPS, storyById, storyEmbedView, storyFullUrl, storyHeadline, storyIdFromPath, storyIsFull, storyPage, storyMailto, storyPlayUrl, storyReaderText,
   storyShareUrl } from "./storydata.ts";
 import type { OwnPhoto } from "./storydata.ts";
@@ -34,7 +35,7 @@ function leadHtml(): string {
       ${s.photo ? `<figure class="story-photo" data-occ="${esc(s.photo.occurrence)}" data-media="${esc(s.photo.media || 0)}" data-caption="${esc(s.photo.caption || "")}" hidden></figure>` : ""}
       <details><summary>Read the story</summary><p>${esc(storyReaderText(s.id))}</p></details>
       <p class="film-source">${FILMS[s.id]?.sources || ""}</p>
-      <p class="story-links"><button type="button" class="linklike share-toggle" aria-expanded="false">Share ⤴</button> <a href="${esc(storyFullUrl(ex.view))}">See it on the full map ↗</a> · <a href="/embed.html#ex-${esc(s.id)}">Put it on your site</a></p>
+      <p class="story-links"><button type="button" class="linklike share-toggle" aria-expanded="false">Share ⤴</button> <a href="${esc(storyFullUrl(ex.view))}">See it on the full map ↗</a> · <a href="/embed#ex-${esc(s.id)}">Put it on your site</a></p>
       <div class="story-share" hidden></div>
     </article>`;
 }
@@ -92,7 +93,7 @@ function articleHtml(s: Story): string {
         ${/* the card shows the fish; its caption comes after the map, so that a late photo does not push the map away */ ""}${s.photo?.own ? `<figure class="story-photo">${ownPhotoHtml(s.photo.own, s.photo.caption || "")}</figure>` : ""}${s.photo && /^\d+$/.test(s.photo.occurrence) ? `<figure class="story-photo" data-occ="${esc(s.photo.occurrence)}" data-media="${esc(s.photo.media || 0)}" data-caption="${esc(s.photo.caption || "")}" hidden></figure>` : ""}
         ${s.scan ? `<figure class="story-scan${s.scan.facing ? " story-spread" : ""}"><a href="${esc(s.scan.href)}"><img src="${esc(s.scan.src)}" alt="${esc(s.scan.alt)}" width="${esc(s.scan.width)}" height="${esc(s.scan.height)}" loading="lazy" />${s.scan.facing ? `<img src="${esc(s.scan.facing.src)}" alt="${esc(s.scan.facing.alt)}" width="${esc(s.scan.facing.width)}" height="${esc(s.scan.facing.height)}" loading="lazy" />` : ""}</a><figcaption>${esc(s.scan.caption)} <a href="${esc(s.scan.href)}">${esc(s.scan.credit)}</a>. ${esc(s.scan.from)}</figcaption></figure>` : ""}
         <details><summary>Read the story</summary><p>${esc(storyReaderText(s.id))}</p></details>
-        <p class="story-links"><button type="button" class="linklike share-toggle" aria-expanded="false">Share ⤴</button> <a href="${esc(storyFullUrl(ex.view))}">${full ? "Try it yourself ↗" : "Open on the full map ↗"}</a>${full ? "" : ` · <a href="/embed.html#ex-${esc(s.id)}">Put it on your site</a>`}</p>
+        <p class="story-links"><button type="button" class="linklike share-toggle" aria-expanded="false">Share ⤴</button> <a href="${esc(storyFullUrl(ex.view))}">${full ? "Try it yourself ↗" : "Open on the full map ↗"}</a>${full ? "" : ` · <a href="/embed#ex-${esc(s.id)}">Put it on your site</a>`}</p>
         <div class="story-share" hidden></div>
         ${nextHtml(s.id)}
       </article></li>`;
@@ -110,9 +111,9 @@ export function storiesHtml(page: "stories" | "how" = "stories"): string {
     return `<ul class="cards${stories.length === 5 ? " cards-five" : ""}">${stories.map((s) => cardHtml(s) + articleHtml(s)).join("")}</ul>`;
   };
   if (page === "how") return groups.map((g) => `<section id="${esc(g.id)}">${grid(g.stories)}</section>`).join("");
-  const toc = `<nav class="toc" aria-label="Kinds of story"><ul>${groups.map((g) => `<li><a href="#${g.id}">${esc(g.question)}</a></li>`).join("")}</ul></nav>`;
+  const toc = `<nav class="toc" id="kinds" aria-label="Jump to a kind of story"><p class="toc-say">Jump to</p><ul>${groups.map((g) => `<li><a href="#${g.id}">${esc(g.question)}</a></li>`).join("")}</ul></nav>`;
   return leadHtml() + toc
-    + groups.map((g) => `<section id="${esc(g.id)}"><h2>${esc(g.question)}</h2><p class="lead">${esc(g.blurb)}</p>${grid(g.stories)}</section>`).join("");
+    + groups.map((g) => `<section id="${esc(g.id)}"><h2>${esc(g.question)}</h2><p class="lead">${esc(g.blurb)}</p>${grid(g.stories)}<p class="toc-back"><a href="#kinds">↑ All kinds of story</a></p></section>`).join("");
 }
 
 /** 2026-12-22: how far to scroll so that a playing frame, with the step bar at its foot, is on screen. Its top stays on
@@ -321,10 +322,10 @@ let previewList: Promise<any> | null = null;
 
 /** The pictures made of the stories and maps ({ base, maps, stories }), asked for once. */
 function previews(): Promise<any> {
-  previewList = previewList || fetch("/api/config").then((r) => (r.ok ? r.json() : {})).catch(() => ({}))
+  previewList = previewList || fetchWithin("/api/config", 8000).then((r) => (r.ok ? r.json() : {})).catch(() => ({}))
     .then((cfg: any) => {
       const base = String((cfg && cfg.public_data_url) || "").replace(/\/+$/, "");
-      return fetch(`${base}/releases/previews/index.json`).then((r) => (r.ok ? r.json() : {}))
+      return fetchWithin(`${base}/releases/previews/index.json`).then((r) => (r.ok ? r.json() : {}))
         .then((ix: any) => ({ base, maps: (ix && ix.maps) || {}, stories: (ix && ix.stories) || {} }));
     })
     .catch(() => ({ base: "", maps: {}, stories: {} }));
@@ -354,7 +355,7 @@ const records = new Map<string, Promise<any>>();
 /** A GBIF record, asked for once (a story's card and the story itself show the same photo). */
 function record(key: string): Promise<any> {
   if (!records.has(key)) {
-    records.set(key, fetch(`https://api.gbif.org/v1/occurrence/${encodeURIComponent(key)}`)
+    records.set(key, fetchWithin(`https://api.gbif.org/v1/occurrence/${encodeURIComponent(key)}`)
       .then((r) => (r.ok ? r.json() : null)).catch(() => null));
   }
   return records.get(key)!;
@@ -444,7 +445,7 @@ if (typeof document !== "undefined") {
     const how = root.getAttribute("data-page") === "how";
     // a tour's old address on the Stories page (a shared link, a bookmark): its own page now
     const wanted = storyIdFromPath(location.pathname) || decodeURIComponent(location.hash.slice(1));
-    if (!how && (wanted === "how" || storyIsFull(wanted))) location.replace(`/how-to.html${wanted === "how" ? "" : `#${wanted}`}`);
+    if (!how && (wanted === "how" || storyIsFull(wanted))) location.replace(`/how-to${wanted === "how" ? "" : `#${wanted}`}`);
     root.innerHTML = storiesHtml(how ? "how" : "stories");
     const lead = root.querySelector<HTMLElement>(".story-lead");
     if (lead) loadStoryPhotos(lead);
@@ -460,7 +461,7 @@ if (typeof document !== "undefined") {
       if (shut || (link && link.getAttribute("aria-expanded") === "true")) {
         e.preventDefault();
         const card = shutStory(root);
-        history.pushState(null, "", how ? "/how-to.html" : "/stories");
+        history.pushState(null, "", how ? "/how-to" : "/stories");
         card?.scrollIntoView({ block: "center" });
         card?.querySelector("a")?.focus({ preventScroll: true });
       }

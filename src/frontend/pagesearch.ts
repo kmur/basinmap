@@ -3,9 +3,11 @@
 // themselves; since 2026-12-28 rivers and countries too, on their own pages (over all fishes). Record localities belong to one
 // map's data and stay in the map's own search. What bears the very name typed comes first (markBest), as on the map page. The same
 // ranking as there (globalsearch.ts); the box and its styles are added to the page's own <header>.
+import { counted } from "./count.ts";
+import { publicMaps } from "./publicmaps.ts";
 import { buildTaxonEntries, searchTaxa } from "./explore.ts";
 import { PER_MAP, otherHits, otherLink, rankHits, searchOfGroup, withGuesses } from "./crosssearch.ts";
-import { GROUP_TITLES, LIFE_SKIP, afterDrawing, arrange, fold, mapHits, markBest, meantBy, placeItems, safeUrl, speciesItems, storyHits, wantsWatersheds, watershedItems, withGenusPages, withoutMentions } from "./globalsearch.ts";
+import { GROUP_TITLES, ONLY_SIGNS, onlySigns, afterDrawing, onLeaving, arrange, fold, mapHits, markBest, meantBy, placeItems, safeUrl, speciesItems, storyHits, wantsWatersheds, watershedItems, withGenusPages, withoutMentions } from "./globalsearch.ts";
 import { genusNames, type GenusNames } from "./genuslinks.ts";
 import type { GsItem } from "./globalsearch.ts";
 import { codeNote } from "./fishcodes.ts"; // 2026-12-26: "L46"
@@ -38,6 +40,7 @@ const CSS = `
 .ps-title { padding: 0.3rem 0.85rem 0.15rem; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #64748b; }
 .ps-item { display: flex; flex-direction: column; align-items: flex-start; width: 100%; padding: 0.4rem 0.85rem; border: 0; background: none;
   text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.ps-stale .ps-item { opacity: 0.55; cursor: progress; }
 .ps-item:hover, .ps-item.active { background: #eff6ff; }
 .ps-label { font-weight: 600; }
 .ps-detail { font-size: 0.78rem; color: #64748b; }
@@ -54,15 +57,21 @@ function esc(v: any): string {
   return String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" } as any)[c]);
 }
 
+const WAIT_MS = 20000; // for one file
+const ENOUGH_MS = 5000; // then the maps that have answered are searched, and the others join them
 async function getJson(url: string): Promise<any> {
-  const r = await fetch(url);
-  if (!r.ok) throw new Error(String(r.status));
-  return r.json();
+  // 2027-01-02: one file that never came held back every answer ("Looking in every map…" for good)
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), WAIT_MS);
+  try {
+    const r = await fetch(url, { signal: stop.signal });
+    if (!r.ok) throw new Error(String(r.status));
+    return await r.json();
+  } finally { clearTimeout(timer); }
 }
 
 /** The maps of the catalog that the search may open: 2026-12-26, not the test copy of the catfish map, which came first. */
 export function offeredMaps(doc: any): any[] {
-  return (Array.isArray(doc && doc.datasets) ? doc.datasets : []).filter((d: any) => d && !LIFE_SKIP.has(String(d.id)));
+  return publicMaps(doc);
 }
 
 /** The names of rivers, the rivers with a page for all their basins, and how many fishes each country has. */
@@ -137,6 +146,8 @@ export function initPageSearch(opts: { storiesPage?: boolean } = {}): void {
   let looking = "";
   let picked = ""; // the row chosen with the arrow keys
   let enterFor = ""; // Enter pressed before the maps had answered
+  let again = false; // a new line: maps that did not answer may be asked once more
+  let partial = false, silent = 0; // some maps are still being read; how many did not answer
   // The map list now (small); every map's species list once a name is typed (about 2 MB for all maps).
   let baseRead: Promise<string> | null = null;
   const base = () => (baseRead ??= getJson("/api/config").then((cfg: any) => String((cfg && cfg.public_data_url) || "/api/r2").replace(/\/+$/, ""))
@@ -156,18 +167,26 @@ export function initPageSearch(opts: { storiesPage?: boolean } = {}): void {
     async (path) => getJson(join(await base(), path)));
   const loadSpecies = (): Promise<any> => {
     if (loading) return loading;
-    failed = false; loading = base().then((b) => Promise.all(datasets.map(async (d: any) => {
+    failed = false;
+    const have: any[] = [];
+    silent = 0;
+    const early = setTimeout(() => { if (!groups && have.length) { groups = [...have]; partial = true; } arrived(); }, ENOUGH_MS);
+    loading = base().then((b) => Promise.all(datasets.map(async (d: any) => {
       try {
         const man = await getJson(join(b, String(d.manifest_path || "/releases/manifest.json")));
         const layers = (man && man.layers) || {};
         if (!layers.species_index) return null;
         const [index, aliases] = await Promise.all([getJson(join(b, layers.species_index)),
           layers.taxonomy_aliases ? getJson(join(b, layers.taxonomy_aliases)).catch(() => null) : null]);
-        return { id: String(d.id), title: String(d.title || d.id), entries: buildTaxonEntries(index, aliases) };
-      } catch (_err) {
-        return null;
-      }
-    }))).then((list) => { groups = list.filter(Boolean); });
+        have.push({ id: String(d.id), title: String(d.title || d.id), entries: buildTaxonEntries(index, aliases) });
+      } catch (_err) { silent += 1; }
+    }))).then(() => {
+      clearTimeout(early);
+      const order = new Map(datasets.map((d: any, i: number) => [String(d.id), i] as [string, number]));
+      groups = have.sort((a, b) => order.get(a.id)! - order.get(b.id)!);
+      partial = false;
+      if (silent) loading = null; // asked again at the next search
+    });
     return loading;
   };
   let genera: GenusNames | null = null;
@@ -189,6 +208,7 @@ export function initPageSearch(opts: { storiesPage?: boolean } = {}): void {
     void (fishNames ??= getJson("/fish-names.json").catch(() => { fishNames = null; return null; })).then((doc) => { off = { q, name: offMap(q, doc) }; if (mine === seq) { items = off.name ? items.filter((i) => !i.guess) : items; render(false); } });
   };
   const render = (pending: boolean) => {
+    box.classList.remove("ps-stale");
     const q = input.value.trim();
     if (!q) { close(); return; }
     let i = 0;
@@ -205,7 +225,7 @@ export function initPageSearch(opts: { storiesPage?: boolean } = {}): void {
         <span class="ps-label">${it.italic ? `<em>${esc(it.label)}</em>` : esc(it.label)}</span><span class="ps-detail">${esc(it.detail)}</span></button>`;
     }).join("")}</div>`).join("");
     const said = filtered.q === input.value ? filtered.found?.note || "" : groups && !items.some((i) => i.group === "species") ? codeNote(q) : "";
-    box.innerHTML = (said ? `<p class="ps-note" role="status">${esc(said)}</p>` : "") + html + (looking && !pending ? `<p class="ps-note">Counting the records there…</p>` : pending ? `<p class="ps-note">Looking in every map…</p>` : html || said || q.length < 3 ? "" : failed ? `<p class="ps-note" role="status">The list of maps could not be read. Check your connection and type again.</p>` : off.q !== q ? `<p class="ps-note" role="status">Looking further…</p>` : `<p class="ps-note" role="status">${esc(nothingFound(q, off.q === q ? off.name : null))}</p>`);
+    box.innerHTML = (said ? `<p class="ps-note" role="status">${esc(said)}</p>` : "") + html + (looking && !pending ? `<p class="ps-note">Counting the records there…</p>` : pending ? `<p class="ps-note">Looking in every map…</p>` : partial ? `<p class="ps-note">Some maps are still being read. Better matches may follow.</p>` : silent ? `<p class="ps-note" role="status">${esc(counted(silent, "map"))} did not answer and ${silent === 1 ? "is" : "are"} left out. Type again to ask once more.</p>` : html || said || q.length < 3 ? "" : failed ? `<p class="ps-note" role="status">The list of maps could not be read. Check your connection and type again.</p>` : off.q !== q ? `<p class="ps-note" role="status">Looking further…</p>` : `<p class="ps-note" role="status">${esc(nothingFound(q, off.q === q ? off.name : null))}</p>`);
     box.hidden = false;
     input.setAttribute("aria-expanded", "true");
     box.querySelectorAll("[data-pi]").forEach((el: any) => el.addEventListener("mousedown", (ev: any) => { ev.preventDefault(); choose(Number(el.getAttribute("data-pi"))); }));
@@ -213,6 +233,13 @@ export function initPageSearch(opts: { storiesPage?: boolean } = {}): void {
   const update = () => {
     const q = input.value;
     const mine = ++seq;
+    if (onlySigns(q)) {
+      items = [];
+      box.classList.remove("ps-stale");
+      box.innerHTML = `<p class="ps-note" role="status">${ONLY_SIGNS}</p>`;
+      box.hidden = false;
+      return;
+    }
     items = pageResults(q, datasets, groups, Boolean(opts.storiesPage), location.origin, land, genera);
     const river = items.some((i) => i.group === "basins" && fold(i.label) === fold(q)); // "Mekong at Pakse" is a place on a river, not a group of fishes in a place
     if (filtered.q === q && filtered.found && river) filtered.found = null;
@@ -227,12 +254,10 @@ export function initPageSearch(opts: { storiesPage?: boolean } = {}): void {
     const want = q.trim().length >= 3 && (!groups || !land) && !failed;
     if (want) items = withoutMentions(items);
     render(want);
-    if (want && datasets.length) void Promise.all([loadSpecies(), loadLand(), genusNames().then((n) => { genera = n; })]).then(() => {
-      if (mine !== seq) return;
-      update();
-      if (enterFor === q && !looking) { if (items.length && !items[0].guess) choose(active); enterFor = ""; }
-    });
-    else if (groups && filtered.q !== q && looking !== q && mayBeFiltered(q, inWords)) {
+    if (datasets.length && (want || (silent && !loading && again && q.trim().length >= 3))) read(); // arrived() looks again
+    again = false;
+    if (want) return;
+    if (groups && filtered.q !== q && looking !== q && mayBeFiltered(q, inWords)) {
       looking = q;
       render(false);
       setTimeout(() => {
@@ -251,9 +276,21 @@ export function initPageSearch(opts: { storiesPage?: boolean } = {}): void {
     } else if (looking && looking !== q) looking = "";
     if (!want && groups && !looking && q.trim().length >= 3) lookOff(q.trim(), mine);
   };
+  // 2027-01-02: each part is used as it comes; one that is late or fails holds back no other
+  const arrived = () => {
+    if (!input.value.trim() || document.activeElement !== input && box.hidden) return;
+    update();
+    if (enterFor === input.value && groups && land && !partial && !looking) { if (items.length && !items[0].guess) choose(active); enterFor = ""; }
+  };
+  let reading = false;
+  const read = () => {
+    if (reading) return;
+    reading = true;
+    void Promise.allSettled([loadSpecies().then(arrived), loadLand().then(arrived), genusNames().then((n) => { genera = n; })]).then(() => { reading = false; arrived(); });
+  };
   const choose = (n: number) => {
     const it = items[n];
-    if (!it) return;
+    if (!it || box.classList.contains("ps-stale")) return; // a row of the line before this one
     close();
     input.blur();
     const a = it.act || {};
@@ -267,7 +304,7 @@ export function initPageSearch(opts: { storiesPage?: boolean } = {}): void {
     if (url) location.assign(url);
   };
   const typed = afterDrawing();
-  input.addEventListener("input", () => { loadMaps(); picked = enterFor = ""; typed.ask(update); });
+  input.addEventListener("input", () => { loadMaps(); picked = enterFor = ""; again = true; box.classList.add("ps-stale"); typed.ask(update); });
   input.addEventListener("keydown", (ev: any) => {
     if (ev.key === "Enter") typed.now(); // pressed before the last letter was looked up
     const n = items.length;
@@ -279,6 +316,7 @@ export function initPageSearch(opts: { storiesPage?: boolean } = {}): void {
   });
   input.addEventListener("focus", () => { loadMaps(); if (input.value.trim()) update(); });
   input.addEventListener("blur", () => setTimeout(close, 150));
+  onLeaving(() => { seq++; input.value = ""; picked = enterFor = ""; close(); });
   document.addEventListener("keydown", (ev: any) => {
     if (ev.key !== "/" || ev.ctrlKey || ev.metaKey || ev.altKey) return;
     const t: any = ev.target;

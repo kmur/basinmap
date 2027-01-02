@@ -79,6 +79,8 @@ test("people by group of fishes, decade and nationality: under each that fits, a
   assert.deepEqual(list("group"), [["Barbs, danios, carps and loaches", 1], ["Cichlids", 2], ["Killifishes and livebearers", 2]], "its own list stays whole");
   const drew = [P("artist", ["CH"], [1860], { drawings: 7, did: "Drew.", groups: ["Cichlids"] })].map((p: any) => asIllustrator(p)), all = [...named, ...drew];
   assert.deepEqual(["illustrators", "collectors", "authors", "expeditions"].map((role) => peopleOf(caught, all, { role }).map((p) => p.id)), [["artist"], ["bates", "scheel"], ["trewavas"], []], "one button for each role");
+  const other = { ...named[0], id: "keeper", by: [], own: 0 }, everyone = [...all, other];
+  assert.equal(["illustrators", "collectors", "authors", "others", "expeditions"].reduce((n, role) => n + peopleOf(caught, everyone, { role }).length, 0), peopleOf(caught, everyone).length, "the buttons add up to everybody");
   assert.deepEqual(choices(caught, all, { group: "cichlids" }).role.map((o) => [o.id, o.n]), [["illustrators", 1], ["collectors", 1], ["authors", 1]]);
 });
 

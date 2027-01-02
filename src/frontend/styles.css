@@ -590,12 +590,7 @@ body.picking #maplibre-container { outline: 3px dashed #7c3aed; outline-offset: 
   border-radius: 6px;
   font: inherit;
 }
-.taxon-results {
-  position: absolute;
-  top: 100%;
-  z-index: 40;
-  left: 0;
-  right: 0;
+.taxon-results { /* 2027-01-02: in the panel's own flow: it lay over the fields below it, half a label showing under its edge */
   margin: 2px 0 0;
   padding: 0;
   list-style: none;
@@ -1095,9 +1090,6 @@ body.embed .drawer { top: 0; }
 .photo-item figure { margin: 0; }
 .photo-item img { display: block; width: 100%; height: 110px; object-fit: contain; border-radius: 4px; background: var(--bg-muted); }
 .photo-item figcaption { font-size: 0.72rem; line-height: 1.3; color: var(--text-muted); margin-top: 0.2rem; overflow-wrap: anywhere; }
-/* 2026-12-11: a photo that fails to load keeps its box (no layout shift) and becomes a small link */
-.photo-item .photo-fallback { display: flex; align-items: center; justify-content: center; height: 110px; padding: 0.4rem;
-  box-sizing: border-box; border-radius: 4px; background: var(--bg-muted); font-size: 0.75rem; line-height: 1.3; text-align: center; }
 .photo-link { grid-column: 1 / -1; font-size: 0.8rem; }
 .photo-note { font-size: 0.72rem; }
 
@@ -1818,6 +1810,7 @@ body:not(.embed) #hud-legend { max-height: 45vh; overflow-y: auto; }
 .gs-group-title { padding: 0.3rem 0.85rem 0.15rem; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #64748b; }
 .gs-item { display: flex; flex-direction: column; align-items: flex-start; gap: 0.05rem; width: 100%; padding: 0.4rem 0.85rem;
   border: 0; background: none; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.gs-stale .gs-item { opacity: 0.55; cursor: progress; }
 .gs-item:hover, .gs-item.active { background: #eff6ff; }
 .gs-label { font-size: 0.92rem; font-weight: 600; }
 .gs-detail { font-size: 0.78rem; color: #64748b; }
@@ -2220,6 +2213,7 @@ html.asking .workspace { visibility: hidden; }
   padding: 0.65rem 0.8rem; background: #fff; color: var(--text-main); border: 1px solid var(--border-color); border-radius: 8px; box-shadow: 0 8px 24px rgba(11, 37, 56, 0.25); font-size: 0.8rem; }
 .data-line.warn { color: #9a3412; font-weight: 600; }
 .data-status-box a { color: var(--accent); }
+@media (min-width: 701px) and (max-width: 960px) { .data-status-box { right: auto; left: 0; } } /* 2027-01-02: the menu stands at the left there, and the box ran out of the window */
 @media (max-width: 700px) { .data-status-box { position: static; margin-top: 0.4rem; max-width: 100%; } }
 
 /* 2026-12-24: shares of a species' basins by ecoregion and rock type (profile.ts classRowHtml) */
@@ -2772,6 +2766,12 @@ body.simple-map-on .needs-webgl { display: none !important; }
 /* 2027-01-02: the map inside the story maker: that page has the header; here only the search stays */
 body.in-story-maker .brand-title, body.in-story-maker .brand-subtitle, body.in-story-maker .header-menu,
 body.in-story-maker .header-menu-btn, body.in-story-maker .skip-map { display: none !important; }
+/* and of the side panel, closed until it is asked for, what sets the map: no second site around the story */
+body.in-story-maker :is(#featured-card, #country-card, #alerts-card, #provenance-card, .ext-line, .checklist-open, .form-row:has(> #btn-explore-area)) { display: none !important; }
+@media (min-width: 1025px) {
+  body.in-story-maker.hide-left .panel-tab-left { width: auto; height: auto; padding: 0.7rem 0.35rem; writing-mode: vertical-rl; }
+  body.in-story-maker.hide-left .panel-tab-left::after { content: "Map, colors and years"; font-size: 0.8rem; margin-top: 0.3rem; }
+}
 body.in-story-maker .top-bar { padding-top: 0.35rem; padding-bottom: 0.35rem; }
 .huc-river { white-space: nowrap; }
 .sm-basins a.sm-first .sm-basin, .sm-basins a.sm-first .sm-dot { fill: #f59e0b; fill-opacity: 0.95; stroke: #0b2538; stroke-width: 3; }
@@ -2789,3 +2789,5 @@ body.in-story-maker .top-bar { padding-top: 0.35rem; padding-bottom: 0.35rem; }
 :is(.species-key, .country-list, .alerts-list, .risk-list, .co-list, .prof-left ul, .loc-place-list, .dot-key-list, .guessed-names, .trip-stops, .tip-scroll, .versus-list) { padding-right: 0.6rem; scrollbar-gutter: stable; }
 /* long lists of countries are folded (griis.ts) */
 .griis-line summary { cursor: pointer; } .griis-line details p { margin: 0.3rem 0 0; }
+.loc-place-list li.huc-basin { display: block; }
+.huc-basin .huc-river { display: block; padding: 0 0.4rem 0.4rem; white-space: normal; }

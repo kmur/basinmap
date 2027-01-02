@@ -7,6 +7,7 @@
 //               workflow, listed in releases/previews/index.json), else the site's default picture
 // Small shared files are read from the public bucket and kept for five minutes per Worker instance.
 
+import { publicMaps } from "../frontend/publicmaps.ts";
 export interface PreviewData {
   datasets: any | null; // releases/datasets.json
   speciesMaps: any | null; // releases/species-maps.json, only read when the address names species
@@ -47,8 +48,7 @@ function mapTitle(datasets: any, id: string): string {
 }
 
 function mapIds(datasets: any): string[] {
-  const list = datasets && Array.isArray(datasets.datasets) ? datasets.datasets : [];
-  return list.map((x: any) => String(x && x.id || "")).filter((x: string) => ID.test(x));
+  return publicMaps(datasets).map((x: any) => String(x && x.id || "")).filter((x: string) => ID.test(x));
 }
 
 /** The map a species is best shown on: the live map with most of its records (species-maps.json). */
