@@ -4,6 +4,7 @@
 // 2026-12-14: every story in the same wide frame (Florida's tall embed frame squeezed the map behind its panels); the
 // preview stays behind the frame, with "Loading the map…", until the map says it has drawn (basinmap:drawn); a story
 // scrolled out of view has its tour stopped (basinmap:stop-tour), the map left as it is.
+import { fetchWithin } from "./fetchwithin.ts";
 import { LEAD_STORY, STORY_GROUPS, storyById, storyEmbedView, storyFullUrl, storyHeadline, storyIdFromPath, storyIsFull, storyPage, storyMailto, storyPlayUrl, storyReaderText,
   storyShareUrl } from "./storydata.ts";
 import type { OwnPhoto } from "./storydata.ts";
@@ -321,10 +322,10 @@ let previewList: Promise<any> | null = null;
 
 /** The pictures made of the stories and maps ({ base, maps, stories }), asked for once. */
 function previews(): Promise<any> {
-  previewList = previewList || fetch("/api/config").then((r) => (r.ok ? r.json() : {})).catch(() => ({}))
+  previewList = previewList || fetchWithin("/api/config", 8000).then((r) => (r.ok ? r.json() : {})).catch(() => ({}))
     .then((cfg: any) => {
       const base = String((cfg && cfg.public_data_url) || "").replace(/\/+$/, "");
-      return fetch(`${base}/releases/previews/index.json`).then((r) => (r.ok ? r.json() : {}))
+      return fetchWithin(`${base}/releases/previews/index.json`).then((r) => (r.ok ? r.json() : {}))
         .then((ix: any) => ({ base, maps: (ix && ix.maps) || {}, stories: (ix && ix.stories) || {} }));
     })
     .catch(() => ({ base: "", maps: {}, stories: {} }));
@@ -354,7 +355,7 @@ const records = new Map<string, Promise<any>>();
 /** A GBIF record, asked for once (a story's card and the story itself show the same photo). */
 function record(key: string): Promise<any> {
   if (!records.has(key)) {
-    records.set(key, fetch(`https://api.gbif.org/v1/occurrence/${encodeURIComponent(key)}`)
+    records.set(key, fetchWithin(`https://api.gbif.org/v1/occurrence/${encodeURIComponent(key)}`)
       .then((r) => (r.ok ? r.json() : null)).catch(() => null));
   }
   return records.get(key)!;

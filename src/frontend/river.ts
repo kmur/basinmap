@@ -843,6 +843,10 @@ async function start(): Promise<void> {
   if (!id) { drawAsk(); return; }
   const level = levelOfBasin(id);
   if (!["03", "06", "08"].includes(level) || (level === "08" && !parent)) { drawAsk("That link does not name a river we know. Search for it here."); return; }
+  setTimeout(() => { // 2027-01-02: says so while it waits; every file has its own limit, after which the page goes on without it
+    const load = document.querySelector(".rv-loading");
+    if (load) load.insertAdjacentHTML("afterend", `<p class="ask-note" role="status">This takes longer than usual. You can wait, <a href="${esc(window.location.pathname + window.location.search)}">try again</a> or <a href="/river">choose another river</a>.</p>`);
+  }, 10000);
   void maps().catch(() => undefined); // asked for while the names are on their way
   void lite();
   void which(id[0]);

@@ -252,3 +252,10 @@ export function afterDrawing(): { ask: (run: () => void) => void; now: () => voi
     if (typeof requestAnimationFrame === "function") requestAnimationFrame(() => { if (run === next) { clearTimeout(timer); timer = setTimeout(now, 20); } });
   } };
 }
+
+/** 2027-01-02: what a visitor leaves half done goes with the page: after Back the last word stood in the search box, its list and
+ *  the menu of maps were open over another view. Run as the page is left, also into the browser's memory of pages, and when it comes back. */
+export function onLeaving(clear: () => void): void {
+  window.addEventListener("pagehide", clear);
+  window.addEventListener("pageshow", (e: any) => { if (e.persisted) clear(); });
+}

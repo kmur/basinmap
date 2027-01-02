@@ -2,6 +2,7 @@
 // pages back to the fishes. Rows: named-after.json, made by data-pipeline/named_after.py from a table in which every line was
 // read in the source it gives. The river pages tell the former names themselves (formernames.ts), so those are left out there.
 // Unit-tested in tests/namedafter.test.mts.
+import { fetchWithin } from "./fetchwithin.ts";
 
 /** the place, its kind, a country to add in words, its page, countries and states, basin, a river's name in our names, first digits of its parts */
 export type NamedPlace = [string, string, string, string, string[], string, string?, string[]?];
@@ -13,7 +14,7 @@ type Esc = (s: any) => string;
 let doc: Promise<NamedAfter | null> | null = null;
 /** The file, read once a page; null where it cannot be read, and the next call tries again. */
 export function readNamedAfter(): Promise<NamedAfter | null> {
-  return (doc ??= fetch("/named-after.json").then((r) => (r.ok ? r.json() : null)).then((d: any): NamedAfter | null => (d && Array.isArray(d.fish) && Array.isArray(d.places) ? d : null)).catch((): null => null).then((d) => { if (!d) doc = null; return d; }));
+  return (doc ??= fetchWithin("/named-after.json").then((r) => (r.ok ? r.json() : null)).then((d: any): NamedAfter | null => (d && Array.isArray(d.fish) && Array.isArray(d.places) ? d : null)).catch((): null => null).then((d) => { if (!d) doc = null; return d; }));
 }
 
 const bare = (place: string) => place.replace(/,$/, "");

@@ -5,6 +5,7 @@
 // so. Nothing is deleted: the records stay on GBIF, and on the map with "Show records far from ..." on.
 // Only for the releases the file names: later builds leave these records out themselves. Unit-tested in tests/guessedplaces.test.mts.
 
+import { fetchWithin } from "./fetchwithin.ts";
 import { FOSSIL_KEYS, withoutFossilRecords } from "./fossils.ts";
 
 export const GUESSED_FROM = "Mined from GenBank, NCBI"; // the dataset's institution code, as the record tiles have it
@@ -18,7 +19,7 @@ export function parseGuessed(doc: any): GuessedPlaces | null {
   return doc && doc.schema === "basinmap-guessed-places/1" && Array.isArray(doc.points) ? doc : null;
 }
 /** The file, once; null when it cannot be read (the page then shows the numbers as published). */
-export const guessedPlaces = (): Promise<GuessedPlaces | null> => (load ??= fetch("/guessed-places.json").then((r) => (r.ok ? r.json() : null)).then((d) => (ready = parseGuessed(d))).catch(() => { load = null; return null; }));
+export const guessedPlaces = (): Promise<GuessedPlaces | null> => (load ??= fetchWithin("/guessed-places.json").then((r) => (r.ok ? r.json() : null)).then((d) => (ready = parseGuessed(d))).catch(() => { load = null; return null; }));
 /** The same, if it is here already. */
 export const guessedNow = (): GuessedPlaces | null => ready;
 

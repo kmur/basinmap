@@ -163,7 +163,7 @@ import { HIDE_ALL, baseLevelParts, baseShardPath, excludeMapBasins, isBaseBasin,
 import { activeStopsExpr, routeGeoJSON } from "./storyroute.js";
 import { STORY_PICTURES } from "./storypictures.js";
 import { FEATURED_STORIES, STORY_GROUPS, fillStep, storyById, storyItem, storyLede, STORY_SHAPES, storyZoom, storyPlayUrl, storyRoute, storyScript } from "./storydata.js";
-import { afterDrawing, arrange, capital, mapHits, markBest, meantBy, placeItems, safeUrl, searchKeyHint, speciesItems, storyHits, wantsWatersheds, watershedItems, withGenusPages, withoutMentions } from "./globalsearch.js";
+import { afterDrawing, onLeaving, arrange, capital, mapHits, markBest, meantBy, placeItems, safeUrl, searchKeyHint, speciesItems, storyHits, wantsWatersheds, watershedItems, withGenusPages, withoutMentions } from "./globalsearch.js";
 import { inatLinks, inatQueryUrl, inatTaxonUrl, pickInatTaxon } from "./inatlink.js";
 import { detailsHeading, referenceLayerNames, type ReferenceLayersShown } from "./exportlabels.js";
 import { RIVERS_ATTRIBUTION, RIVER_TEMP_CREDIT, RIVER_BLUE, RIVER_TEMP_COLOR, RIVER_WIDTH, riverPopupHtml, riversTilesPath } from "./rivers.js";
@@ -1943,6 +1943,7 @@ function initGlobalSearch(): void {
     if (over > 0) box.style.left = `${Math.max(8 - wrap.getBoundingClientRect().left, -over)}px`;
   };
   const render = (q: string, pending: boolean) => {
+    box.classList.remove("gs-stale");
     if (!q.trim()) { close(); return; }
     let i = 0;
     const html = arrange(items).map((g) => `<div class="gs-group" role="presentation"><div class="gs-group-title">${escapeHtml(g.title)}</div>${g.items.map((it) => {
@@ -2021,7 +2022,7 @@ function initGlobalSearch(): void {
   };
   const choose = (n: number) => {
     const it = items[n];
-    if (!it) return;
+    if (!it || box.classList.contains("gs-stale")) return; // 2027-01-02: a row of the line before this one
     seq++; // answers still on their way do not open the list again
     clearTimeout(timer);
     close();
@@ -2124,6 +2125,8 @@ function initGlobalSearch(): void {
       });
     }
     if (wantOthers && !otherIndexes) {
+      // 2027-01-02: a map that is slow or never answers does not hold back the others
+      setTimeout(() => { if (mine !== seq || otherIndexes || !otherIndexesSoFar.length) return; compute(q, otherIndexesSoFar); render(q, true); }, 5000);
       timer = setTimeout(() => {
         void Promise.all([loadOtherIndexes(), loadSearchNames(), loadWholeRivers(), genusNames()]).then(([groups, , , every]) => { genera = every; // the rivers too: an Enter waits for the best of all
           if (mine !== seq) return;
@@ -2138,6 +2141,7 @@ function initGlobalSearch(): void {
   };
   input.addEventListener("input", () => {
     seq++; // answers to the line before this one come too late
+    box.classList.add("gs-stale");
     if (String(input.value) !== typedLine) { typedLine = String(input.value); picked = ""; }
     typed.ask(onType);
   });
@@ -2157,6 +2161,9 @@ function initGlobalSearch(): void {
   });
   input.addEventListener("focus", () => { if (String(input.value || "").trim()) input.dispatchEvent(new Event("input")); });
   input.addEventListener("blur", () => setTimeout(close, 150));
+  const forget = () => { seq++; clearTimeout(timer); enterFor = ""; input.value = ""; typedLine = ""; close(); setPhone(false); };
+  onLeaving(forget);
+  window.addEventListener("popstate", forget);
   btn?.addEventListener("click", () => setPhone(!document.body.classList.contains("gsearch-open")));
   input.dataset.ready = "1";
   if (String(input.value || "").trim()) { // typed before this code was here (front.ts kept an Enter)
@@ -13871,6 +13878,7 @@ function applySelection(entry: TaxonEntry | null): void {
   const input = getEl("taxon-search");
   if (input) input.value = entry ? entry.label : "";
   if (entry && !embedMode) revealPanel("right"); // 2026-12-13: the taxon card is first in the right panel
+  titleInWords(); // 2027-01-02: the tab kept the map's name when one species was chosen
   renderSpeciesKey();
   syncMapFiltersAndLayers();
   if (state.report) (state.report as any).every = false;
@@ -15913,9 +15921,26 @@ function mapManifest(d: any): Promise<any> {
 
 const picker: any = { stats: new Map<string, any>(), seq: 0, timer: 0 };
 
-function goToMap(id: string): void {
+/** 2027-01-02: whether none of the groups chosen here is on another map, as far as its names can be read in a moment; then the choice
+ *  stays behind instead of standing in the other map's address. Not known in time: the other map says it itself. */
+async function notOnMap(id: string): Promise<boolean> {
+  const d = state.datasets.find((x) => x.id === id);
+  const taxa = (new URLSearchParams(window.location.search).get("taxon") || "").split(",").map((t) => t.slice(t.indexOf(":") + 1).trim().toLowerCase()).filter(Boolean);
+  if (!taxa.length || !d) return false;
+  const read = (async () => {
+    const had = otherIndexesSoFar.find((g) => g.id === id);
+    const at = had ? null : (await mapManifest(d))?.layers?.species_index;
+    const entries = had ? had.entries : at ? buildTaxonEntries(await fetchJsonWithTimeout(resolveDataUrl(state.publicDataUrl, at), 4000), null) : null;
+    return Boolean(entries) && !entries.some((e: any) => taxa.includes(String(e.label).toLowerCase()));
+  })().catch(() => false);
+  return Promise.race([read, new Promise<boolean>((done) => setTimeout(() => done(false), 1500))]);
+}
+
+async function goToMap(id: string): Promise<void> {
+  const away = await notOnMap(id);
   const url = new URL(window.location.href);
   url.search = forOtherMap(url.searchParams).toString(); // 2027-01-01: the perches of ?species= stayed on the cichlid map
+  if (away) url.searchParams.delete("taxon");
   if (id === "default" && !onOpeningView()) url.searchParams.delete("dataset");
   else url.searchParams.set("dataset", id); // the bare address is that of all fishes: the killifish map is named
   if (onOpeningView()) for (const k of ["m", "hide", "v", "all"]) url.searchParams.delete(k); // the chosen map shows its records
@@ -15987,6 +16012,9 @@ function setupMapPicker(): void {
   document.addEventListener("click", (ev: any) => {
     if (!panel.classList.contains("hidden") && !panel.contains(ev.target) && ev.target !== btn) open(false);
   });
+  const shut = () => { open(false); q.value = ""; picker.seq++; }; // 2027-01-02: it stayed open over the view that Back brought
+  onLeaving(shut);
+  window.addEventListener("popstate", shut);
 }
 
 function renderMapPicker(): void {
@@ -16035,8 +16063,9 @@ async function renderPickerSpecies(text: string): Promise<void> {
     return;
   }
   box.innerHTML = `<p class="muted-note">Looking for “${escapeHtml(query)}” in every map…</p>`;
-  const groups = await loadOtherIndexes();
+  const groups = await someIndexes();
   if (mine !== picker.seq) return;
+  if (groups !== otherIndexes) void loadOtherIndexes().then(() => { if (mine === picker.seq) void renderPickerSpecies(text); });
   const ownId = state.dataset ? state.dataset.id : "default";
   const here = searchTaxa(state.taxonEntries, query, PER_MAP).map((h: any) => ({
     datasetId: ownId, datasetTitle: onOpeningView() && state.dataset ? state.dataset.title : "this map", kind: h.kind, label: h.label, detail: "" }));
@@ -16060,10 +16089,12 @@ let otherIndexes: any[] | null = null;
 let otherIndexesLoading: Promise<any[]> | null = null;
 
 /** Species indexes of the other maps in the catalog, loaded once on first use (failures skipped). */
+let otherIndexesSoFar: any[] = []; // 2027-01-02: those that have answered, for a search that has waited long enough
 function loadOtherIndexes(): Promise<any[]> {
   if (otherIndexes) return Promise.resolve(otherIndexes);
   if (otherIndexesLoading) return otherIndexesLoading;
   const others = state.datasets.filter((d) => !state.dataset || d.id !== state.dataset.id); // 2026-12-24: every one: a limit of 30 left the salmon map out
+  otherIndexesSoFar = [];
   otherIndexesLoading = Promise.all(others.map(async (d) => {
     try {
       const man: any = await mapManifest(d);
@@ -16073,13 +16104,18 @@ function loadOtherIndexes(): Promise<any[]> {
         fetchJsonWithTimeout(resolveDataUrl(state.publicDataUrl, layers.species_index), 15000),
         layers.taxonomy_aliases ? fetchJsonWithTimeout(resolveDataUrl(state.publicDataUrl, layers.taxonomy_aliases), 15000).catch(() => null) : null,
       ]);
-      return { id: d.id, title: d.title, entries: buildTaxonEntries(index, aliases) };
+      const one = { id: d.id, title: d.title, entries: buildTaxonEntries(index, aliases) };
+      otherIndexesSoFar.push(one);
+      return one;
     } catch (_err) {
       return null;
     }
   })).then((list) => (otherIndexes = list.filter(Boolean)));
   return otherIndexesLoading;
 }
+
+/** All of them, or after six seconds those that have answered. */
+const someIndexes = (): Promise<any[]> => Promise.race([loadOtherIndexes(), new Promise<any[]>((done) => setTimeout(() => done(otherIndexes || otherIndexesSoFar), 6000))]);
 
 function initTaxonSearch(): void {
   const input = getEl("taxon-search");
@@ -16159,7 +16195,7 @@ function initTaxonSearch(): void {
     render();
     if (!q.trim() && state.selection) applySelection(null);
     if (shouldSearchOthers(q, results.length, state.datasets.length - 1)) {
-      void loadOtherIndexes().then((groups) => {
+      const show = (groups: any[]) => {
         if (mine !== seq) return; // typed on meanwhile
         waiting = false;
         if (every) {
@@ -16181,7 +16217,8 @@ function initTaxonSearch(): void {
         if (active <= 0) othersFirst = others.some(starts) && !results.some(starts);
         if (active < 0 && others.length) active = 0;
         render();
-      });
+      };
+      void someIndexes().then((groups) => { show(groups); if (groups !== otherIndexes) void loadOtherIndexes().then(show); });
     }
   });
   input.addEventListener("keydown", (ev: any) => {

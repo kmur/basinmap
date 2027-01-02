@@ -4,6 +4,7 @@
 // 2026-12-26: a person with `all` (George Latimer Bates, Dirk Thys van den Audenaerde, William John Ansorge) has every fish they collected, not only killifishes: their page adds
 // the groups of fishes, the rivers with their names today, the years in which the museum entered the fish, and their other animals and plants.
 
+import { fetchWithin } from "./fetchwithin.ts";
 import { authorHtml, pageUnder, peopleIndex } from "./people.ts";
 import { beforeCollections } from "./beforecollections.ts";
 import { addWorldNames, nameOfBasin, parseBasinNames } from "./basinnames.ts";
@@ -504,7 +505,7 @@ async function drawShares(p: Person): Promise<void> {
 }
 
 async function read(file: string): Promise<any> {
-  const r = await fetch(`/${file}.json`);
+  const r = await fetchWithin(`/${file}.json`);
   if (!r.ok) throw new Error(String(r.status));
   return r.json();
 }

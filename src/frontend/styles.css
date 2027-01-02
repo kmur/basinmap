@@ -1818,6 +1818,7 @@ body:not(.embed) #hud-legend { max-height: 45vh; overflow-y: auto; }
 .gs-group-title { padding: 0.3rem 0.85rem 0.15rem; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #64748b; }
 .gs-item { display: flex; flex-direction: column; align-items: flex-start; gap: 0.05rem; width: 100%; padding: 0.4rem 0.85rem;
   border: 0; background: none; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.gs-stale .gs-item { opacity: 0.55; cursor: progress; }
 .gs-item:hover, .gs-item.active { background: #eff6ff; }
 .gs-label { font-size: 0.92rem; font-weight: 600; }
 .gs-detail { font-size: 0.78rem; color: #64748b; }

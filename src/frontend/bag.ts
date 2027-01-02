@@ -1,5 +1,6 @@
 // 2026-12-25: /bag, "What's behind the name on the bag?": a killifish label looked up in the GBIF records of the killifish
 // map (bagname.ts reads it), with the river, seasons and neighbours of the place. Draws the page; keeps and sends nothing.
+import { fetchWithin } from "./fetchwithin.ts";
 import { addWorldNames, nameOfBasin, parseBasinNames, type BasinNames } from "./basinnames.ts";
 import { bagIndex, bareCode, carriesCode, codeText, findBag, foundWords, leftOut, readBag, villageFile, villagesOf, type BagFind, type BagIndex, type BagName, type BagSpecies } from "./bagname.ts";
 import { seasonsText } from "./climate.ts";
@@ -20,7 +21,7 @@ interface Data { at: (path: string) => string; idx: BagIndex; places: any; basin
 let load: Promise<Data> | null = null;
 function data(): Promise<Data> {
   load ??= (async () => {
-    const r = await fetch("/api/config").catch(() => null);
+    const r = await fetchWithin("/api/config", 8000).catch(() => null);
     const c: any = r && r.ok ? await r.json().catch(() => ({})) : {};
     const base = String((c && c.public_data_url) || "").replace(/\/+$/, "");
     const at = (path: string) => `${base}${path}`;
@@ -85,7 +86,7 @@ function mapHtml(s: BagSpecies | null, genus: string, lon: number, lat: number, 
 async function drawVillage(bag: BagName, f: BagFind, mine: number, threatened: Promise<boolean>): Promise<void> {
   const el = $("bag-village"), s = bag.species, file = villageFile(bag.words);
   if (!el || !s || !file || f.level === "fish") return;
-  const text = await fetch(`/villages/${file}.txt`).then((r) => (r.ok && !/html/.test(r.headers.get("content-type") || "") ? r.text() : "")).catch(() => "");
+  const text = await fetchWithin(`/villages/${file}.txt`).then((r) => (r.ok && !/html/.test(r.headers.get("content-type") || "") ? r.text() : "")).catch(() => "");
   const all = villagesOf(text, bag.words, s.bbox);
   if (mine !== turn || !all.length) return;
   const v = all[0], called = (x: typeof v) => `${esc(x.name)}${x.also.length ? ` (also ${esc(x.also.join(", "))})` : ""}, ${esc(countryName(x.country))}`;

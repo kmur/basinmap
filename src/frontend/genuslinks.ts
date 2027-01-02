@@ -2,6 +2,7 @@
 // script of their own, the app calls watchGenera() on a species report. In italics every genus we know is linked, also the first
 // word of a species name that has no link itself; in running text only the first mention in a paragraph, and only genera in use.
 // The names: /genus-names.json, cut from genera.json by build_dist.py. Unit-tested in tests/genus.test.mts.
+import { fetchWithin } from "./fetchwithin.ts";
 
 export interface GenusNames { now: Set<string>; old: Set<string>; killi?: Set<string> } // killi: genera whose history /killi-names tells
 export interface Piece { text: string; genus?: string }
@@ -73,7 +74,7 @@ function link(root: any, names: GenusNames): void {
 let load: Promise<GenusNames> | null = null;
 /** 2027-01-01: every genus by name, read once a page; null when it cannot be read. */
 export function genusNames(): Promise<GenusNames | null> {
-  load ??= fetch("/genus-names.json").then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); }).then(parseNames);
+  load ??= fetchWithin("/genus-names.json").then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); }).then(parseNames);
   return load.catch(() => { load = null; return null; });
 }
 const watched = new WeakSet<any>();

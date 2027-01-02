@@ -1,5 +1,6 @@
 // 2026-12-26: what the pages without a map read in common: where the data lies, the list of maps, river names, everyday
 // names, which maps know a basin, and the published lists. Each is read once a page. Taken out of river.ts for /habitat.
+import { fetchWithin } from "./fetchwithin.ts";
 import { addSmallRivers, addHucNames, addWorldNames, parseBasinNames, type BasinNames } from "./basinnames.ts";
 import { hucEntries } from "./huc8.ts";
 import { publishedLists } from "./nativity.ts";
@@ -8,10 +9,10 @@ import { isPublicMap } from "./publicmaps.ts";
 
 let base: Promise<(path: string) => string> | null = null;
 export function dataAt(): Promise<(path: string) => string> {
-  base ??= fetch("/api/config").then((r) => {
+  base ??= fetchWithin("/api/config", 6000).catch(() => fetchWithin("/api/config", 6000)).then((r) => {
     if (r.status === 429) throw new Error("HTTP 429"); // too many requests: say so, rather than look in the wrong place
     return r.ok ? r.json() : {};
-  }).catch((e) => { if (/429/.test(String(e))) { base = null; throw e; } return {}; }).then((c: any) => {
+  }).catch((e) => { base = null; throw e; }).then((c: any) => {
     const b = String((c && c.public_data_url) || "").replace(/\/+$/, "");
     return (path: string) => `${b}${path}`;
   });

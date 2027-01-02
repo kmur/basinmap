@@ -2,6 +2,7 @@
 // Roloffia, Cynolebias, Rivulus, Cyprinodon, Aphanius), each with where its species are today, and a search over every name a killifish has carried.
 // The names are read ahead of time (data-pipeline/killi_names.py). ?q=<name> opens one. Unit-tested in tests/killinames.test.mts.
 
+import { fetchWithin } from "./fetchwithin.ts";
 import { authorHtml } from "./people.ts";
 import { genusUrl } from "./genuslinks.ts";
 
@@ -153,7 +154,7 @@ function found(doc: Doc, typed: string): string {
 async function start(): Promise<void> {
   const out = $("kn-out");
   try {
-    const r = await fetch("/killi-names.json");
+    const r = await fetchWithin("/killi-names.json");
     if (!r.ok) throw new Error(String(r.status));
     const doc: Doc = await r.json();
     const then = firstBefore(doc.species, 1924), now = new Set(doc.species.map((s) => genusOf(s.s))).size;
