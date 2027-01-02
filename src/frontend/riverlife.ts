@@ -3,6 +3,7 @@
 //  1. join the maps' lists (a species on two maps counts once) and sort them into groups people know;
 //  2. say where each species stands before anything is counted: wild, introduced, maybe introduced, doubtful;
 //  3. join a renamed species' two names, so that a new name does not read as one fish lost and another arrived.
+import { FOSSIL_WHY, isFossil } from "./fossils.ts";
 import { counted } from "./count.ts"; // 2027-01-02
 import { NOT_FISH_GROUPS, OTHER_ANIMALS, otherAnimal } from "./animals.ts";
 import { LIFE_SKIP } from "./globalsearch.ts";
@@ -469,10 +470,7 @@ function beyond(sp: RawSpecies, pfaf: string): Beyond | undefined {
 }
 
 /** Extinct for millions of years: fossils that a museum recorded as plain specimens. */
-const FOSSIL_GENERA = new Set(["Amiopsis", "Solnhofenamia", "Caturus", "Lepidotes", "Vorhisia", "Dastilbe", "Notogoneus", "Erismatopterus", "Percopsiformorum", "Tarsichthys", "Taubateia", "Propotomida"]);
-const FOSSIL_SPECIES = new Set(["Acipenser albertensis", "Alligator hailensis", "Melanosuchus latrubessei", "Crocodylus anthropophagus", "Crocodylus falconensis", "Crocodylus selaslophensis", "Crocodylus solaris", "Crocodilus humilis", "Brachyplatystoma promagdalena"]); // of genera that still live. Both lists also in data-pipeline/exclusions.py
-export const isFossil = (name: unknown): boolean => FOSSIL_GENERA.has(String(name).split(" ")[0]) || FOSSIL_SPECIES.has(String(name).split(" ").slice(0, 2).join(" "));
-export const FOSSIL_WHY = "A fossil: this animal died out millions of years ago.";
+export { FOSSIL_WHY, isFossil }; // fossils.ts
 
 /** Introduced because it is on another continent than all of its native range. */
 export function fromElsewhere(name: string, hybasId: unknown): boolean {

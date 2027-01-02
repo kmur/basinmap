@@ -45,3 +45,24 @@ test("mussels link to MolluscaBase and WoRMS by AphiaID only, never by name (202
   const nums = Object.values(map).filter((v) => typeof v === "number" || /^\d+$/.test(String(v)));
   assert.ok(nums.length > 2000 && nums.every((n) => molluscaLinks(n).length === 2));
 });
+
+// 2027-01-02: the eleven links that a test round reported as broken. GBIF answers each with the animal named here (asked that
+// day of api.gbif.org, in the checklist it took over from the Catalogue of Life): the keys with letters are its own since 2026.
+test("species, genera and families of many maps, fishes or not, lead to GBIF by the key our data has for that name", () => {
+  const asked: [string, string][] = [["Cyprinus carpio", "33HRJ"], ["Carassius auratus", "68ZXN"], ["Skiffia francesae", "6Z49J"], ["Poecilia wingei", "4KSG7"], ["Ictalurus punctatus", "3PB88"],
+    ["Melanotaenia boesemani", "3ZBLF"], ["Cyprinodon macularius", "33HN4"], ["Perca fluviatilis", "6V3PB"], ["Esox lucius", "3BHYH"], ["Betta splendens", "LP2V"]];
+  const row = (name: string) => genera[name.split(" ")[0]].s.find((s: any) => s[1] === name);
+  for (const [name, key] of asked) { assert.equal(row(name)[0], key, name); assert.equal(gbifTaxonUrl(key), `https://www.gbif.org/taxon/${key}`); }
+  assert.equal(genera.Amphilophus.id, "KTXGM");
+  // one species of every map: a page at GBIF and at the Catalogue, FishBase for fishes only, the Red List by search
+  const maps = new Map<string, any>();
+  for (const g of Object.values(genera) as any[]) for (const s of g.s || []) if (!maps.has(s[5])) maps.set(s[5], s);
+  assert.ok(maps.size > 55, String(maps.size));
+  for (const [map, [key, name]] of maps) {
+    const cls = ({ dendrobatidae: "Amphibia", "freshwater-mammals": "Mammalia", crocodilians: "Crocodylia", unionida: "Bivalvia", crayfish: "Malacostraca", atyidae: "Malacostraca" } as Record<string, string>)[map] || "Actinopterygii";
+    const links = Object.fromEntries(speciesLinks({ key, name, iucn: "LC" }, "col", cls).map((l: any) => [l.label, l.url]));
+    assert.equal(links.GBIF, `https://www.gbif.org/taxon/${key}`, `${map}: ${name}`); assert.equal(links["Catalogue of Life"], colUrl(key));
+    if (cls !== "Actinopterygii") assert.ok(!Object.keys(links).some((l) => /FishBase/.test(l)), `${map}: FishBase for ${name}`);
+    for (const [label, url] of Object.entries(links) as [string, string][]) { assert.match(url, /^https:\/\/[a-z.]+\/\S+$/, `${map}: ${label}`); if (/Red List/.test(label)) assert.match(url, /search\?query=/); }
+  }
+});

@@ -5,6 +5,8 @@
 // so. Nothing is deleted: the records stay on GBIF, and on the map with "Show records far from ..." on.
 // Only for the releases the file names: later builds leave these records out themselves. Unit-tested in tests/guessedplaces.test.mts.
 
+import { FOSSIL_KEYS, withoutFossilRecords } from "./fossils.ts";
+
 export const GUESSED_FROM = "Mined from GenBank, NCBI"; // the dataset's institution code, as the record tiles have it
 
 type Point = [string, number, number, string, string, string, Record<string, number>];
@@ -81,7 +83,8 @@ export function colorsWithout(expr: any, metric: string, map: string, version: s
 }
 
 /** species_basins.json's {key: [[basin, first year, records, introduced]]} without these records. Changes nothing in place. */
-export function basinsWithout(doc: any, map: string, version: string, guessed: GuessedPlaces | null): any {
+export function basinsWithout(all: any, map: string, version: string, guessed: GuessedPlaces | null): any {
+  const doc = all?.species && Object.keys(FOSSIL_KEYS).some((k) => all.species[k]) ? { ...all, species: Object.fromEntries(Object.entries(all.species).filter(([k]) => !FOSSIL_KEYS[k])) } : all; // 2027-01-02
   if (!doc || !doc.species || !isFor(guessed, map, version)) return doc;
   const by = new Map<string, Record<string, number>>(); // the points lie on level 6 basins of their own
   for (const p of guessed.points) if (p[4]) by.set(p[4], Object.entries(p[6]).reduce((a, [k, n]) => { a[k] = (a[k] || 0) + n; return a; }, { ...(by.get(p[4]) || {}) } as Record<string, number>));
@@ -97,6 +100,7 @@ export function basinsWithout(doc: any, map: string, version: string, guessed: G
 /** 2027-01-02: species-maps.json (the species of all maps, for /papers and lists) without these records: it said 1,634 records in 117
  *  basins where the species' own report said 1,632 in 116. Once per document. */
 export function mapsWithout(doc: any, guessed: GuessedPlaces | null): any {
+  for (const k of Object.keys(FOSSIL_KEYS)) if (Array.isArray(doc?.species?.[k]?.[1])) doc.species[k][1] = []; // 2027-01-02: fossils are on no map
   if (!doc?.species || !Array.isArray(doc.maps) || !guessed || doc.guessed_out) return doc;
   const all = new Map<string, number>();
   for (const p of guessed.points) for (const [k, n] of Object.entries(p[6])) all.set(k, (all.get(k) || 0) + n);
@@ -110,7 +114,8 @@ export function mapsWithout(doc: any, guessed: GuessedPlaces | null): any {
 }
 
 /** The rows of a map's species index without these records: their numbers, and no box for a species with no other record. */
-export function rowsWithout(rows: any[], map: string, version: string, doc: GuessedPlaces | null): any[] {
+export function rowsWithout(every: any[], map: string, version: string, doc: GuessedPlaces | null): any[] {
+  const rows = withoutFossilRecords(every);
   if (!isFor(doc, map, version)) return rows;
   const all = new Map<string, number>();
   for (const p of doc.points) for (const [k, n] of Object.entries(p[6])) all.set(k, (all.get(k) || 0) + n);

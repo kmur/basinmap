@@ -39,5 +39,5 @@ test("the species whose places are rounded are those of the build", () => {
   assert.equal(list.length, 5);
   for (const n of list) { assert.ok(isBlurred(n), n); assert.equal(placesAbout(n), BLURRED_ABOUT); }
   assert.equal(isBlurred("Lutra lutra"), false);
-  assert.match(placesAbout("Lutra lutra"), /as their publishers made them/);
+  assert.match(placesAbout("Lutra lutra"), /as their publishers give them/);
 });

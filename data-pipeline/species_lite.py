@@ -18,6 +18,7 @@ from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from exclusions import FOSSIL_KEYS, is_fossil_taxon
 from guessed_places import by_basin, placed, sound
 
 # The Catalogue of Life's first everyday name is often a local or rare one ("Lake trout" for the brown trout): the
@@ -101,6 +102,7 @@ USUAL = {
     "Datnioides polota": "Silver tigerfish",
     "Yasuhikotakia lecontei": "Silver loach",
     "Yasuhikotakia morleti": "Skunk loach",
+    "Zacco platypus": "Pale chub",
     "Carinotetraodon travancoricus": "Pea puffer",
     "Tenualosa toli": "Toli shad",
     "Morone mississippiensis": "Yellow bass",
@@ -117,7 +119,7 @@ USUAL = {
     "Potamotrygon scobina": "Raspy river stingray",
     "Potamotrygon garmani": "Garman's freshwater stingray",
     "Sicydium plumieri": "Sirajo goby",
-    "Sicydium punctatum": "Slashcheek goby",
+    "Sicydium punctatum": "Spotted algae-eating goby",
     "Sicyopterus lagocephalus": "Red-tailed goby",
     "Bathygobius soporator": "Frillfin goby",
     "Cottus reinii": "Kajika sculpin",
@@ -155,7 +157,7 @@ USUAL = {
     "Pomatoschistus microps": "Common goby",
     "Eucyclogobius newberryi": "Tidewater goby",
     "Gillichthys mirabilis": "Longjaw mudsucker",
-    "Ctenogobius shufeldti": "Freshwater goby",
+    "Ctenogobius shufeldti": "American freshwater goby",
     "Gobiosoma bosc": "Naked goby",
     "Awaous banana": "River goby",
     "Glossogobius giuris": "Tank goby",
@@ -432,6 +434,10 @@ def get(base: str, path: str):
     (guessed_places.py): their numbers are what the site shows."""
     doc = read(base, path)
     part = path.rsplit("/", 1)[-1]
+    if part in ("species_basins.json", "species-maps.json") and isinstance(doc, dict) and isinstance(doc.get("species"), dict):  # 2027-01-02: fossils
+        doc["species"] = {k: v for k, v in doc["species"].items() if k not in FOSSIL_KEYS}
+    elif part == "species_index.json" and isinstance(doc, dict) and "species" in doc:
+        doc["species"] = [r for r in doc["species"] if not is_fossil_taxon(r.get("name"))]
     if part in ("species_basins.json", "species_index.json") and isinstance(doc, dict) and "species" in doc:
         kept = Path(__file__).resolve().parents[1] / "src" / "frontend" / "data" / "guessed-places.json"
         known = json.loads(kept.read_text(encoding="utf-8")) if kept.exists() else {}
@@ -497,6 +503,8 @@ def name_case(name: str) -> str:
 
 # names that the Catalogue of Life gives to the wrong animal: MISPLACED_NAMES in src/frontend/usualnames.ts says whose they are
 MISPLACED = {
+    "Tatia punctata": {"black-banded headstander"},
+    "Zacco platypus": {"freshwater sprat"},
     "Acipenser medirostris": {"sakhalin sturgeon"},
     "Ageneiosus inermis": {"haplochromis quads"},
     "Ambassis gymnocephalus": {"fringescale sardinella"},
@@ -521,11 +529,19 @@ MISPLACED = {
 }
 
 
+def fold_name(n) -> str:
+    return " ".join(str(n).lower().split())
+
+
+USUAL_FOLDED = {fold_name(v) for v in USUAL.values()}
+
+
 def common_name(names, scientific: str) -> str:
     """The first everyday name, in sentence case ("Largemouth bass"); "" when there is none in Latin letters."""
     if scientific in BETTER:
         return BETTER[scientific]
-    for n in names or []:
+    # 2027-01-02: a name that is another fish's usual one ("Sand goby") only where there is no better; the page does the same (explore.ts)
+    for n in sorted(names or [], key=lambda n: fold_name(n) in USUAL_FOLDED):
         n = re.sub(r"\s+", " ", str(n)).strip()
         for rx, to in SPELLING:
             n = rx.sub(to, n)

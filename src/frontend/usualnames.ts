@@ -146,7 +146,7 @@ export const USUAL_NAMES: Record<string, string> = {
   "Crocodylus rhombifer": "Cuban crocodile",
   "Crocodylus siamensis": "Siamese crocodile",
   "Crocodylus suchus": "West African crocodile",
-  "Ctenogobius shufeldti": "Freshwater goby",
+  "Ctenogobius shufeldti": "American freshwater goby",
   "Culaea inconstans": "Brook stickleback",
   "Cyprinus carpio": "Common carp",
   "Dajaus monticola": "Mountain mullet",
@@ -367,7 +367,7 @@ export const USUAL_NAMES: Record<string, string> = {
   "Serrasalmus spilopleura": "Speckled piranha",
   "Setipinna tenuifilis": "Common hairfin anchovy",
   "Sicydium plumieri": "Sirajo goby",
-  "Sicydium punctatum": "Slashcheek goby",
+  "Sicydium punctatum": "Spotted algae-eating goby",
   "Sicyopterus lagocephalus": "Red-tailed goby",
   "Silurus glanis": "Wels catfish",
   "Sotalia fluviatilis": "Tucuxi",
@@ -399,12 +399,15 @@ export const USUAL_NAMES: Record<string, string> = {
   "Vimba vimba": "Vimba bream",
   "Yasuhikotakia lecontei": "Silver loach",
   "Yasuhikotakia morleti": "Skunk loach",
+  "Zacco platypus": "Pale chub",
 };
 
 /** 2027-01-01 (owner): names that the Catalogue of Life gives to the wrong fish, in lower case. They are neither shown nor searched as
  * names of that species. 2027-01-02: all names on the maps were set beside FishBase's (data-pipeline/crossed_names.py); here are those
  * that plainly name another species, which stands behind each. The same list: MISPLACED in data-pipeline/species_lite.py. */
 export const MISPLACED_NAMES: Record<string, string[]> = {
+  "Tatia punctata": ["black-banded headstander"], // a headstander, Laemolyta or Leporinus
+  "Zacco platypus": ["freshwater sprat"], // Clupeichthys, Clupeonella
   "Acipenser medirostris": ["sakhalin sturgeon"], // Acipenser mikadoi
   "Ageneiosus inermis": ["haplochromis quads"], // Copadichromis mbenjii
   "Ambassis gymnocephalus": ["fringescale sardinella"], // Sardinella fimbriata

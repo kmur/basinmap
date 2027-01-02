@@ -32,6 +32,9 @@ FOSSIL_BASIS = {"FOSSIL_SPECIMEN"}
 FOSSIL_GENERA = {"Amiopsis", "Solnhofenamia", "Caturus", "Lepidotes", "Vorhisia", "Dastilbe", "Notogoneus", "Erismatopterus", "Percopsiformorum", "Tarsichthys", "Taubateia", "Propotomida"}
 FOSSIL_SPECIES = {"Acipenser albertensis", "Alligator hailensis", "Melanosuchus latrubessei", "Crocodylus anthropophagus", "Crocodylus falconensis", "Crocodylus selaslophensis", "Crocodylus solaris", "Crocodilus humilis", "Brachyplatystoma promagdalena"}
 
+# those with records in releases made before 2027-01-02, by Catalogue of Life key (src/frontend/fossils.ts says the same)
+FOSSIL_KEYS = {"3SB": "Percopsiformorum enigmaticus", "8HB7S": "Propotomida michaudi", "KTXN8": "Erismatopterus levatus", "L9DH2": "Amiopsis lepidota", "LZQHS": "Brachyplatystoma promagdalena", "M4PWJ": "Acipenser albertensis", "M9RG4": "Caturus furcatus", "Q7DXV": "Lepidotes gigas", "QX67P": "Melanosuchus latrubessei", "RB6CP": "Notogoneus osculus", "SSDVR": "Solnhofenamia elongata", "TCDTW": "Tarsichthys macrurus", "TCVQH": "Taubateia paraiba", "TWB7F": "Vorhisia vulpes", "VPMGB": "Dastilbe moraesi"}
+
 
 def is_fossil_taxon(name: Any) -> bool:
     words = str(name or "").split(" ")

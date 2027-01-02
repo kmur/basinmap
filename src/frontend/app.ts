@@ -219,6 +219,7 @@ import { placeShapes, shapesById, viewOf as viewOfShapes, type Ring } from "./mi
 import { usePlaces } from "./labelplaces.js";
 import { mapsWithout, basinsWithout, colorsWithout, entryWithout, guessedBinsClause, guessedClause, guessedNoteHtml, guessedNow, guessedPlaces, isGuessedPlace, propsWithout, rowsWithout, GUESSED_FROM } from "./guessedplaces.js"; // 2026-12-31
 import { isPublicMap } from "./publicmaps.js";
+import { fossilClause, fossilReport, isFossil } from "./fossils.js";
 import { basinNumbersHtml } from "./basinnumbers.js";
 import { farBadgeHtml, farClause, farNoteHtml, farProvenanceHtml } from "./farrecords.js";
 import { type ListBasin, checklistOpen, closeChecklist, initChecklist, openChecklist } from "./checklistpanel.js";
@@ -6508,7 +6509,10 @@ function renderBareSpecies(body: any, row: any, r: any): void {
       <div id="sr-gbif-body"><p class="muted-note">Loading from GBIF…</p></div>
     </details>`;
   if (!embedMode) watchGenera(body);
-  void unmapped(key).then((u) => {
+  const fossil = isFossil(row.name);
+  if (fossil) getEl("sr-none")!.innerHTML = `<p><strong>Not on the map.</strong> ${escapeHtml(fossilReport(Number(row.fossil_records) || 0))}</p>`; // 2027-01-02
+  if (fossil) getEl("sr-areas")?.remove();
+  else void unmapped(key).then((u) => {
     const box = getEl("sr-none");
     if (!box || state.report !== r) return;
     const why = reasonOf(u, { extinct: Boolean(row.extinct), withheld: Boolean(sensitiveInfo(state.sensitive, key)) });
@@ -6516,7 +6520,7 @@ function renderBareSpecies(body: any, row: any, r: any): void {
     const at = getEl("sr-iucn");
     if (at && !row.iucn && u && u[3] && u[3] !== "NE") at.innerHTML = `<span class="iucn-badge iucn-${escapeHtml(u[3])}" title="IUCN Red List">${escapeHtml(u[3])}</span>`;
   });
-  void fillAreas(row, r, true); // 2027-01-01
+  if (!fossil) void fillAreas(row, r, true); // 2027-01-01
   void fillWords(row, "sr-about");
   void readNamedAfter().then((doc) => {
     const el = getEl("sr-after"), said = embedMode ? "" : namedAfterHtml(doc, key, (code) => placeInSentence(countryName(code, "en")), escapeHtml);
@@ -12751,7 +12755,7 @@ function syncMapFiltersAndLayers(): void {
     // the overview bins leave them out already, so this must not switch the bins off)
     const guessHide = state.recordFilters.showFar ? null : guessedClause();
     const farHide = farFieldAvailable() ? farClause(Boolean(state.recordFilters.showFar)) : null;
-    const occBase0 = [...(recordFiltering ? [...filterExpr, ...recordClauses] : filterExpr), ...(farHide ? [farHide] : []), ...(guessHide ? [guessHide] : [])];
+    const occBase0 = [fossilClause(), ...(recordFiltering ? [...filterExpr, ...recordClauses] : filterExpr), ...(farHide ? [farHide] : []), ...(guessHide ? [guessHide] : [])];
     // 2026-12-22: livebearers hidden (the killifish map): records and species dots by key, overview dots by genus
     const lb = livebearersHidden() ? livebearerSet() : null;
     const lbRecords = lb ? keepRecords(lb) : null;
@@ -12813,7 +12817,7 @@ function syncMapFiltersAndLayers(): void {
         const speciesMode = (grouping && dots.mode === "species") || fadeNeedsSpeciesDots(); // 2026-12-13
         map.setLayoutProperty(layerId, "visibility", (keyed || speciesMode) && state.showOccurrences && !recordFiltering ? "visible" : "none");
         const placed = state.recordFilters.showFar ? null : guessedBinsClause(guessedNow(), ...thisRelease());
-        map.setFilter(layerId, withPlace(both(keyed ? speciesBinFilter : both(onlyFilter, lbRecords), placed)));
+        map.setFilter(layerId, withPlace(both(both(keyed ? speciesBinFilter : both(onlyFilter, lbRecords), placed), fossilClause())));
         map.setPaintProperty(layerId, "circle-color", groupColour || colorExpression(state.keyEntries, true, OCCURRENCE_COLOR));
         map.setPaintProperty(layerId, "circle-radius", grouping ? GROUP_BIN_RADIUS : state.spread.on ? SPREAD_DOT_RADIUS
           : ["interpolate", ["linear"], ["ln", ["+", 1, ["get", "count"]]], 0, 3.5, 8, 11]);

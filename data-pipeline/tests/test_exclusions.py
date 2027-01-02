@@ -12,9 +12,9 @@ import far_records as fr  # noqa: E402
 
 class TestExclusions(unittest.TestCase):
     def test_the_site_has_the_same_list(self):
-        text = (ROOT / "src/frontend/riverlife.ts").read_text(encoding="utf-8")
+        text = (ROOT / "src/frontend/fossils.ts").read_text(encoding="utf-8")
         for name in ("FOSSIL_GENERA", "FOSSIL_SPECIES"):
-            said = set(re.findall(r'"([^"]+)"', re.search(rf"const {name} = new Set\(\[(.*?)\]\)", text).group(1)))
+            said = set(re.findall(r'"([^"]+)"', re.search(rf"const {name}[^=]*= new Set\(\[(.*?)\]\)", text).group(1)))
             self.assertEqual(said, getattr(ex, name))
 
     def test_fossils(self):
