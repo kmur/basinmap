@@ -109,7 +109,7 @@ test("every fish of a place: its page", async () => {
 });
 
 test("the state or country behind a river", () => {
-  assert.deepEqual(riverAndWhere("santa ana river ca", src.country), { river: "santa ana river", where: ["CA", "California"] });
+  assert.deepEqual(riverAndWhere("santa ana river ca", src.country), { river: "santa ana river", where: ["CA", "California"], code: "US-CA" });
   assert.equal(riverAndWhere("rio negro brazil", src.country)!.river, "rio negro");
   assert.equal(riverAndWhere("santa ana river", src.country), null);
 });

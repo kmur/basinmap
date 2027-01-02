@@ -2700,7 +2700,7 @@ a.country-row { text-decoration: none; }
 .sm-key i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 0.25rem; }
 .simple-only { display: none; }
 body.simple-map-on .simple-only { display: block; }
-body.simple-map-on .needs-webgl { display: none; }
+body.simple-map-on .needs-webgl { display: none !important; }
 #svg-map-container:not(.hidden) ~ .map-overlay-hud #hud-engine { max-width: 34rem; }
 #svg-map-container:not(.hidden):has(.simple-map) ~ .map-overlay-hud .hud-dotkey { display: none; } /* its colours are not used there */
 /* the map's header with "World map" in it, as on the other pages: on one line at every width */
@@ -2766,3 +2766,19 @@ body.simple-map-on .needs-webgl { display: none; }
 @media (max-width: 700px), (pointer: coarse) {
   button[aria-label^="Close"] { min-width: 44px; min-height: 44px; }
 }
+
+/* 2027-01-02: the map inside the story maker: that page has the header; here only the search stays */
+body.in-story-maker .brand-title, body.in-story-maker .brand-subtitle, body.in-story-maker .header-menu,
+body.in-story-maker .header-menu-btn, body.in-story-maker .skip-map { display: none !important; }
+body.in-story-maker .top-bar { padding-top: 0.35rem; padding-bottom: 0.35rem; }
+.huc-river { white-space: nowrap; }
+.sm-basins a.sm-first .sm-basin, .sm-basins a.sm-first .sm-dot { fill: #f59e0b; fill-opacity: 0.95; stroke: #0b2538; stroke-width: 3; }
+.sm-two { list-style: none; margin: 0; padding: 0; columns: 20rem; }
+.sm-two li { break-inside: avoid; padding: 0.12rem 0; } .sm-two span { color: var(--text-muted, #4b6173); font-size: 0.88em; }
+/* 2027-01-02: the still maps of pages in a browser without WebGL (stillmap.ts) */
+.is-still { position: relative; } .still-map { display: block; width: 100%; height: 100%; background: #dfe9f0; }
+.still-map [data-still] { cursor: pointer; } .still-map path[data-still]:hover, .still-map .st-tap:hover circle { stroke: #0b2538; stroke-width: 2; }
+.still-map .st-tap:focus-visible { outline: none; } .still-map .st-tap:focus-visible circle { stroke: #0b2538; stroke-width: 3; }
+.still-note { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; padding: 0.2rem 0.5rem; background: rgba(255, 255, 255, 0.85); font-size: 0.72rem; line-height: 1.35; }
+.still-tell { position: absolute; top: 0.5rem; left: 0.5rem; max-width: min(270px, 80%); max-height: 70%; overflow: auto; background: #fff; border-radius: 8px; padding: 0.5rem 0.7rem; font-size: 0.85rem; box-shadow: 0 2px 10px rgba(11, 37, 56, 0.3); }
+.tile-silent { font-size: 0.72rem; font-weight: 400; line-height: 1.3; display: inline-block; }

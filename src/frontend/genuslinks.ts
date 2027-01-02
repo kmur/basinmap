@@ -3,11 +3,12 @@
 // word of a species name that has no link itself; in running text only the first mention in a paragraph, and only genera in use.
 // The names: /genus-names.json, cut from genera.json by build_dist.py. Unit-tested in tests/genus.test.mts.
 
-export interface GenusNames { now: Set<string>; old: Set<string> }
+export interface GenusNames { now: Set<string>; old: Set<string>; killi?: Set<string> } // killi: genera whose history /killi-names tells
 export interface Piece { text: string; genus?: string }
 
 export const genusUrl = (name: string, home = "") => `${home}/genus?name=${encodeURIComponent(name)}`;
-export const parseNames = (doc: any): GenusNames => ({ now: new Set(String(doc?.now || "").split(" ").filter(Boolean)), old: new Set(String(doc?.old || "").split(" ").filter(Boolean)) });
+export const parseNames = (doc: any): GenusNames => ({ now: new Set(String(doc?.now || "").split(" ").filter(Boolean)), old: new Set(String(doc?.old || "").split(" ").filter(Boolean)),
+  killi: new Set(String(doc?.killi || "").split(" ").filter(Boolean)) });
 
 /** Genera that are also people or countries: linked in italics only. */
 const ALSO_WORDS = new Set(["Argentina", "Dario", "Eschmeyer", "Peter", "Rita"]);

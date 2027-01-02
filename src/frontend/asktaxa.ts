@@ -1,9 +1,9 @@
 // 2026-12-26: the opening question answers for more than rivers: a species, genus or family of any map, and a country, by
 // the name typed. Kept out of riverask.ts, which is among the page's first few files. Tests: tests/asktaxa.test.mts.
-import { PER_MAP, rankHits, sureHit } from "./crosssearch.ts";
+import { PER_MAP, rankHits, searchOfGroup, sureHit } from "./crosssearch.ts";
 import { readCode } from "./fishcodes.ts";
 import { capital, fold, genusPageItem } from "./globalsearch.ts";
-import { countriesNamed, placePageUrl, type Sources } from "./groupplace.ts";
+import { countriesNamed, groupTaxa, placePageUrl, type Sources } from "./groupplace.ts";
 import type { AskHit } from "./riverask.ts";
 
 const KINDS: Record<string, string> = { family: "Family", genus: "Genus", species: "Species", synonym: "Older name", common: "Everyday name", subspecies: "Subspecies" };
@@ -13,10 +13,12 @@ export function askTaxa(q: string, src: Pick<Sources, "indexes" | "search" | "co
   const line = String(q || "").trim();
   if (line.length < 3) return [];
   const best = new Map<string, any>();
+  const search = searchOfGroup(src.search, groupTaxa(line, src.indexes));
   for (const map of src.indexes) {
     if (map.id.endsWith("-base")) continue; // a map's build, not a map to open
-    for (const e of src.search(map.entries, line, PER_MAP)) {
-      const id = `${e.kind}|${e.label}`;
+    for (const e of search(map.entries, line, PER_MAP)) {
+      let id = `${e.kind}|${e.label}`; // 2027-01-02: one everyday name of two different fishes gives two rows
+      if (e.kind !== "genus" && e.kind !== "family") while (best.has(id) && e.speciesKeys && !best.get(id).speciesKeys?.some((k: any) => e.speciesKeys.map(String).includes(String(k)))) id += "|";
       const had = best.get(id);
       // a genus counts by its species there; the watch list has only a few of them
       const size = (x: any, id: string) => (id === "invasive-watch" ? 0 : 1e9) * Number(!x.records) + (x.records || (x.speciesKeys || []).length);

@@ -25,7 +25,7 @@ test("text: shares, +n beyond three, no share when one HUC-8 covers the basin", 
 
 test("card line: states, escaped, nothing outside the US", () => {
   const html = hucLineHtml(hucEntries(cw, units, "7060001"), esc);
-  assert.match(html, /^<span class="huc8-line" title="03150105 Upper Coosa \(AL,GA\): about 62% of this basin;/);
+  assert.match(html, /^<span class="huc8-line" title="03150105 Upper Coosa \(AL, GA\): about 62% of this basin;/);
   assert.match(html, /USGS HUC-8: Upper Coosa/);
   assert.match(html, /· AL, GA<\/span>/);
   assert.equal(hucLineHtml([], esc), "");

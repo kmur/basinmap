@@ -15,6 +15,9 @@ interface Draft { id: string; updated: number; story: Mine }
 const KEY = "bm.myStories";
 const KEEP = 40;
 const SITE_WIDTH = 1200;
+const SLOW_MS = 45000;
+const SLOW = "The map takes long to open. Your words are safe.";
+const NO_WEBGL = "This browser cannot open the full map, which needs WebGL graphics, so no view can be added here. You can read and edit the words of your stories; to add map views, use another browser.";
 const THUMB = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]{100,30000}$/;
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -116,6 +119,10 @@ function start(): void {
     return open >= 0 && steps[open] && !steps[open].view ? open : steps.findIndex((s) => !s.view);
   }
   let putRun = 0;
+  // 2027-01-02: why there is no view to add. Without WebGL the site shows a simplified map, whose view a story cannot keep;
+  // the button said "Opening the map…" for good.
+  const noMap = (): boolean => { try { return frame.contentDocument!.body.classList.contains("simple-map-on"); } catch (_err) { return false; } };
+  let waitingSince = Date.now();
   let last = ""; // the last view of the map, to come back to from another page of the site
   let differs = 0; // how long the map has shown something else than the open step
   /** The open step, when it has a map of its own and the map now shows something else. */
@@ -129,7 +136,7 @@ function start(): void {
   }
   setInterval(() => {
     const v = quick();
-    if (v) last = v.view;
+    if (v) { last = v.view; waitingSince = Date.now(); }
     differs = moved(v) ? differs + 1 : 0;
     const update = $("mk-update");
     update.hidden = differs < 9; // the map may still be on its way to the step
@@ -143,12 +150,14 @@ function start(): void {
     document.querySelectorAll<HTMLButtonElement>("[data-do=retake]").forEach((b) => { b.disabled = !v || Boolean(wanted); });
     let away = false;
     try { away = frame.contentDocument!.readyState === "complete" && !/^\/(index\.html)?$/.test(frame.contentWindow!.location.pathname); } catch (_err) { away = true; }
-    const text = away ? "This is not the map." : full ? `A story holds up to ${MAX_STEPS} steps.` : !v || wanted ? "Opening the map…"
+    const text = away ? "This is not the map." : full ? `A story holds up to ${MAX_STEPS} steps.` : !v && noMap() ? NO_WEBGL
+      : !v || wanted ? (Date.now() - waitingSince > SLOW_MS ? SLOW : "Opening the map…")
       : guide ? `${guide.name}. ${guide.map}` : to >= 0 ? `Set the map for step ${to + 1}.`
       : draft.story.steps.length ? "Change the map for the next part of your story, then add it." : "Find a fish or a place, move and zoom. When the map shows your first point, add it.";
     if (text !== hintText) {
       hintText = text;
       $("mk-hint").innerHTML = away ? `${escapeText(text)} <button type="button" class="sp-link" style="color:var(--go);font-weight:600" id="mk-back">Back to the map</button>`
+        : text === SLOW ? `${escapeText(text)} <button type="button" class="sp-link" style="color:var(--go);font-weight:600" id="mk-again">Load the map again</button>`
         : guide && text.startsWith(guide.name) ? `<strong>${escapeText(guide.name)}.</strong> ${escapeText(guide.map)}${guide.set ? ` <button type="button" class="mk-set" id="mk-set">${escapeText(guide.set.label)}</button>` : ""}` : escapeText(text);
     }
     if (v && wanted) { const s = wanted; wanted = null; put(s, false); }
@@ -395,6 +404,7 @@ function start(): void {
   });
   $("mk-hint").addEventListener("click", (e) => {
     const id = (e.target as HTMLElement).id;
+    if (id === "mk-again") { waitingSince = Date.now(); frame.contentWindow!.location.reload(); }
     if (id === "mk-back") frame.contentWindow!.location.replace(last ? `/?${last}` : "/?map=1");
     const set = id === "mk-set" ? guideOf(draft.story.steps[waiting()]?.guide)?.set : null;
     const v = set ? viewNow() : null;

@@ -23,6 +23,7 @@ import { repairsCsv, repairsOf, saveCsv, type Gap, type Repairs } from "./repair
 import { kindsOn } from "./fishkinds.ts";
 import { MUSEUMS } from "./museums.ts";
 import { mountTree } from "./treemap.ts";
+import { drawStill } from "./stillmap.ts";
 
 export interface Rec { s: string; k?: string; c: string; m: string; y?: number; t?: string; a?: 1; x?: 1; f?: 1; g?: number; n?: string; p?: string; xy?: [number, number]; w?: string[];
   o?: string; b?: string; e?: number; d?: 1; v?: 1; q?: [number, number] } // for `all`: group of fishes, river as written, year the museum entered it, known only as its giver, placed at the village it names; q: the museum’s point, which lies in another country (build_dist.py), so not on the map
@@ -314,13 +315,23 @@ function pageMap(el: any, v: { lon: number; lat: number; zoom: number }, dots: a
   return map;
 }
 
+/** 2027-01-02: the same stops on a still map, for a browser without WebGL; it answers what the full map is asked (expedition.ts). */
+function stillTrip(el: any, spots: [number, number][], first: any): any {
+  let clicked: (e: any) => void = () => undefined;
+  const draw = (dots: any) => drawStill(el, { what: "Map of the stops", maxZoom: 8, focus: spots.map((at) => [[at]]),
+    dots: [...dots.features].sort((a: any, b: any) => a.properties.on - b.properties.on).map(({ properties: p, geometry }: any) => ({ id: String(p.i), at: geometry.coordinates, r: p.on ? 11 : p.no === "" ? 5 : 7, color: p.on ? "#c2410c" : p.no === "" ? "#94a3b8" : "#0b2c42", opacity: 0.9, title: p.no === "" ? "A stop without a date" : `Stop ${p.no}` })) },
+    (id) => clicked({ features: [{ properties: { i: id } }] }));
+  draw(first);
+  return { getSource: () => ({ setData: draw }), getZoom: () => 5, easeTo: () => undefined, on: (_event: string, layer: any, answer?: any) => { if (layer === "dots") clicked = answer; } };
+}
+
 /** The stops of an expedition: dated ones dark, the others pale, the open one ringed. */
 function tripMap(el: any, spots: [number, number][], dots: any): any {
   const v = viewOf(spots.map((xy) => ({ s: "", c: "", m: "", xy })), Math.min(560, window.innerWidth - 32), 384);
   try {
     if (!v) throw new Error("no place");
     return pageMap(el, v, dots, [{ id: "dots", type: "circle", source: "dots", layout: { "circle-sort-key": ["get", "on"] }, paint: { "circle-radius": ["case", ["==", ["get", "on"], 1], 11, ["==", ["get", "no"], ""], 5, 7], "circle-color": ["case", ["==", ["get", "on"], 1], "#c2410c", ["==", ["get", "no"], ""], "#94a3b8", "#0b2c42"], "circle-opacity": 0.9, "circle-stroke-color": "#fff", "circle-stroke-width": 1.5 } }]);
-  } catch (_err) { el.innerHTML = `<p class="rv-loading">This browser cannot draw the map, which needs WebGL graphics. The stops are in the list.</p>`; return null; }
+  } catch (_err) { return spots.length ? stillTrip(el, spots, dots) : null; }
 }
 
 const GAPS: Record<Gap, [string, string]> = { point: ["Without coordinates", "without coordinates"], year: ["Without a year", "without a year of collecting"], place: ["Without a place name", "without a place name"],

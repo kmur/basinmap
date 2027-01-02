@@ -32,7 +32,7 @@ test("few basins are outlines, many are dots; each leads to its river", () => {
   const f = closeFrame([boxRing([-83, 7, -77, 10])], 900, 700);
   const shapes = new Map([["1", [[[-81, 8], [-80, 8], [-80, 9]]] as any]]);
   const few = basinsSvg(view([{ id: "1", records: 1 }, { id: "9", records: 3 }]), shapes, f);
-  assert.match(few, /href="\/river\?basin=1" aria-label="Chagres &amp; coast: 1 record\. Open its river page\."/);
+  assert.match(few, /href="\/river\?basin=1" data-basin="1" aria-label="Chagres &amp; coast: 1 record\. Open its river page\."/);
   assert.equal((few.match(/<path/g) || []).length, 1);
   assert.equal((few.match(/<circle/g) || []).length, 1, "a basin without an outline is a dot");
   const many = basinsSvg(view(Array.from({ length: MOST_OUTLINES + 1 }, (_, i) => ({ id: String(i), records: 4 }))), shapes, f);

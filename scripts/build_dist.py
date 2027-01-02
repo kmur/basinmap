@@ -535,8 +535,11 @@ def split_genera(data: Path, dist: Path) -> None:
         for name, n in drawn.items():
             if name in genera:
                 genera[name].setdefault("d", []).append([p["id"], p["name"], n])
+    killi: list = []
     if (data / "killi-names.json").exists():
-        for c in json.loads((data / "killi-names.json").read_text(encoding="utf-8"))["chapters"]:
+        told = json.loads((data / "killi-names.json").read_text(encoding="utf-8"))
+        killi = sorted(told["genera"])  # 2027-01-02: for the search: "Chromaphyosemion" leads to its history too
+        for c in told["chapters"]:
             for name in c["genera"]:
                 if name in genera:
                     genera[name]["k"] = 1
@@ -570,7 +573,7 @@ def split_genera(data: Path, dist: Path) -> None:
     for start, part in parts.items():
         (dist / "genera" / f"{start}.json").write_text(json.dumps(part, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     in_use = lambda g: any(not s[6] for s in g.get("s", [])) or bool(g.get("x"))
-    names = {"now": " ".join(n for n, g in genera.items() if in_use(g)), "old": " ".join(n for n, g in genera.items() if not in_use(g))}
+    names = {"now": " ".join(n for n, g in genera.items() if in_use(g)), "old": " ".join(n for n, g in genera.items() if not in_use(g)), "killi": " ".join(killi)}
     (dist / "genus-names.json").write_text(json.dumps(names, separators=(",", ":")), encoding="utf-8")
 
 

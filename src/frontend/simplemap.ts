@@ -7,7 +7,7 @@ export const MOST_OUTLINES = 80; // more basins than this are dots at their cent
 const MAX_ZOOM = 7;
 
 export interface BasinRecords { id: string; records: number }
-export interface SimpleView { box: number[] | null; places: string[]; basins: BasinRecords[]; width: number; height: number; centre: (id: string) => [number, number] | null; name: (id: string) => string; shores?: (Shore & { lake: string; name: string })[] }
+export interface SimpleView { box: number[] | null; places: string[]; under?: number; basins: BasinRecords[]; width: number; height: number; centre: (id: string) => [number, number] | null; name: (id: string) => string; shores?: (Shore & { lake: string; name: string })[] }
 
 const esc = (s: any) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" } as any)[c]);
 
@@ -16,6 +16,35 @@ export function basinsWith(doc: any, keys: string[]): BasinRecords[] {
   const sum = new Map<string, number>();
   for (const k of keys) for (const r of (doc?.species?.[k] || []) as any[][]) sum.set(String(r[0]), (sum.get(String(r[0])) || 0) + (Number(r[2]) || 0));
   return [...sum].map(([id, records]) => ({ id, records })).sort((a, b) => b.records - a.records);
+}
+
+export interface OneBasin { id: string; name: string }
+export interface TwoBasins { both: [string, number, number][]; onlyA: [string, number][]; onlyB: [string, number][] }
+/** 2027-01-02: the species two basins share, and those only one has, with their records there (species_basins.json). */
+export function twoBasins(doc: any, a: string, b: string): TwoBasins {
+  const out: TwoBasins = { both: [], onlyA: [], onlyB: [] };
+  for (const [key, rows] of Object.entries(doc?.species || {}) as [string, any[][]][]) {
+    const n = (id: string) => rows.reduce((s, r) => s + (String(r[0]) === id ? Number(r[2]) || 0 : 0), 0);
+    const x = n(a), y = n(b);
+    if (x && y) out.both.push([key, x, y]); else if (x) out.onlyA.push([key, x]); else if (y) out.onlyB.push([key, y]);
+  }
+  out.both.sort((p, q) => q[1] + q[2] - p[1] - p[2]);
+  out.onlyA.sort((p, q) => q[1] - p[1]);
+  out.onlyB.sort((p, q) => q[1] - p[1]);
+  return out;
+}
+
+/** The comparison of two basins chosen on the simplified map: species only. Climate and habitat need the full map, and it says so. */
+export function twoBasinsHtml(t: TwoBasins, a: OneBasin, b: OneBasin, nameOf: (key: string) => string, group: string): string {
+  const num = (n: number) => n.toLocaleString("en-US"), species = (n: number) => `${num(n)} species`;
+  const page = (x: OneBasin) => `<a href="/river?basin=${esc(x.id)}">${esc(x.name)}</a>`;
+  const list = (title: string, rows: string[]) => `<section><h3>${title}</h3>${rows.length ? `<ul class="sm-two">${rows.join("")}</ul>` : `<p class="muted-note">None.</p>`}</section>`;
+  return `<h2 id="sm-compare-title">${esc(a.name)} and ${esc(b.name)}</h2>
+    <p>${esc(group)}: ${species(t.both.length + t.onlyA.length)} recorded in ${page(a)}, ${species(t.both.length + t.onlyB.length)} in ${page(b)}, ${num(t.both.length)} of them in both.</p>
+    ${list(`In both (${num(t.both.length)})`, t.both.map(([k, x, y]) => `<li><em>${esc(nameOf(k))}</em> <span>${num(x)} and ${num(y)} records</span></li>`))}
+    ${list(`Only in ${esc(a.name)} (${num(t.onlyA.length)})`, t.onlyA.map(([k, x]) => `<li><em>${esc(nameOf(k))}</em> <span>${num(x)} record${x === 1 ? "" : "s"}</span></li>`))}
+    ${list(`Only in ${esc(b.name)} (${num(t.onlyB.length)})`, t.onlyB.map(([k, x]) => `<li><em>${esc(nameOf(k))}</em> <span>${num(x)} record${x === 1 ? "" : "s"}</span></li>`))}
+    <p class="muted-note">No record does not mean that a species is absent. The full map, in a browser with WebGL graphics, also compares climate and habitat.</p>`;
 }
 
 /** 2027-01-01: the basins' colors, by their records, and what the key beside the map says. They were all one green, without a key. */
@@ -59,7 +88,7 @@ const title = (b: BasinRecords, name: string) => `${name || "River basin"}: ${b.
 
 /** The basins on the picture: outlines, or dots where there are many. */
 export function basinsSvg(v: SimpleView, shapes: Map<string, Ring[]>, f: Frame): string {
-  const link = (b: BasinRecords, inner: string) => `<a href="/river?basin=${esc(b.id)}" aria-label="${esc(title(b, v.name(b.id)))}"><title>${esc(title(b, v.name(b.id)))}</title>${inner}</a>`;
+  const link = (b: BasinRecords, inner: string) => `<a href="/river?basin=${esc(b.id)}" data-basin="${esc(b.id)}" aria-label="${esc(title(b, v.name(b.id)))}"><title>${esc(title(b, v.name(b.id)))}</title>${inner}</a>`;
   const few = v.basins.length <= MOST_OUTLINES;
   return v.basins.map((b) => {
     const d = few && shapes.has(b.id) ? pathOf(shapes.get(b.id)!, f) : "";
@@ -76,17 +105,42 @@ export function shoresSvg(v: SimpleView, f: Frame): string {
   return (v.shores || []).map((s) => { const d = pathOf(s.rings, f); return d ? `<a href="/lake?id=${esc(s.lake)}" aria-label="${esc(s.name)}. Open its page."><title>${esc(s.name)}</title><path class="mini-${s.kind}" d="${s.kind === "shore" ? d.replace(/Z/g, "") : d}" /></a>` : ""; }).join("");
 }
 
+/** 2027-01-02: what the picture is cut to: the outlines of the basins with nearly all of the records, where these fill it
+ *  better than the box of the full map, which is made for points and reaches to the odd one far away. The Yucatán molly lay
+ *  at the lower edge, under the note, with the whole Gulf above it, and was reported as a shifted map. */
+export function focusOf(v: SimpleView, shapes: Map<string, Ring[]>): Ring[] {
+  const [w, s, e, n] = v.box || [], inBox = v.basins.filter((b) => { const c = v.centre(b.id); return c && c[0] >= w && c[0] <= e && c[1] >= s && c[1] <= n; });
+  const box = [boxRing(v.box)], total = inBox.reduce((m, b) => m + b.records, 0), rings: Ring[] = [];
+  if (!v.box || v.places.length || v.shores?.length) return box;
+  let sum = 0;
+  for (const b of inBox) {
+    if (sum >= total * 0.95) break;
+    const own = shapes.get(b.id);
+    if (!own) return box;
+    rings.push(...own);
+    sum += b.records;
+  }
+  return rings.length && closeFrame(rings, v.width, v.height).z > closeFrame(box, v.width, v.height).z ? rings : box;
+}
+
+/** What the picture shows, as the full map would say it: for the list of species in view. */
+export function boundsOf(f: Frame): { west: number; south: number; east: number; north: number } {
+  const world = 256 * 2 ** f.z, lon = (x: number) => (x / world) * 360 - 180, lat = (y: number) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / world))) * 180) / Math.PI;
+  return { west: lon(f.x), east: lon(f.x + f.w), north: lat(Math.max(0, f.y)), south: lat(Math.min(world, f.y + f.h)) };
+}
+
 /** Draws the map into its box. `still`: whether it is still wanted once the outlines are here. */
-export async function drawSimpleMap(container: HTMLElement, v: SimpleView, still: () => boolean): Promise<void> {
+export async function drawSimpleMap(container: HTMLElement, v: SimpleView, still: () => boolean): Promise<Frame | null> {
   const [places, shapes] = await Promise.all([placeShapes(v.places), v.basins.length <= MOST_OUTLINES ? shapesById(v.basins.map((b) => b.id)) : new Map<string, Ring[]>()]);
-  if (!still()) return;
-  const rings = [boxRing(v.box)];
-  const f = closeFrame(rings, v.width, v.height);
+  if (!still()) return null;
+  const rings = focusOf(v, shapes), f = closeFrame(rings, v.width, v.height);
+  if (v.under && f.z > 1) f.y = Math.round(f.y + (v.under * f.h) / v.height / 2); // the note over the lower edge covers nothing that was asked for
   container.innerHTML = `<svg class="simple-map" viewBox="0 0 ${f.w} ${f.h}" preserveAspectRatio="xMidYMid slice" role="group" aria-label="Simplified map of the river basins with records">
       <g class="mini-land"></g>${tileLayers(f).join("")}<g class="mini-names"></g>
       <g class="sm-place" fill-rule="evenodd">${places.map((r) => `<path d="${pathOf(r, f)}" />`).join("")}</g>
       <g class="sm-basins" fill-rule="evenodd">${basinsSvg(v, shapes, f)}</g><g fill-rule="evenodd">${shoresSvg(v, f)}</g></svg>`;
   landWhenBare(container, f);
+  return f;
 }
 
 const loaded = (href: string): Promise<HTMLImageElement | null> => new Promise((done) => {

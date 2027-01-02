@@ -254,6 +254,13 @@ const one = (word: string) => fold(word).split(" ").map((w) => w.replace(/ies$/,
 /** Words the maps cannot answer by themselves: said beside the count, not passed over. */
 const STANDING = /\b(native|introduced|wild)\b/;
 
+/** The families and genera that an everyday word for a group stands for ("darter"), on the maps at hand; none for other lines. */
+export function groupTaxa(text: string, maps: { id: string }[]): Taxon[] {
+  const q = one(text);
+  return q.length < 3 ? [] : GROUP_WORDS.filter(([words, map]) => maps.some((m) => m.id === map) && words.split("|").some((w) => one(w) === q))
+    .flatMap(([, , , taxa]) => taxa.split(",").filter(Boolean).map((t) => ({ kind: t.split(":")[0], label: t.split(":")[1] })));
+}
+
 const plain = (title: string) => String(title || "").replace(/\s*\(.*$/, "").replace(/:.*$/, "").trim();
 /** Copies kept for building, without a heading in the map menu, and the watch list, whose fishes have a map of their own. */
 const offered = (d: { id: string; theme?: string }, all: any[]) => d.id === "default" || Boolean(d.theme) || !all.some((x) => x.theme);
@@ -322,15 +329,15 @@ export function filteredUrl(g: Group, codes: string[], river = ""): string {
 export const placePageUrl = (codes: string[], region = "") => `/place?in=${region ? fold(region).replace(/ /g, "-") : codes.join(",")}`;
 
 /** "santa ana river ca", "santa ana, california": the river, and the state or country that says which one is meant. */
-export function riverAndWhere(place: string, country: (code: string) => string): { river: string; where: string[] } | null {
+export function riverAndWhere(place: string, country: (code: string) => string): { river: string; where: string[]; code: string } | null {
   const words = fold(place).split(" ");
   for (let n = Math.min(3, words.length - 1); n > 0; n--) {
     const tail = words.slice(-n).join(" ").replace(/^(in|of) /, ""), river = words.slice(0, -n).join(" ").replace(/ (in|of)$/, "");
     if (river.length < 3) continue;
     const state = US_STATES.find((s) => fold(s.name) === tail || fold(s.code.slice(3)) === tail);
-    if (state) return { river, where: [state.code.slice(3), state.name] };
+    if (state) return { river, where: [state.code.slice(3), state.name], code: state.code };
     const named = tail.length < 3 ? undefined : countriesNamed(tail, country, true).find((c) => c.code);
-    if (named) return { river, where: [country(named.code!)] };
+    if (named) return { river, where: [country(named.code!)], code: named.code! };
   }
   return null;
 }

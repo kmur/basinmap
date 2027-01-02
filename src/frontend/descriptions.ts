@@ -46,6 +46,7 @@ export async function readAbout(rank: Rank, name: string, family = ""): Promise<
 /** Where the words come from and who has read them: always with the text. */
 export function statusHtml(e: Entry): string {
   return `<details class="ab-src"><summary>${e.status === "reviewed" ? "Sources, reviewed text" : "Sources, text not yet reviewed"}</summary>
+    ${e.rank === "species" ? "" : `<p>For the text about the ${e.rank} ${escape(e.name)}, which can rest on several of its species.</p>`}
     <p>${e.status === "reviewed" ? `Reviewed by ${escape(e.reviewer)}, ${escape(e.reviewed)}.` : "Drafted by Claude, an AI, from the sources below and general knowledge. No ichthyologist or other specialist has reviewed it yet."}</p>
     <ul>${e.sources.map((s) => `<li><a href="${escape(s.u)}" target="_blank" rel="noopener noreferrer">${escape(s.t)}</a></li>`).join("")}</ul></details>`;
 }

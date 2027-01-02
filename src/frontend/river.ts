@@ -22,7 +22,7 @@ import { genusNames } from "./genuslinks.ts";
 import { askTaxa } from "./asktaxa.ts"; // 2026-12-26
 import { buildTaxonEntries, searchTaxa } from "./explore.ts";
 import { codeNote } from "./fishcodes.ts";
-import { findFiltered, mayBeFiltered, placesReader, type Found, type Sources } from "./groupplace.ts"; // 2026-12-25: "cichlids in Mexico"
+import { findFiltered, mayBeFiltered, placesReader, riverAndWhere, type Found, type Sources } from "./groupplace.ts"; // 2026-12-25: "cichlids in Mexico"
 import { basinShapes, drawMini } from "./minimap.ts"; // 2026-12-25
 import { dataAt, lite, maps, names, nativity, which } from "./pagedata.ts"; // 2026-12-26
 import { LISTS } from "./nativity.ts";
@@ -816,7 +816,7 @@ const filtered = async (q: string): Promise<Found | null> => findFiltered(q, awa
 function drawAsk(note = ""): void {
   $("river-body").innerHTML = `<div class="ask">${note ? `<p class="banner">${esc(note)}</p>` : ""}${askHtml("h1", Boolean(navigator.geolocation))}<p class="ask-note"><a href="/lakes">See the lakes</a> · <a href="/?map=1">Explore the world map instead</a></p><div id="rv-mine" class="rv-mine"></div></div>`;
   bindAsk($("river-body"), { names, towns, rivers: wholes, lakes, open: (hit) => window.location.assign(pageOfHit(hit)), nearMe: () => window.location.assign("/?map=1&near=1"), country: countryName,
-    filtered, line: (q) => mayBeFiltered(q, countryName), taxa: async (q) => askTaxa(q, { ...(await sources()), genera: await genusNames() }), about: codeNote, openMap: (act) => window.location.assign(act.url) });
+    filtered, line: (q) => mayBeFiltered(q, countryName), taxa: async (q) => askTaxa(q, { ...(await sources()), genera: await genusNames() }), split: (q) => riverAndWhere(q, countryName), about: codeNote, openMap: (act) => window.location.assign(act.url) });
   $("ask-input").focus({ preventScroll: true });
   const find = new URLSearchParams(window.location.search).get("find") || new URLSearchParams(window.location.search).get("q"); // from the search of a page without rivers (pagesearch.ts); 2026-12-31: ?q= from other sites
   if (find) { $("ask-input").value = find.slice(0, 80); $("ask-input").dispatchEvent(new Event("input")); }
@@ -836,8 +836,10 @@ async function start(): Promise<void> {
   void maps().catch(() => undefined); // asked for while the names are on their way
   void lite();
   void which(id[0]);
-  void names(id[0]).then((n) => { // the name first, the records as they come
-    const shown = nameOfBasin(n, { hybas_id: id, pfaf_id: n.world.get(id)?.pfaf || "" });
+  void Promise.all([names(id[0]), q.get("whole") === "1" ? wholes().catch(() => null) : null]).then(([n, all]) => { // the name first, the records as they come
+    // 2027-01-02: a whole river by its own name: the Tennessee said "Kentucky Lake", the basin at its mouth, while it loaded
+    const river = ((all as any)?.rivers || []).find((r: any) => String(r[1]) === id);
+    const shown = river ? { name: `${river[0]}: the whole river` } : nameOfBasin(n, { hybas_id: id, pfaf_id: n.world.get(id)?.pfaf || "" });
     const load = document.querySelector(".rv-loading");
     if (shown && load) load.innerHTML = `<strong>${esc(shown.name)}</strong><br/>Reading every map for this river…`;
   }).catch(() => undefined);

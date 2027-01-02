@@ -3,6 +3,7 @@
 // not in the file keeps its heading as before; a finer basin inside a named one says so. Pure functions, unit-tested in
 // tests/basinnames.test.mts; app.ts loads the file and applies the names where a basin is shown.
 import { fold, matchLevel, type GsItem } from "./globalsearch.ts";
+import { areaWords } from "./huc8.ts";
 
 export interface BasinName {
   id: string; // HYBAS_ID
@@ -103,7 +104,7 @@ function smallItems(names: BasinNames, query: string, country: (cc: string) => s
     if (!to || to.length >= 12) continue;
     const at = nameOfBasin(names, { hybas_id: r.id, pfaf_id: names.world.get(r.id)?.pfaf || "" })?.name || "";
     to.push({ group: "basins", label: r.name, detail: [other, at ? `River in the basin “${at}”` : "River", r.cc ? country(r.cc) : ""].filter(Boolean).join(" · "),
-      act: { type: "basin", id: r.id, level: "06", name: at || r.name }, small: r.name, ...(to === out.exact ? { named: query } : {}) });
+      act: { type: "basin", id: r.id, level: "06", name: at || r.name }, small: r.name, at: whereOf(names, r.id, r.cc), ...(to === out.exact ? { named: query } : {}) });
   }
   return out;
 }
@@ -165,7 +166,7 @@ export function addHucNames(names: BasinNames, level: string, ids: string[], ent
     const entries = entriesOf(id).map((e) => ({ ...e, name: hucWords(e.name, String(e.states || "")) }));
     const name = hucBasinName(entries);
     if (!name) continue;
-    const states = [...new Set(entries.flatMap((e) => String(e.states || "").split(/[,\s]+/).filter(Boolean)))].map((s) => ({ CN: "Canada", MX: "Mexico" } as Record<string, string>)[s] || s).join(", ");
+    const states = [...new Set(entries.map((e) => areaWords(String(e.states || ""))).join(" and ").split(/, | and /).filter(Boolean))].sort((a, b) => Number(a.length > 2) - Number(b.length > 2)).join(", "); // the states, then Canada or Mexico
     names.huc.set(id, { name, states, level });
   }
 }
@@ -262,6 +263,12 @@ export function asSpelt<T extends { label: string }>(hits: T[], typed: string): 
   return [...hits.filter(same), ...hits.filter((h) => !same(h))];
 }
 
+/** The countries and US states of a basin: its own country by the names file, and the states of its US watersheds. */
+function whereOf(names: BasinNames, id: string, cc = ""): string[] {
+  const said = String(names.huc.get(id)?.states || "").split(", ").filter(Boolean);
+  return [...new Set([cc || names.world.get(id)?.cc || "", ...said.map((s) => (s === "Canada" ? "CA" : s === "Mexico" ? "MX" : `US-${s}`)), ...(said.some((s) => s.length === 2) ? ["US"] : [])].filter(Boolean))];
+}
+
 function namedBasins(names: BasinNames, query: string, level: string, limit: number, country: (cc: string) => string): GsItem[] {
   if (query.length < 3 && !/^(ob|po)$/i.test(query)) return []; // two letters: only the two rivers known by them
   const scored: [number, number, BasinName][] = [];
@@ -309,7 +316,7 @@ function namedBasins(names: BasinNames, query: string, level: string, limit: num
     else (n <= 3 ? first : more).push(b);
   }
   return [...heads, ...first, ...more, ...other].slice(0, limit).map((b) => ({ group: "basins" as const, label: b.name, detail: [fold(b.name).includes(full) ? "" : b.aliases.find((x) => fold(x) === full) || "", b.context, b.cc ? country(b.cc) : ""].filter(Boolean).join(" · "), // 2026-12-31: "Pantanal" leads to the Paraguay: say why
-    act: { type: "basin", id: b.id, level: b.level, name: b.name } }));
+    act: { type: "basin", id: b.id, level: b.level, name: b.name }, at: whereOf(names, b.id, b.cc) }));
 }
 
 /** The countries of a basin's records in a few words, for its second line. */

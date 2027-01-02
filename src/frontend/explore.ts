@@ -167,6 +167,7 @@ export interface TaxonEntry {
   speciesKeys: any[];
   norm: string;
   hint?: string; // set on fallback matches: reviewed spelling, Latin ending, spelling suggestion
+  main?: boolean; // 2027-01-02: the species' first everyday name: "rainbow trout", not "banana trout"
   records?: number; // 2026-12-15: GBIF records of the species (species and their common names, synonyms): breaks ties in search
 }
 
@@ -268,6 +269,7 @@ export function buildTaxonEntries(index: any, aliases: any): TaxonEntry[] {
       detail: `${isCommon ? "common name" : "synonym"} of ${target.name}`,
       speciesKeys: [key],
       norm,
+      ...(isCommon && normalizeAlias(commonNames(target, ranked).main) === norm ? { main: true } : {}),
       ...(target.occurrence_count ? { records: Number(target.occurrence_count) } : {}),
     });
   }
@@ -395,7 +397,7 @@ export function searchTaxa(entries: TaxonEntry[], query: string, limit: number):
     }
   }
   const finish = (pairs: any[], hint: string) => {
-    pairs.sort((a, b) => a[0] - b[0] || (b[1].records || 0) - (a[1].records || 0) || a[1].label.localeCompare(b[1].label));
+    pairs.sort((a, b) => a[0] - b[0] || (b[1].records || 0) - (a[1].records || 0) || Number(Boolean(b[1].main)) - Number(Boolean(a[1].main)) || a[1].label.localeCompare(b[1].label));
     const seen = new Set<string>();
     const out: TaxonEntry[] = [];
     for (const [, e] of pairs) {

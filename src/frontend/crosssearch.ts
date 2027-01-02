@@ -12,6 +12,9 @@ export interface OtherHit {
   kind: string;
   label: string;
   detail: string;
+  keys?: string[]; // 2027-01-02: the species the name stands for: one everyday name can mean different fishes on two maps
+  records?: number;
+  group?: boolean; // one of the group that the line names (searchOfGroup)
   hint?: string; // why a name that is not the one typed is shown
 }
 
@@ -28,7 +31,8 @@ export function otherHits(groups: any[], search: any, query: string, perMap: num
     const hits = search(g.entries, q, perMap) || [];
     for (const h of hits) {
       if (out.length >= limit) return out;
-      out.push({ datasetId: String(g.id), datasetTitle: String(g.title || g.id), kind: String(h.kind), label: String(h.label), detail: String(h.detail || ""), ...(h.hint ? { hint: String(h.hint) } : {}) });
+      out.push({ datasetId: String(g.id), datasetTitle: String(g.title || g.id), kind: String(h.kind), label: String(h.label), detail: String(h.detail || ""),
+        ...(h.speciesKeys ? { keys: h.speciesKeys.map(String) } : {}), ...(h.records ? { records: Number(h.records) } : {}), ...(h.group ? { group: true } : {}), ...(h.hint ? { hint: String(h.hint) } : {}) });
     }
   }
   return out;
@@ -43,15 +47,36 @@ export function sureHit(h: { label: string; kind: string; hint?: string }, query
   return Boolean(q) && (name.startsWith(q) || (h.kind === "common" && ` ${name}`.includes(` ${q}`)));
 }
 
+/** 2027-01-02: a search that puts the species of a group first when the line is the group's name ("darter": Etheostoma and Percina, before
+ *  the South American tetras whose everyday names hold the word; "platy": Xiphophorus, before Platypanchax). A name typed in full stays first. */
+export function searchOfGroup(search: any, taxa: { kind: string; label: string }[]): any {
+  if (!taxa.length) return search;
+  const lists = new Map<any, Set<string>>();
+  const ofGroup = (entries: any[]): Set<string> => {
+    let s = lists.get(entries);
+    if (!s) { s = new Set(entries.filter((e) => taxa.some((t) => t.kind === e.kind && t.label === e.label)).flatMap((e) => (e.speciesKeys || []).map(String))); lists.set(entries, s); }
+    return s;
+  };
+  return (entries: any[], q: string, limit: number) => {
+    const own = ofGroup(entries);
+    if (!own.size) return search(entries, q, limit);
+    const all = search(entries, q, 400), want = fold(q), inGroup = (h: any) => (h.speciesKeys || []).length > 0 && h.speciesKeys.every((k: any) => own.has(String(k)));
+    const first = all.filter((h: any) => fold(h.label) === want), rest = all.filter((h: any) => !first.includes(h));
+    const mine = rest.filter(inGroup), old = (h: any) => h.kind === "synonym"; // today's names before the many old ones
+    return [...first, ...[...mine.filter((h: any) => !old(h)), ...mine.filter(old)].map((h: any) => ({ ...h, group: true })), ...rest.filter((h: any) => !inGroup(h))].slice(0, limit);
+  };
+}
+
 /** 2026-12-24: hits of several maps in one order: the very name typed first ("Salmo" the genus), then the species of that
  *  genus and names that begin so, then everything else. Within a step the order stays: the open map, then the others. */
-export function rankHits<T extends { label: string; kind: string }>(hits: T[], query: string): T[] {
+export function rankHits<T extends { label: string; kind: string; group?: boolean }>(hits: T[], query: string): T[] {
   const q = fold(query);
   if (!q) return hits;
   const kinds = ["genus", "family", "species"];
   const step = (h: T): number => {
     const name = fold(h.label);
     if (name === q) return kinds.includes(h.kind) ? 0 : 1; // a trade or common name typed in full still follows a scientific one
+    if (h.group) return 2;
     if (h.kind === "common") return ` ${name} `.includes(` ${q} `) ? 3 : 4; // "brown trout" for "trout"
     if (h.kind === "synonym") return name.startsWith(q) ? 3 : 4;
     return name.startsWith(`${q} `) && !/ (x|×) /.test(name) ? 2 : name.startsWith(q) ? 3 : 4;

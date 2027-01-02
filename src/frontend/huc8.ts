@@ -14,6 +14,22 @@ export interface HucEntry {
 export const HUC_SOURCE = "USGS Watershed Boundary Dataset (WBD), 8-digit hydrologic units (HUC-8), public domain.";
 export const HUC_NOTE = "HUC-8s are shown as a cross-reference: species counts and climate are for the HydroBASINS basin. Shares are estimates from sample points.";
 
+/** 2027-01-02: what the Watershed Boundary Dataset writes for the area of a HUC-8 ("CN,MI,NY,OH,PA"): US states by their postal code, and two codes
+ *  of its own for the neighbors, CN for Canada and MX for Mexico. They are put into words here, where its files are read, and only here: everywhere
+ *  else on the site CN is China (ISO 3166). "MI, NY, OH, PA and Canada". */
+const USGS_NEIGHBORS: Record<string, string> = { CN: "Canada", MX: "Mexico" };
+export function areaWords(states: string): string {
+  const codes = [...new Set(String(states || "").split(/[,\s]+/).filter(Boolean))];
+  const us = codes.filter((c) => !USGS_NEIGHBORS[c]).join(", "), others = codes.filter((c) => USGS_NEIGHBORS[c]).map((c) => USGS_NEIGHBORS[c]).join(" and ");
+  return [us, others].filter(Boolean).join(" and ");
+}
+
+/** "US watershed (USGS HUC-8 12010003) · TX". One called after a lake or reservoir is the land around it, which the reader is told: the lake is another thing. */
+export function unitDetail(h: { code: string; name: string; states: string }): string {
+  const lake = /\b(Lake|Lakes|Reservoir)\b/.test(h.name) ? /-Frontal /.test(h.name) ? "streams to the shore of the lake" : "the land that drains there, not the lake itself" : "";
+  return [`US watershed (USGS HUC-8 ${h.code})`, areaWords(h.states), lake].filter(Boolean).join(" · ");
+}
+
 /** Could this box touch a US HUC-8? (contiguous US, Alaska with the Aleutians, Puerto Rico and the Virgin Islands.)
  * A quick test so that basins elsewhere never load the files. */
 export function mayBeUS(bbox: any): boolean {
@@ -54,8 +70,8 @@ export function hucText(entries: HucEntry[], max = 3): string {
 /** The basin card's line, or "" when there is nothing to show. */
 export function hucLineHtml(entries: HucEntry[], esc: (s: any) => string): string {
   if (!entries.length) return "";
-  const states = [...new Set(entries.flatMap((e) => e.states.split(/[,\s]+/).filter(Boolean)))].join(", ");
-  const title = `${entries.map((e) => `${e.code} ${e.name}${e.states ? ` (${e.states})` : ""}: about ${e.pct}% of this basin`).join("; ")}. ${HUC_NOTE}`;
+  const states = areaWords(entries.map((e) => e.states).join(","));
+  const title = `${entries.map((e) => `${e.code} ${e.name}${e.states ? ` (${areaWords(e.states)})` : ""}: about ${e.pct}% of this basin`).join("; ")}. ${HUC_NOTE}`;
   const nas = nasLinks(entries.map((e) => e.states).join(","));
   const nasHtml = nas.length ? ` · USGS NAS introduced species: ${nas.map((n) => `<a href="${esc(n.url)}" target="_blank" rel="noopener noreferrer" title="NAS list of HUC-8 drainages in ${esc(n.state)}: pick ${esc(entries[0].code)} there">${esc(n.state)}</a>`).join(", ")}` : "";
   return `<span class="huc8-line" title="${esc(title)}">USGS HUC-8: ${esc(hucText(entries))}${states ? ` <span class="muted">· ${esc(states)}</span>` : ""}</span><span class="muted">${nasHtml}</span>`;
