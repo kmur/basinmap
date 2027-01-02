@@ -2772,6 +2772,12 @@ body.simple-map-on .needs-webgl { display: none !important; }
 /* 2027-01-02: the map inside the story maker: that page has the header; here only the search stays */
 body.in-story-maker .brand-title, body.in-story-maker .brand-subtitle, body.in-story-maker .header-menu,
 body.in-story-maker .header-menu-btn, body.in-story-maker .skip-map { display: none !important; }
+/* and of the side panel, closed until it is asked for, what sets the map: no second site around the story */
+body.in-story-maker :is(#featured-card, #country-card, #alerts-card, #provenance-card, .ext-line, .checklist-open, .form-row:has(> #btn-explore-area)) { display: none !important; }
+@media (min-width: 1025px) {
+  body.in-story-maker.hide-left .panel-tab-left { width: auto; height: auto; padding: 0.7rem 0.35rem; writing-mode: vertical-rl; }
+  body.in-story-maker.hide-left .panel-tab-left::after { content: "Map, colors and years"; font-size: 0.8rem; margin-top: 0.3rem; }
+}
 body.in-story-maker .top-bar { padding-top: 0.35rem; padding-bottom: 0.35rem; }
 .huc-river { white-space: nowrap; }
 .sm-basins a.sm-first .sm-basin, .sm-basins a.sm-first .sm-dot { fill: #f59e0b; fill-opacity: 0.95; stroke: #0b2538; stroke-width: 3; }

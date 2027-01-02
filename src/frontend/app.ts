@@ -9587,9 +9587,23 @@ async function restoreSnapshot(s: ViewSnapshot): Promise<{ applied: string[]; sk
 // The story maker holds the full site in a frame, the player an embed; both are pages of this site, so they can call
 // these two functions directly (a page of another site cannot reach into the frame).
 
+/** 2027-01-02: the same from the simplified map: the chosen fish and place, framed as they stand there. Readers with WebGL see them on
+ *  the full map. `simple` tells the maker that this map does not move to a step's own place. */
+function simpleStoryView(): any {
+  const b = simpleBounds, box = document.querySelector(".simple-map")?.parentElement || getEl("map");
+  if (!b || !state.manifest || !box) return null;
+  const y = (lat: number) => Math.asinh(Math.tan((Math.max(-85, Math.min(85, lat)) * Math.PI) / 180)), mid = (y(b.north) + y(b.south)) / 2;
+  const v = collectView(false), wide = Math.max(1, b.east - b.west);
+  v.camera = { lng: Math.round(((b.east + b.west) / 2) * 1e4) / 1e4, lat: Math.round(((Math.atan(Math.sinh(mid)) * 180) / Math.PI) * 1e4) / 1e4, zoom: Math.max(0, Math.round(Math.log2((box.clientWidth * 360) / (512 * wide)) * 100) / 100), bearing: 0, pitch: 0 };
+  v.metric = v.metric || DEFAULT_METRIC;
+  return { view: encodeView(v), size: [box.clientWidth, box.clientHeight], layers: [], off: [...state.hiddenSpecies].map(String), simple: true, map: state.dataset ? shortTitle(openMapTitle()) : "",
+    taxon: state.selection ? state.selection.label : "", fish: state.selection && state.keyEntries.length ? String(state.keyEntries[0].name) : "" };
+}
+
 /** What a story step keeps of the map as it is now; null while the map is still opening. */
 function storyView(quick = false): any { // quick: without looking for the open basin, for the maker's twice a second
   const map = state.mapInstance;
+  if (simpleMode && !map) return simpleStoryView();
   if (!state.usingMapLibre || !map || !state.manifest || !state.viewReady) return null;
   const v = collectView(false);
   v.metric = v.metric || DEFAULT_METRIC;
@@ -12755,7 +12769,7 @@ function syncMapFiltersAndLayers(): void {
     // the overview bins leave them out already, so this must not switch the bins off)
     const guessHide = state.recordFilters.showFar ? null : guessedClause();
     const farHide = farFieldAvailable() ? farClause(Boolean(state.recordFilters.showFar)) : null;
-    const occBase0 = [fossilClause(), ...(recordFiltering ? [...filterExpr, ...recordClauses] : filterExpr), ...(farHide ? [farHide] : []), ...(guessHide ? [guessHide] : [])];
+    const occBase0 = [...(recordFiltering ? [...filterExpr, ...recordClauses] : filterExpr), ...(farHide ? [farHide] : []), ...(guessHide ? [guessHide] : []), fossilClause()];
     // 2026-12-22: livebearers hidden (the killifish map): records and species dots by key, overview dots by genus
     const lb = livebearersHidden() ? livebearerSet() : null;
     const lbRecords = lb ? keepRecords(lb) : null;
@@ -16949,7 +16963,7 @@ async function bootstrap(): Promise<void> {
   // panel starts hidden and the page hears when the map has drawn, as it does from an embed
   const framedTour = !embedMode && window.parent !== window && new URLSearchParams(location.search).get("demo") === "story";
   if (!embedMode) setupPanels(onPanelLayout,
-    framedTour ? { hideLeft: true, onePanel: true, remember: false } : {});
+    framedTour ? { hideLeft: true, onePanel: true, remember: false } : IN_STORY_MAKER ? { hideLeft: true, remember: false } : {}); // 2027-01-02: beside the maker's own panel
   if (framedTour) revealEmbedWhenDrawn();
   bindFolds();
   bindFadeSwitch();

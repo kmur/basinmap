@@ -17,7 +17,7 @@ const KEEP = 40;
 const SITE_WIDTH = 1200;
 const SLOW_MS = 45000;
 const SLOW = "The map takes long to open. Your words are safe.";
-const NO_WEBGL = "This browser cannot open the full map, which needs WebGL graphics, so no view can be added here. You can read and edit the words of your stories; to add map views, use another browser.";
+const NO_WEBGL = "This browser shows a simplified map, because it has no WebGL graphics. Choose a fish, a map or a country and add it: your readers will see it on the full map. To choose the exact place and zoom, use another browser.";
 const THUMB = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]{100,30000}$/;
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -119,14 +119,11 @@ function start(): void {
     return open >= 0 && steps[open] && !steps[open].view ? open : steps.findIndex((s) => !s.view);
   }
   let putRun = 0;
-  // 2027-01-02: why there is no view to add. Without WebGL the site shows a simplified map, whose view a story cannot keep;
-  // the button said "Opening the map…" for good.
-  const noMap = (): boolean => { try { return frame.contentDocument!.body.classList.contains("simple-map-on"); } catch (_err) { return false; } };
   let waitingSince = Date.now();
   let last = ""; // the last view of the map, to come back to from another page of the site
   let differs = 0; // how long the map has shown something else than the open step
   /** The open step, when it has a map of its own and the map now shows something else. */
-  const moved = (v: any): boolean => { const s = draft.story.steps[open]; return Boolean(v && !wanted && s?.view && !sameScene(v.view, s.view)); };
+  const moved = (v: any): boolean => { const s = draft.story.steps[open]; return Boolean(v && !wanted && s?.view && !(v.simple ? sameMap : sameScene)(v.view, s.view)); };
   function put(s: Step, move: boolean): void {
     const run = ++putRun;
     void Promise.resolve(site().show({ view: s.view, basin: s.basin, layers: s.layers, off: s.off }, move)).then(() => {
@@ -150,7 +147,7 @@ function start(): void {
     document.querySelectorAll<HTMLButtonElement>("[data-do=retake]").forEach((b) => { b.disabled = !v || Boolean(wanted); });
     let away = false;
     try { away = frame.contentDocument!.readyState === "complete" && !/^\/(index\.html)?$/.test(frame.contentWindow!.location.pathname); } catch (_err) { away = true; }
-    const text = away ? "This is not the map." : full ? `A story holds up to ${MAX_STEPS} steps.` : !v && noMap() ? NO_WEBGL
+    const text = away ? "This is not the map." : v?.simple && !full && !guide ? NO_WEBGL : full ? `A story holds up to ${MAX_STEPS} steps.` 
       : !v || wanted ? (Date.now() - waitingSince > SLOW_MS ? SLOW : "Opening the map…")
       : guide ? `${guide.name}. ${guide.map}` : to >= 0 ? `Set the map for step ${to + 1}.`
       : draft.story.steps.length ? "Change the map for the next part of your story, then add it." : "Find a fish or a place, move and zoom. When the map shows your first point, add it.";
